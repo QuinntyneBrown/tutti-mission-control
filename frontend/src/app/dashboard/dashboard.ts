@@ -20,9 +20,14 @@ export class Dashboard {
   faults=signal(false);
   isFault(s:Sample){return ['Failed','Interrupted','Cancelled'].includes(String(s.data.value['status']))}
   events=computed(()=>this.visible().filter(e=>e.data.key==='state'&&(!this.faults()||this.isFault(e))));
+  selectRun(item:Item){
+    if(!this.review.interval())this.selected.set(item.id);
+    else this.review.pause();
+    this.inspect.emit(item);
+  }
   locate(e:Sample){
     const item=this.items().find(i=>i.id===e.data.run);
-    if(item){this.selected.set(item.id);this.inspect.emit(item);this.eventTime.emit(e.data.at)}
+    if(item){if(this.review.interval())this.review.seek(e.time);this.selectRun(item);this.eventTime.emit(e.data.at)}
   }
   items=input.required<Item[]>();
   machines=input.required<Machine[]>();
@@ -34,8 +39,10 @@ export class Dashboard {
   range=signal(15);
   target=signal<Machine|null>(null);
   reference=computed(()=>this.review.interval()?this.review.time():Date.parse(this.updated()));
-  runs=computed(()=>this.items().filter(i=>i.status!=='Backlog'&&
-    (!this.scope()||(i.claimant??i.machine)===this.scope())&&(!this.runId()||i.id===this.runId())));
+  runs=computed(()=>this.items().filter(i=>i.status!=='Backlog'&&Date.parse(i.created)<=this.reference()&&
+    (!this.scope()||(i.claimant??i.machine)===this.scope())&&(!this.runId()||i.id===this.runId())).map(i=>this.review.interval()?{...i,status:
+      this.review.data().filter(e=>e.time<=this.reference()&&e.data.run===i.id&&e.data.key==='state')
+        .at(-1)?.data.value['status']?.toString()??'Unconfirmed'}:i));
   scoped=computed(()=>this.source().filter(s=>s.time<=this.reference()&&
     (!this.scope()||s.data.source===this.scope())&&(!this.runId()||s.data.run===this.runId())));
   points=computed(()=>{

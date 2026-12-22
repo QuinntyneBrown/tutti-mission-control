@@ -38,6 +38,10 @@ Standalone components use the [design tokens](../../../design-system/tokens/toke
 
 Every width and theme in L2-006 supports keyboard time entry, event stepping and playback. Status text accompanies color. A table exposes chart values. The accessibility checks include the command panel, event list and playback controls.
 
+### 044 · Synchronize playback and return to Live
+
+A single UTC playhead drives dashboard samples, events and history. Seeking pauses playback. Freeze Live filters while in Review. Returning to Live keeps all command controls locked until an authorized snapshot and capability refresh succeed.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) defines the acceptance criteria.

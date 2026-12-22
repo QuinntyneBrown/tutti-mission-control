@@ -3,7 +3,7 @@
     <h1 class="panel__title">{{current.name}}</h1>
     <button class="btn" (click)="intervalDialog()">Review interval</button>
     @if(review.interval()){
-      <button class="btn" (click)="review.clear();refresh()">Return to live</button>
+      <button class="btn" (click)="returnLive()">Return to live</button>
     }@else{
     <button class="btn" (click)="open('Boards')">Boards</button>
     <button class="btn btn--primary" [disabled]="blocked()" (click)="open('New job')">New job</button>
@@ -15,7 +15,7 @@
     }
   </div>
   @if(disconnected()){
-    <div class="console__filters" role="alert"><span>Reconnecting</span><button class="btn" (click)="refresh()">Retry</button></div>
+    <div class="console__filters" role="alert"><span>{{review.interval()?'Refresh failed':'Reconnecting'}}</span><button class="btn" (click)="review.interval()?returnLive():refresh()">Retry</button></div>
   }
   @if(view()==='Board'){
     <button class="btn" [disabled]="blocked()" (click)="open('New issue')">New issue</button>

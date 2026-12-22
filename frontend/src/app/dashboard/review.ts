@@ -1,10 +1,45 @@
-import {inject,Injectable,signal} from '@angular/core';
+import {computed,DestroyRef,inject,Injectable,signal} from '@angular/core';
 import {Session} from '../session';
 import {Interval} from './interval';
 import {Sample} from './sample';
 
 @Injectable()
 export class Review {
+  playing=signal(false);
+  rate=signal(1);
+  events=computed(()=>this.data().filter(s=>s.data.key==='state'&&s.time>=this.interval()!.start));
+  previous=computed(()=>[...this.events()].reverse().find(e=>e.time<this.time())?.time);
+  next=computed(()=>this.events().find(e=>e.time>this.time())?.time);
+  fault=computed(()=>{
+    const faults=this.events().filter(e=>['Failed','Interrupted','Cancelled'].includes(String(e.data.value['status'])));
+    return (faults.find(e=>e.time>this.time())??faults[0])?.time;
+  });
+  timer=0;
+  constructor(){inject(DestroyRef).onDestroy(()=>this.clear())}
+  seek(time:number|undefined){
+    this.pause();
+    const scope=this.interval();
+    if(scope&&time!==undefined&&Number.isFinite(time))this.time.set(Math.max(scope.start,Math.min(time,scope.end)));
+  }
+  fromText(value:string){this.seek(Date.parse(value))}
+  pause(){clearInterval(this.timer);this.playing.set(false)}
+  play(){
+    const scope=this.interval();
+    if(!scope||this.playing())return;
+    if(this.time()===scope.end)this.time.set(scope.start);
+    this.playing.set(true);
+    let last=performance.now();
+    this.timer=window.setInterval(()=>{
+      const now=performance.now();
+      this.tick(Math.round((now-last)*this.rate()));
+      last=now;
+    },100);
+  }
+  tick(delta:number){
+    const scope=this.interval()!;
+    this.time.set(Math.min(scope.end,this.time()+delta));
+    if(this.time()===scope.end)this.pause();
+  }
   private auth=inject(Session);
   version=0;
   interval=signal<Interval|null>(null);
@@ -27,6 +62,7 @@ export class Review {
     }
   }
   async load(scope:Interval){
+    this.pause();
     const {start,end,machine,run}=scope;
     if(!(start>=0&&end>start&&end<=Date.now()&&(machine||run))){
       this.error.set('Select a machine or run and a valid past UTC interval.');return false;
@@ -43,6 +79,7 @@ export class Review {
     finally{if(version===this.version)this.loading.set(false)}
   }
   clear(){
+    this.pause();
     this.version++;this.interval.set(null);this.data.set([]);this.error.set('');
   }
 }

@@ -33,7 +33,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [041 Trace delays and faults](041-events.md)
 - [x] [042 Resume bounded live reads](042-resume.md)
 - [x] [043 Load historical intervals](043-interval.md)
-- [ ] [044 Synchronize playback and return to Live](044-playhead.md)
+- [x] [044 Synchronize playback and return to Live](044-playhead.md)
 - [ ] [045 Replay across windows in either direction](045-continuous.md)
 - [ ] [046 Edit and restore board layouts](046-layout.md)
 - [ ] [047 Add registered tile instances](047-registry.md)

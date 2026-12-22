@@ -222,7 +222,12 @@ export class Workspace {
       const response=await this.auth.request('boards/'+this.board()!.id+'/history/'+item.id);
       if(!response.ok)throw Error();
       const entries=await response.json();
-      if(item===this.detail())this.history.set(entries);
+      if(item===this.detail())this.history.set(this.review.interval()?entries.filter((e:Entry)=>Date.parse(e.at)<=this.review.time()):entries);
     }catch{this.error.set('Unable to read history')}
+  }
+  async returnLive(){
+    this.review.pause();
+    await this.refresh();
+    if(!this.disconnected())this.review.clear();
   }
 }

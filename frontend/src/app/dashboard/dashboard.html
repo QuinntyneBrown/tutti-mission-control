@@ -1,6 +1,17 @@
 <div class="console__filters">
   @if(review.interval();as scope){
-    <strong>Review</strong><span>Paused</span><time>{{review.iso(review.time())}}</time>
+    <strong>Review</strong><span>{{review.playing()?'Playing':'Paused'}}</span><time>{{review.iso(review.time())}}</time>
+    <div class="console__play">
+      <button class="btn" (click)="review.playing()?review.pause():review.play()">{{review.playing()?'Pause':'Play'}}</button>
+      <select class="select" aria-label="Playback speed" #speed [value]="review.rate()" (change)="review.rate.set(+speed.value)">
+        @for(n of [1,2,3,4,5,8,16];track n){<option [value]="n">{{n}}×</option>}
+      </select>
+      <input type="range" aria-label="Playhead" [min]="scope.start" [max]="scope.end" [value]="review.time()" #slider (input)="review.seek(+slider.value)">
+      <input class="input" aria-label="Playhead UTC" [value]="review.iso(review.time())" #instant (change)="review.fromText(instant.value)">
+      <button class="btn" [disabled]="!review.previous()" (click)="review.seek(review.previous())">Previous event</button>
+      <button class="btn" [disabled]="!review.next()" (click)="review.seek(review.next())">Next event</button>
+      <button class="btn" [disabled]="!review.fault()" (click)="review.seek(review.fault())">Jump to fault</button>
+    </div>
     <span>{{review.iso(scope.start)}} – {{review.iso(scope.end)}}</span>
   }@else{
   <select class="select" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
@@ -54,7 +65,7 @@
   <section class="console__tile">
     <div class="console__head"><h2 class="panel__title">Runs</h2></div>
     @for(item of runs();track item.id){
-      <button class="console__row" (click)="selected.set(item.id);inspect.emit(item)">{{item.title}} · {{item.status}}</button>
+      <button class="console__row" (click)="selectRun(item)">{{item.title}} · {{item.status}}</button>
     }@empty{<p class="empty">No runs</p>}
   </section>
   <section class="console__tile">
