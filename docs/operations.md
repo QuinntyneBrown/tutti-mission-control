@@ -41,3 +41,5 @@ Use **Machines → Remove** to revoke a board credential. This stops further acc
 The service keeps board data, prompts, inputs, history and reported results in SQLite until the operator removes the database. There is no application-level encryption or automatic pruning. Use encrypted volumes, restrict file access and use a trusted hosting provider. Protect the connector journal like a password. Pairing codes and server-side machine credentials are stored as digests. The home journal holds the actual token.
 
 For a consistent file backup, stop the server and copy its database directory including any SQLite sidecars. Keep journals separately on their original hosts. Before restoring an older backup, pause all connectors and reconcile the snapshot against local jobs. Stale Ready records and rolled-back revocations could otherwise authorize unintended work.
+
+If a Run response is lost, resubmit from the same open form without editing it. Dispatch recognizes the original submission even after a service restart. After navigating away, inspect the board before trying again. A newly opened form represents new work.

@@ -72,7 +72,8 @@ function form(action, submit, ...content) {
     try {
       await submit()
     } catch (e) {
-      error.textContent = e.message
+      error.textContent =
+        e instanceof TypeError ? 'Connection lost. Check your network and try again.' : e.message
     } finally {
       save.disabled = false
     }
@@ -130,9 +131,15 @@ async function load() {
     if (version !== generation) return
     const previous = state
     state = next
-    if (!previous || JSON.stringify(previous) !== JSON.stringify(state)) {
+    // A connector's heartbeat alone must not move focus or reset an open issue.
+    const visible = (key, value) => (key === 'lastSeen' ? undefined : value)
+    if (!previous || JSON.stringify(previous, visible) !== JSON.stringify(state, visible)) {
       render()
-      if (modal.open && detailId) showIssue(detailId)
+      if (modal.open && detailId) {
+        const before = previous?.issues.find((i) => i.id === detailId)
+        const after = next.issues.find((i) => i.id === detailId)
+        if (JSON.stringify(before) !== JSON.stringify(after)) showIssue(detailId)
+      }
     }
     $('#connection').textContent = ''
   } catch (e) {
@@ -272,6 +279,7 @@ function showIssue(id) {
 }
 
 function compose(type) {
+  const submission = crypto.randomUUID()
   const workflows = new Map(state.machines.flatMap((m) => m.workflows.map((w) => [w.key, w])))
   if (type === 'workflow' && !workflows.size) {
     dialog(
@@ -312,10 +320,11 @@ function compose(type) {
       values = workflows.get(key).inputs.map((field) => {
         const value = input(
           field.name + (field.required ? '' : ' (optional)'),
-          'input',
+          'textarea',
           16384,
           field.required,
         )
+        value.control.rows = 2
         return { ...value, name: field.name }
       })
       inputs.replaceChildren(...values.map((v) => v.root))
@@ -338,7 +347,7 @@ function compose(type) {
   const submit = form(
     type === 'issue' ? 'Save to Backlog' : 'Run',
     async () => {
-      const body = { type, board: selected, assignedTo: choice.value || null }
+      const body = { submission, type, board: selected, assignedTo: choice.value || null }
       if (type === 'issue') body.title = title.control.value
       if (type === 'workflow') {
         body.workflowKey = flow.control.value

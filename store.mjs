@@ -49,6 +49,7 @@ export function openStore(path) {
     CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY,board INTEGER,expires INTEGER);
     CREATE TABLE IF NOT EXISTS machines(board INTEGER,id TEXT,hash TEXT UNIQUE,data TEXT,PRIMARY KEY(board,id));
     CREATE TABLE IF NOT EXISTS issues(id INTEGER PRIMARY KEY,board INTEGER,status TEXT,request TEXT UNIQUE,holder TEXT,data TEXT);
+    CREATE TABLE IF NOT EXISTS submissions(id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,issue INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS queue ON issues(board,status,id);
   `)
   const run = (sql, ...args) => db.prepare(sql).run(...args)
@@ -136,7 +137,23 @@ export function openStore(path) {
       }
       const { board } = body
       check(Number.isSafeInteger(board) && get('SELECT id FROM boards WHERE id=?', board))
-      if (action === 'issues') return create(body)
+      if (action === 'issues') {
+        if (body.submission === undefined) return create(body)
+        const id = identity(body.submission)
+        const fingerprint = digest(JSON.stringify(body))
+        const existing = get('SELECT * FROM submissions WHERE id=?', id)
+        if (existing) {
+          check(
+            existing.fingerprint === fingerprint,
+            409,
+            'The original request was saved. Check the board before starting new work.',
+          )
+          return item(existing.issue)
+        }
+        const issue = create(body)
+        run('INSERT INTO submissions VALUES(?,?,?)', id, fingerprint, issue.id)
+        return issue
+      }
       if (action === 'pair') {
         const code = random()
         run('DELETE FROM codes WHERE expires<=? OR board=?', Date.now(), board)

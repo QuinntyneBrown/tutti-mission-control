@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 
 for (const [width, colorScheme] of [
+  [320, 'light'],
   [360, 'dark'],
   [1280, 'light'],
 ]) {
@@ -48,9 +49,10 @@ for (const [width, colorScheme] of [
     await click('Run Workflow')
     await click('Run')
     assert.equal(await page.getByLabel('Repository').evaluate((e) => e.validity.valueMissing), true)
-    await fill('Repository', 'demo')
+    await fill('Repository', 'demo\nTwo lines')
     await click('Run')
     await expect('Build')
+    assert.equal((await call('board?id=1')).issues[0].values.Repository, 'demo\nTwo lines')
     await fits()
     const { issue } = await call('claim', { request: randomUUID() }, token)
     assert.equal(issue.assignedTo, 'Studio')
@@ -82,3 +84,32 @@ for (const [width, colorScheme] of [
     assert.deepEqual(errors, [])
   })
 }
+
+test('Retry from the same form after a dropped response produces one authorized job', async (t) => {
+  const { url, password, call, login } = await fixture(t)
+  await login()
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(4000)
+  await page.goto(url)
+  await page.getByLabel('Owner password').fill(password)
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'New Job' }).click()
+  await page.getByLabel('Prompt').fill('Only once')
+  await page.route(
+    '**/api/issues',
+    async (route) => {
+      const response = await route.fetch()
+      assert.equal(response.status(), 200)
+      await route.abort('failed')
+    },
+    { times: 1 },
+  )
+  const run = page.getByRole('button', { name: 'Run', exact: true })
+  await run.click()
+  await page.locator('dialog [role="alert"]:not(:empty)').waitFor()
+  await run.click()
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  assert.equal((await call('board?id=1')).issues.length, 1)
+})

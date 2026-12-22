@@ -124,3 +124,38 @@ test('A second connector cannot overwrite a running journal or re-submit its wor
   t.after(() => agent.close())
   await assert.rejects(connect(config), /journal in use/)
 })
+
+test('An offline authorized issue runs as its description, only after prompt permission returns', async (t) => {
+  const { config, call, board, submissions } = await setup(t)
+  const first = await connect({ ...config, jobs: false })
+  const issue = await call('issues', {
+    board: 1,
+    type: 'issue',
+    title: 'Check release',
+    prompt: 'Review the release checklist.',
+  })
+  await call('release', { id: issue.id })
+  await first.tick()
+  assert.equal(submissions.length, 0)
+  first.close()
+  const second = await connect({ ...config, code: undefined })
+  t.after(() => second.close())
+  await second.tick()
+  await second.tick()
+  assert.equal(submissions[0].body.prompt, issue.prompt)
+  assert.equal(submissions[0].body.title, issue.title)
+  assert.equal((await board()).issues[0].status, 'Succeeded')
+})
+
+test('A changed local definition cannot take old queued work, even if only the prompt changed', async (t) => {
+  const { config, call, board, submissions, definition } = await setup(t)
+  const agent = await connect(config)
+  t.after(() => agent.close())
+  const [w] = (await board()).machines[0].workflows
+  const values = { [w.inputs[0].name]: 'project', [w.inputs[2].name]: 'source' }
+  await call('issues', { type: 'workflow', board: 1, workflowKey: w.key, values })
+  definition.cards[0].prompt = 'Changed after release'
+  await agent.tick()
+  assert.equal(submissions.length, 0)
+  assert.equal((await board()).issues[0].status, 'Ready')
+})

@@ -127,3 +127,14 @@ test('Bound result storage and reject invalid data before persisting any change'
   await call('report', { id: issue.id, status: 'Succeeded', result: 'x'.repeat(4096) }, token)
   assert.equal((await call('board?id=1')).issues[0].history.length, 4)
 })
+
+test('Retrying a Run after response loss or a restart returns the same issue', async (t) => {
+  const { login, call, restart } = await fixture(t)
+  await login()
+  const body = { type: 'job', board: 1, prompt: 'Once', submission: randomUUID() }
+  const first = await call('issues', body)
+  await restart()
+  assert.equal((await call('issues', body)).id, first.id)
+  await call('issues', { ...body, prompt: 'Changed' }, null, 409)
+  assert.equal((await call('board?id=1')).issues.length, 1)
+})
