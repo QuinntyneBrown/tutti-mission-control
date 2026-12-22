@@ -20,9 +20,12 @@
         </section>
       }
     </div>
-  }@else{@for(item of items();track item.id){
-    @if(!selected()||item.id===selected()){<button class="console__row" (click)="inspect(item)">{{item.title}} · {{item.status}}</button>}
-  }@empty{<p class="empty">No activity yet</p>}}
+  }@else{
+    @for(id of [current.id];track id){
+      <app-dashboard [items]="items()" [machines]="machines()" [samples]="samples()" [updated]="updated()"
+        [(selected)]="selected" (inspect)="inspect($event)"/>
+    }
+  }
 }
 @if(error()&&!modal()){<p role="alert">{{error()}}</p><button class="btn" (click)="init()">Retry</button>}
 <dialog #dialog [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">

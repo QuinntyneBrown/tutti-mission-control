@@ -1,3 +1,5 @@
+import {Dashboard} from '../dashboard/dashboard';
+import {Sample} from '../dashboard/sample';
 import {Machine} from './machine';
 import {Entry} from './entry';
 import {Session} from "../session";
@@ -8,11 +10,13 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
 
 @Component({
   selector: "app-workspace",
-  imports: [],
+  imports: [Dashboard],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  samples=signal<Sample[]>([]);
+  updated=signal('');
   share=signal(false);
   history=signal<Entry[]>([]);
   key=signal('');
@@ -57,7 +61,7 @@ export class Workspace {
 
   constructor(){
     void this.init();
-    const timer=setInterval(()=>{if(this.view()==='Board') void this.refresh()},5000);
+    const timer=setInterval(()=>{if(this.board()) void this.refresh()},5000);
     inject(DestroyRef).onDestroy(()=>clearInterval(timer));
   }
   async init(){
@@ -73,6 +77,7 @@ export class Workspace {
     this.close();
     this.view.set('Live');
     this.board.set(board);
+    this.samples.set([]);this.updated.set('');
     this.machines.set([]);this.target.set(null);this.code.set('');this.detail.set(null);
     this.items.set([]);this.selected.set('');
     localStorage.setItem('board',board.id);
@@ -84,6 +89,12 @@ export class Workspace {
       const response=await this.auth.request('boards/'+this.board()!.id);
       if(!response.ok) throw Error();
       const data=await response.json();
+      const feed=await this.auth.request('boards/'+data.id+'/observations');
+      if(!feed.ok)throw Error();
+      const samples:Sample[]=await feed.json();
+      if(version!==this.generation)return;
+      this.samples.set(samples.sort((a,b)=>a.time-b.time||a.sequence-b.sequence));
+      this.updated.set(new Date().toISOString());
       if(version!==this.generation)return;
       this.items.set(data.items);
       this.machines.set(data.machines);

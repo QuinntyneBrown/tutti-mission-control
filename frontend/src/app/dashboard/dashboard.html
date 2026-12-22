@@ -1,0 +1,59 @@
+<div class="console__filters">
+  <select class="select" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
+    <option value="">All machines</option>
+    @for(m of machines();track m.id){<option [value]="m.id">{{m.name}}</option>}
+  </select>
+  <select class="select" aria-label="Time range" #window [value]="range()" (change)="range.set(+window.value)">
+    @for(n of [5,15,30];track n){<option [value]="n">{{n}} minutes</option>}
+  </select>
+  @if(selected()){<button class="btn" (click)="selected.set('')">Clear run</button>}
+  <span class="mono">{{updated()?'Live':'Loading'}} · {{updated()}}</span>
+</div>
+<div class="console__tiles">
+  <section class="console__tile">
+    <div class="console__head"><h2 class="panel__title">Job counts</h2></div>
+    <div class="console__inset">
+      @if(points().at(-1);as last){
+        <div class="console__filters"><strong>Active {{last.active}}</strong><strong>Waiting {{last.waiting}}</strong></div>
+        <div class="dashboard__plot" aria-label="Job counts over time">
+          @for(p of visible();track p.sequence){
+            <div class="dashboard__sample" [title]="p.data.at">
+              <span [style.height.%]="100*p.active/peak()"></span>
+              <span [style.height.%]="100*p.waiting/peak()"></span>
+            </div>
+          }
+        </div>
+      }@else{<p>{{updated()?'Missing':'Loading'}}</p>}
+    </div>
+  </section>
+  <section class="console__tile">
+    <div class="console__head"><h2 class="panel__title">Machines</h2></div>
+    @for(m of machines();track m.id){
+      <button class="console__row" [attr.aria-label]="m.name" (click)="target.set(m);details.showModal()">
+        <span class="mono">{{m.name}}</span> {{m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}}
+      </button>
+    }@empty{<p class="empty">No machines</p>}
+  </section>
+  <section class="console__tile">
+    <div class="console__head"><h2 class="panel__title">Runs</h2></div>
+    @for(item of runs();track item.id){
+      <button class="console__row" (click)="selected.set(item.id);inspect.emit(item)">{{item.title}} · {{item.status}}</button>
+    }@empty{<p class="empty">No runs</p>}
+  </section>
+  <section class="console__tile">
+    <div class="console__head"><h2 class="panel__title">Events</h2></div>
+    @for(e of visible();track e.sequence){
+      @if(e.data.key==='state'){<p class="console__inset">{{e.data.at}} · {{e.data.job}} · {{e.data.value['status']}}</p>}
+    }@empty{<p class="empty">No events</p>}
+  </section>
+</div>
+<dialog #details class="dashboard__details" aria-label="Machine details">
+  @if(target();as m){
+    <h2 class="panel__title">{{m.name}}</h2><p class="mono">{{m.id}}</p>
+    <p>{{m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}}</p>
+    <p>Prompts {{m.jobs?'allowed':'disabled'}} · {{claims(m.id)}} outstanding claims</p>
+    @for(w of m.workflows;track w.key){<p>{{w.title}} · {{w.key}}</p>}
+    <button class="btn" (click)="filter(m.id);details.close()">Filter dashboard</button>
+  }
+  <button class="btn" (click)="details.close()">Close</button>
+</dialog>

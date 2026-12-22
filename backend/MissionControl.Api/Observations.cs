@@ -53,6 +53,14 @@ internal sealed class Observations(BoardStore store)
                 observed INTEGER,payload TEXT,PRIMARY KEY(board,seq),UNIQUE(board,source,id));
             CREATE INDEX IF NOT EXISTS timeline ON observations(board,observed,seq);
             """);
+        app.MapGet("/api/boards/{id}/observations",(string id)=>{
+            using var db=store.Open();
+            if(db.Rows("SELECT id FROM boards WHERE id=$0",r=>r.GetString(0),id).Count==0)
+                return Results.StatusCode(403);
+            return Results.Ok(db.Rows("""
+                SELECT seq,payload,observed FROM observations WHERE board=$0 ORDER BY seq DESC LIMIT 2000
+                """,r=>new {sequence=r.GetInt64(0),data=MessageJson.DeserializeObservation(r.GetString(1)),time=r.GetInt64(2)},id));
+        });
         app.MapPost("/machine/observe",async (HttpRequest request)=>{
             try
             {

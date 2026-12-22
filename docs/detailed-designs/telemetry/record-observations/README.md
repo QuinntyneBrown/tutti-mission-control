@@ -22,6 +22,10 @@ The worker persists a stable record ID before delivery. An allowlist copies the 
 
 A generated observation records source, observed UTC time, run and job IDs, key and a validated scalar payload. SQLite assigns board sequence and receipt time under a write lock. Job state events are separate from command transitions. The worker journals one pending delivery and retries it before the next poll.
 
+### 040 · Show live counts and machines
+
+The dashboard consumes an authorized board feed. Reduce in observation time and delivery sequence order by stable machine and job. Only Running counts as active and Queued or Blocked as waiting. The machine selector clears the run scope.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.
