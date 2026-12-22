@@ -16,7 +16,7 @@
 | 12 | J01 · Dispatch | Save a new issue | Enter a title and description on Board and save the draft to Backlog without starting work. | 100% | 1 | L2-001 |
 | 13 | J01 · Dispatch | Move an issue to Ready | Open a draft, confirm its assignment and release it once as a prompt. | 100% | 1 | L2-001 |
 | 14 | J02 · Monitoring and review | Review a run offline | Open Review telemetry after the machine disconnects. Inspect the archived run paused at completion. | 0% | 2 | L2-012, L2-013, L2-015 |
-| 15 | J01 · Dispatch | Choose Any eligible | Leave work unpinned so exactly one eligible connector claims it, even when machines poll together. | 0% | 2 | L2-002, L2-004 |
+| 15 | J01 · Dispatch | Choose Any eligible | Leave work unpinned so exactly one eligible connector claims it, even when machines poll together. | 100% | 2 | L2-002, L2-004 |
 | 16 | J01 · Dispatch | Pin a machine | Select a machine by name and keep its assignment through renames or offline periods. | 100% | 1 | L2-002 |
 | 17 | J02 · Monitoring and review | Inspect historical values | Set the playhead to a UTC time. Compare chart and table values and distinguish stale samples, gaps and missing data from query errors. | 0% | 2.5 | L2-012, L2-013, L2-014, L2-018 |
 | 18 | J02 · Monitoring and review | Reconnect Live | Check the last update time and retry a lost connection. Resume without duplicate events or commands against stale targets. | 0% | 2.5 | L2-009, L2-014, L2-015 |

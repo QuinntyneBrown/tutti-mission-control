@@ -24,7 +24,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [032 Pair and revoke a connector](032-pairing.md)
 - [x] [033 Advertise permissions and pin work](033-targets.md)
 - [x] [034 Run an advertised workflow](034-workflow.md)
-- [ ] [035 Claim the oldest eligible item](035-claim.md)
+- [x] [035 Claim the oldest eligible item](035-claim.md)
 - [ ] [036 Follow claimant history](036-progress.md)
 - [ ] [037 Submit approved work to local Tutti](037-connector.md)
 - [ ] [038 Recover interrupted submissions](038-recovery.md)

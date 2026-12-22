@@ -14,6 +14,10 @@ The .NET `ConnectorWorker` persists a request ID before polling. `ClaimEndpoints
 
 `BoardStore` starts an immediate SQLite write transaction. It looks up the credential and request together, then scans Ready rows on that board in ascending creation ID. The first eligible row receives the request key, credential digest, machine ID, display name and Claimed entry in one commit. A competing writer sees the new status. Angular displays the claimant on the next board read.
 
+### 035 · Claim the oldest eligible item
+
+Authenticate and reserve the oldest matching Ready row in one immediate transaction. The request ID is scoped to the claimant and a retry returns only the original active work. Match exact workflow keys against current metadata.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-002-match-ready-work-to-an-eligible-machine) defines the acceptance criteria.
