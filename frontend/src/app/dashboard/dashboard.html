@@ -29,8 +29,36 @@
   <span class="mono">{{updated()?'Live':'Loading'}} · {{updated()}}</span>
   }
 </div>
+<div class="console__filters">
+  @if(editing()){
+    <button class="btn" (click)="tiles.set(defaults())">Restore all tiles</button>
+    <button class="btn" (click)="cancel()">Cancel</button>
+    <button class="btn btn--primary" (click)="save()" [disabled]="!tiles().length">Save layout</button>
+  }@else{<button class="btn" [disabled]="!ready()" (click)="edit()">Edit layout</button>}
+  <span role="status">{{notice()}}</span>
+</div>
 <div class="console__tiles">
-  <section class="console__tile">
+  @for(tile of tiles();track tile.id;let i=$index){
+    <section class="console__tile" [hidden]="maximized()&&maximized()!==tile.id"
+      [class.dashboard__wide]="maximized()===tile.id||tile.size==='wide'||tile.size==='large'"
+      [class.dashboard__tall]="tile.size==='tall'||tile.size==='large'"
+      [draggable]="editing()" (dragstart)="drag=i" (dragend)="drag=-1" (dragover)="$event.preventDefault()" (drop)="move(drag,i)">
+    @if(editing()){
+      <div class="console__filters">
+        <button class="btn" [attr.aria-label]="'Move up '+names[tile.type]" (click)="move(i,i-1)">↑</button>
+        <button class="btn" [attr.aria-label]="'Move down '+names[tile.type]" (click)="move(i,i+1)">↓</button>
+        <select class="select" [attr.aria-label]="'Size '+names[tile.type]" [value]="tile.size" #size (change)="resize(tile,size.value)">
+          <option value="standard">Standard</option><option value="wide">Full width</option>
+          <option value="tall">Tall</option><option value="large">Full width + tall</option>
+        </select>
+        <button class="btn" [attr.aria-label]="'Remove '+names[tile.type]" (click)="remove(tile.id)">Remove</button>
+      </div>
+    }@else{
+      <button class="btn btn--sm dashboard__zoom" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+names[tile.type]"
+        (click)="maximized()?restore():maximized.set(tile.id)">{{maximized()?'↙':'↗'}}</button>
+    }
+    @switch(tile.type){
+    @case('counts'){
     <div class="console__head"><h2 class="panel__title">Job counts</h2>
       <button class="btn" (click)="table.set(!table())">{{table()?'Chart':'Table'}}</button></div>
     <div class="console__inset">
@@ -57,28 +85,31 @@
         }
       }@else{<p>{{updated()?'Missing':'Loading'}}</p>}
     </div>
-  </section>
-  <section class="console__tile">
+    }
+    @case('machines'){
     <div class="console__head"><h2 class="panel__title">{{review.interval()?'Machines now':'Machines'}}</h2></div>
     @for(m of machines();track m.id){
       <button class="console__row" [attr.aria-label]="m.name" (click)="target.set(m);details.showModal()">
         <span class="mono">{{m.name}}</span> {{m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}}
       </button>
     }@empty{<p class="empty">No machines</p>}
-  </section>
-  <section class="console__tile">
+    }
+    @case('runs'){
     <div class="console__head"><h2 class="panel__title">Runs</h2></div>
     @for(item of runs();track item.id){
       <button class="console__row" (click)="selectRun(item)">{{item.title}} · {{item.status}}</button>
     }@empty{<p class="empty">No runs</p>}
-  </section>
-  <section class="console__tile">
+    }
+    @case('events'){
     <div class="console__head"><h2 class="panel__title">Events</h2>
       <button class="btn" (click)="faults.set(!faults())">{{faults()?'All':'Faults'}}</button></div>
     @for(e of events();track e.sequence){
       <button class="console__row dashboard__event" (click)="locate(e)">{{e.data.at}} · {{e.data.job}} · {{e.data.value['status']}}</button>
     }@empty{<p class="empty">{{faults()?'No faults':'No events'}}</p>}
-  </section>
+    }
+    }
+    </section>
+  }
 </div>
 <dialog #details class="dashboard__details" aria-label="Machine details">
   @if(target();as m){

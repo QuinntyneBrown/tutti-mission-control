@@ -1,3 +1,6 @@
+import {Tile} from './tile';
+import {Layout} from './layout';
+import {Session} from '../session';
 import {Review} from './review';
 import {inject} from '@angular/core';
 import {Component,computed,input,model,output,signal} from '@angular/core';
@@ -7,10 +10,65 @@ import {Sample} from './sample';
 
 @Component({
   selector:'app-dashboard',
+  host:{'(document:keydown.escape)':'restore()'},
   templateUrl:'./dashboard.html',
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
+  board=input.required<string>();
+  auth=inject(Session);
+  editing=signal(false);
+  notice=signal('');
+  maximized=signal('');
+  drag=-1;
+  revision=0;
+  backup?:Layout;
+  names:Record<string,string>={counts:'Job counts',machines:'Machines',runs:'Runs',events:'Events'};
+  defaults(){return Object.keys(this.names).map(type=>({id:crypto.randomUUID(),type,size:'standard'}))}
+  tiles=signal<Tile[]>(this.defaults());
+  ready=signal(false);
+  async ngOnInit(){
+    try{
+      const response=await this.auth.request('boards/'+this.board()+'/layout');
+      if(!response.ok)throw Error();
+      const layout=await response.json();
+      if(layout)this.apply(layout);
+      this.ready.set(true);
+    }catch{this.notice.set('Unable to load layout')}
+  }
+  snapshot():Layout{
+    return {revision:this.revision,machine:this.machine(),range:this.range(),table:this.table(),faults:this.faults(),tiles:this.tiles()};
+  }
+  apply(layout:Layout){
+    this.revision=layout.revision;this.machine.set(layout.machine);this.range.set(layout.range);
+    this.table.set(layout.table);this.faults.set(layout.faults);this.tiles.set(layout.tiles);
+  }
+  edit(){this.backup=this.snapshot();this.editing.set(true);this.maximized.set('');this.notice.set('Editing layout')}
+  cancel(){this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
+  async save(){
+    try{
+      const response=await this.auth.request('boards/'+this.board()+'/layout',this.snapshot());
+      if(!response.ok)throw Error();
+      this.apply(await response.json());this.editing.set(false);this.notice.set('Layout saved');
+    }catch{this.notice.set('Save failed. Check the layout or reload to see newer edits.')}
+  }
+  move(from:number,to:number){
+    const tiles=[...this.tiles()];
+    if(from<0||to<0||to>=tiles.length||from>=tiles.length)return;
+    const trigger=document.activeElement as HTMLElement;
+    const [tile]=tiles.splice(from,1);tiles.splice(to,0,tile);this.tiles.set(tiles);
+    this.notice.set(this.names[tile.type]+' position '+(to+1));
+    requestAnimationFrame(()=>trigger?.focus());
+  }
+  resize(tile:Tile,size:string){
+    this.tiles.update(all=>all.map(t=>t.id===tile.id?{...t,size}:t));
+    this.notice.set(this.names[tile.type]+' size '+size);
+  }
+  remove(id:string){this.tiles.update(all=>all.filter(t=>t.id!==id))}
+  restore(){
+    const id=this.maximized();this.maximized.set('');
+    if(id)requestAnimationFrame(()=>document.getElementById('zoom-'+id)?.focus());
+  }
   review=inject(Review);
   source=computed(()=>this.review.interval()?this.review.data():this.samples());
   scope=computed(()=>this.review.interval()?.machine??this.machine());

@@ -30,7 +30,7 @@
     </div>
   }@else{
     @for(id of [current.id];track id){
-      <app-dashboard [items]="items()" [machines]="machines()" [samples]="samples()" [updated]="updated()"
+      <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [samples]="samples()" [updated]="updated()"
         [(selected)]="selected" (inspect)="inspect($event)" (eventTime)="eventTime.set($event)"/>
     }
   }

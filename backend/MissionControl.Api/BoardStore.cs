@@ -79,7 +79,7 @@ public sealed class BoardStore(string path)
         using var db = Open();
         db.Run("""
             CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE);
-            INSERT OR IGNORE INTO boards VALUES('home','Home');
+            INSERT OR IGNORE INTO boards(id,name) VALUES('home','Home');
             """);
         Schema(db);
         db.Column("jobs","share","INTEGER DEFAULT 0");
@@ -150,7 +150,7 @@ public sealed class BoardStore(string path)
             if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 100) return Results.BadRequest();
             var board = new Board(Guid.NewGuid().ToString(), input.Name.Trim());
             using var db = Open();
-            return db.Run("INSERT OR IGNORE INTO boards VALUES($0,$1)",board.Id,board.Name)==1
+            return db.Run("INSERT OR IGNORE INTO boards(id,name) VALUES($0,$1)",board.Id,board.Name)==1
                 ? Results.Ok(board) : Results.Conflict();
         });
         app.MapGet("/api/boards/{id}", (string id) =>

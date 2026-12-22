@@ -3,3 +3,9 @@
 .dashboard__sample {display:flex;align-items:end;height:90%;flex:1}
 .dashboard__sample span {flex:1;background:var(--color-brand)}
 .dashboard__sample span+span {background:var(--color-fg-muted)}
+.console__tile {position:relative}
+.console__tile[hidden]{display:none}
+.dashboard__zoom{z-index:2;position:absolute;right:var(--space-2);top:var(--space-3)}
+.console__head{padding-right:var(--space-12)}
+.dashboard__wide{grid-column:1/-1}
+.dashboard__tall{grid-row:span 2;min-height:30rem}

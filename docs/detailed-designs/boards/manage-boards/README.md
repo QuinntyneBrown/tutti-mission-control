@@ -42,6 +42,10 @@ Every width and theme in L2-006 supports keyboard time entry, event stepping and
 
 A single UTC playhead drives dashboard samples, events and history. Seeking pauses playback. Freeze Live filters while in Review. Returning to Live keeps all command controls locked until an authorized snapshot and capability refresh succeed.
 
+### 046 · Edit and restore board layouts
+
+Store an ordered per-board revision with typed tile sizes and filter fields. Preview moves by stable ID and only persist after revision-checked validation. Maximization remains transient.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) defines the acceptance criteria.
