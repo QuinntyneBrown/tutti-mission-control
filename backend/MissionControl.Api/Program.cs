@@ -12,7 +12,11 @@ if (!Uri.TryCreate(origin, UriKind.Absolute, out var site) || site.GetLeftPart(U
     site.UserInfo.Length != 0 || site.Scheme != "https" &&
     !(builder.Environment.IsDevelopment() && site.Scheme == "http" && site.Host == "127.0.0.1"))
     throw new InvalidOperationException("Set DISPATCH_ORIGIN to the public HTTPS origin.");
-if (config["DISPATCH_PASSWORD"] is not { Length: >= 20 } password)
+var localOwner=config["DISPATCH_LOCAL_OWNER"]=="1";
+if(localOwner&&origin!="https://tutti-dispatch.local")
+    throw new InvalidOperationException("Local access requires https://tutti-dispatch.local.");
+var password=config["DISPATCH_PASSWORD"]??"";
+if (!localOwner&&password.Length<20)
     throw new InvalidOperationException("Set DISPATCH_PASSWORD to at least 20 characters.");
 builder.WebHost.UseUrls($"http://127.0.0.1:{int.Parse(config["DISPATCH_PORT"] ?? "4310")}");
 var app = builder.Build();
@@ -40,6 +44,12 @@ app.Use(async (context, next) =>
         (!HttpMethods.IsGet(request.Method) && (request.Headers.Origin != origin || !request.HasJsonContentType())))
     {
         response.StatusCode = 403;
+        return;
+    }
+    if(localOwner)
+    {
+        if(request.Path=="/api/login"||request.Path=="/api/logout"){response.StatusCode=403;return;}
+        await next();
         return;
     }
     if (request.Path != "/api/login" &&
@@ -73,7 +83,7 @@ app.MapPost("/api/login", (Login input, HttpContext context) =>
     context.Response.Cookies.Append("owner", token, cookie);
     return Results.Ok(new { localOwner = false });
 });
-app.MapGet("/api/session", () => new { localOwner = false });
+app.MapGet("/api/session", () => new { localOwner });
 app.MapPost("/api/logout", (HttpContext context) =>
 {
     sessions.TryRemove(context.Request.Cookies["owner"]!, out _);

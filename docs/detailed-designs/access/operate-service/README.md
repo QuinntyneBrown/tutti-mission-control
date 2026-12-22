@@ -16,6 +16,10 @@ The shared listener calls `DispatchGateway` in `backend/MissionControl.Gateway/`
 
 For backup the operator stops the service and copies the database directory with its SQLite sidecars. Journals remain private on their original hosts. Before restoring an older snapshot the operator pauses connectors and reconciles Ready work, local runs and revocations. The restart check exercises one prompt and one allowed workflow with inputs on the paired Home board and reads both outcomes after a second restart.
 
+### 049 · Serve a trusted local owner
+
+The gateway accepts TLS on loopback and requires both SNI and Host to identify the same configured site. Forward the board to the numeric loopback API and Tutti to its configured loopback listener. Local owner mode is opt-in and accepts the exact board origin only.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-007-install-and-operate-mission-control-alongside-tutti) defines the acceptance criteria.

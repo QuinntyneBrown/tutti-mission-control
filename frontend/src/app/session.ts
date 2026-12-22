@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 @Injectable({providedIn:'root'})
 export class Session {
+  local=signal(false);
   state = signal<'loading'|'login'|'owner'|'denied'|'error'>('loading');
   message = signal('');
   busy = signal(false);
@@ -21,7 +22,7 @@ export class Session {
   async check(){
     try {
       const response=await this.request('session');
-      if(response.ok) this.state.set('owner');
+      if(response.ok){this.local.set((await response.json()).localOwner);this.state.set('owner');}
       else if(response.status>=500) this.state.set('error');
     } catch { this.state.set('error'); }
   }
