@@ -45,3 +45,4 @@
 - [049 Serve a trusted local owner](049-local-owner.md)
 - [050 Verify installation and recovery](050-delivery.md)
 - [051 Keep each C# and frontend type in its own file](051-one-file-per-type.md)
+- [052 Remove the project brief and journeys heading](052-documentation.md)
