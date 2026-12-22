@@ -15,6 +15,8 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  disconnected=signal(false);
+  blocked(){return this.disconnected()||!this.updated();}
   eventTime=signal('');
   samples=signal<Sample[]>([]);
   updated=signal('');
@@ -90,17 +92,24 @@ export class Workspace {
       const response=await this.auth.request('boards/'+this.board()!.id);
       if(!response.ok) throw Error();
       const data=await response.json();
-      const feed=await this.auth.request('boards/'+data.id+'/observations');
+      const path='boards/'+data.id+'/observations';
+      let previous=this.samples();
+      const high=Math.max(0,...previous.map(s=>s.sequence));
+      let feed=await this.auth.request(path+(high?'?after='+data.id+'.'+high:''));
+      if(feed.status===410){previous=[];feed=await this.auth.request(path)}
       if(!feed.ok)throw Error();
       const samples:Sample[]=await feed.json();
       if(version!==this.generation)return;
-      this.samples.set(samples.sort((a,b)=>a.time-b.time||a.sequence-b.sequence));
+      const merged=[...new Map([...previous,...samples].map(s=>[s.sequence,s])).values()]
+        .sort((a,b)=>a.sequence-b.sequence).slice(-2000);
+      this.disconnected.set(false);
+      this.samples.set(merged.sort((a,b)=>a.time-b.time||a.sequence-b.sequence));
       this.updated.set(new Date().toISOString());
       if(version!==this.generation)return;
       this.items.set(data.items);
       this.machines.set(data.machines);
       this.board.set(this.boards().find(b=>b.id===data.id)!);
-    }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
+    }catch{if(version===this.generation)this.disconnected.set(true)}
   }
   open(title:string){
     this.share.set(false);
@@ -123,6 +132,7 @@ export class Workspace {
     }catch{this.error.set('Choose a unique board name')}
   }
   async run(prompt:string){
+    if(this.blocked())return;
     const workflow=this.modal()==='Run workflow';
     if(this.busy()||(workflow?!this.valid():!prompt.trim()))return;
     this.busy.set(true);
@@ -145,6 +155,7 @@ export class Workspace {
     this.selected.set(id);this.view.set(id?'Live':'Board');this.close();void this.refresh();
   }
   async saveDraft(release=false){
+    if(this.blocked())return;
     if(this.busy())return;
     this.busy.set(true);
     try{

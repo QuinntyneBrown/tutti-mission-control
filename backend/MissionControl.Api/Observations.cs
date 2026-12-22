@@ -53,13 +53,21 @@ internal sealed class Observations(BoardStore store)
                 observed INTEGER,payload TEXT,PRIMARY KEY(board,seq),UNIQUE(board,source,id));
             CREATE INDEX IF NOT EXISTS timeline ON observations(board,observed,seq);
             """);
-        app.MapGet("/api/boards/{id}/observations",(string id)=>{
+        app.MapGet("/api/boards/{id}/observations",(string id,string? after)=>{
             using var db=store.Open();
             if(db.Rows("SELECT id FROM boards WHERE id=$0",r=>r.GetString(0),id).Count==0)
                 return Results.StatusCode(403);
+            var high=db.Rows("SELECT COALESCE(MAX(seq),0) FROM observations WHERE board=$0",r=>r.GetInt64(0),id)[0];
+            var cursor=Math.Max(0,high-2000);
+            if(after!=null)
+            {
+                if(!after.StartsWith(id+".",StringComparison.Ordinal) ||
+                    !long.TryParse(after[(id.Length+1)..],out cursor) || cursor<0) return Results.BadRequest();
+                if(cursor>high||high-cursor>2000)return Results.StatusCode(410);
+            }
             return Results.Ok(db.Rows("""
-                SELECT seq,payload,observed FROM observations WHERE board=$0 ORDER BY seq DESC LIMIT 2000
-                """,r=>new {sequence=r.GetInt64(0),data=MessageJson.DeserializeObservation(r.GetString(1)),time=r.GetInt64(2)},id));
+                SELECT seq,payload,observed FROM observations WHERE board=$0 AND seq>$1 AND seq<=$2 ORDER BY seq
+                """,r=>new {sequence=r.GetInt64(0),data=MessageJson.DeserializeObservation(r.GetString(1)),time=r.GetInt64(2)},id,cursor,high));
         });
         app.MapPost("/machine/observe",async (HttpRequest request)=>{
             try

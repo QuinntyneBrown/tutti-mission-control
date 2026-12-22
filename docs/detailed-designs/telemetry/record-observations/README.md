@@ -26,6 +26,10 @@ A generated observation records source, observed UTC time, run and job IDs, key 
 
 The dashboard consumes an authorized board feed. Reduce in observation time and delivery sequence order by stable machine and job. Only Running counts as active and Queued or Blocked as waiting. The machine selector clears the run scope.
 
+### 042 · Resume bounded live reads
+
+Use one five-second polling loop for visible interests. A board ID and last sequence scope the cursor. Older than 2000 records requires a replacement snapshot. Discard obsolete reads and block submissions until both the board and telemetry responses succeed.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.

@@ -2,15 +2,18 @@
   <div class="console__header">
     <h1 class="panel__title">{{current.name}}</h1>
     <button class="btn" (click)="open('Boards')">Boards</button>
-    <button class="btn btn--primary" (click)="open('New job')">New job</button>
+    <button class="btn btn--primary" [disabled]="blocked()" (click)="open('New job')">New job</button>
     <button class="btn" (click)="open('Machines');refresh()">Machines</button>
-    <button class="btn" (click)="open('Run workflow');refresh()">Run workflow</button>
+    <button class="btn" [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
     @for(tab of ['Live','Board'];track tab){
       <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
     }
   </div>
+  @if(disconnected()){
+    <div class="console__filters" role="alert"><span>Reconnecting</span><button class="btn" (click)="refresh()">Retry</button></div>
+  }
   @if(view()==='Board'){
-    <button class="btn" (click)="open('New issue')">New issue</button>
+    <button class="btn" [disabled]="blocked()" (click)="open('New issue')">New issue</button>
     <div class="console__board mission__lanes">
       @for(laneName of lanes;track laneName){
         <section class="panel"><div class="console__head"><h2 class="panel__title">{{laneName}}</h2></div>
@@ -54,7 +57,7 @@
       @if(modal()==='New job'){
         <label class="field">Prompt<textarea class="textarea" required #prompt></textarea></label>
         @if(conflict()){<button class="btn" (click)="follow('')">Inspect board</button>}
-        @else{<button class="btn btn--primary" [disabled]="busy()" (click)="run(prompt.value)">{{retry()?'Retry request':'Run'}}</button>}
+        @else{<button class="btn btn--primary" [disabled]="blocked()||busy()" (click)="run(prompt.value)">{{retry()?'Retry request':'Run'}}</button>}
       }
       @if(receipt();as saved){
         <p class="mono">{{saved.itemId}}</p><p>{{saved.createdAt}} · {{saved.status}}</p>
@@ -66,12 +69,12 @@
         @if(title()&&!title().trim()){<p role="alert">Enter a title</p>}
         <label class="field">Description<textarea #body class="textarea" (input)="description.set(body.value)" required></textarea></label>
         @if(description()&&!description().trim()){<p role="alert">Enter a description</p>}
-        <button class="btn btn--primary" [disabled]="busy()||!title().trim()||!description().trim()" (click)="saveDraft()">Save to Backlog</button>
+        <button class="btn btn--primary" [disabled]="blocked()||busy()||!title().trim()||!description().trim()" (click)="saveDraft()">Save to Backlog</button>
       }
       @if(modal()==='Issue details'){
         <h3>{{detail()?.title}}</h3><p>{{detail()?.prompt}}</p>
         @if(detail()?.status==='Backlog'){
-          <button class="btn btn--primary" [disabled]="busy()" (click)="saveDraft(true)">Move to Ready</button>
+          <button class="btn btn--primary" [disabled]="blocked()||busy()" (click)="saveDraft(true)">Move to Ready</button>
         }
       }
       @if(modal()==='Machines'){
@@ -102,7 +105,7 @@
         }
         @if(stale()||(key()&&!workflow())){<button class="btn" (click)="reloadCatalog()">Refresh catalog</button>}
         @if(conflict()){<button class="btn" (click)="follow('')">Inspect board</button>}
-        @else{<button class="btn btn--primary" [disabled]="!valid()||busy()||stale()" (click)="run('')">{{retry()?'Retry request':'Run'}}</button>}
+        @else{<button class="btn btn--primary" [disabled]="blocked()||!valid()||busy()||stale()" (click)="run('')">{{retry()?'Retry request':'Run'}}</button>}
       }
       @if(modal()==='Run details'){
         <h3>{{detail()?.title}}</h3><p class="mono">{{detail()?.id}}</p>
