@@ -83,5 +83,3 @@ app.MapPost("/api/logout", (HttpContext context) =>
 var store = new BoardStore(config["DISPATCH_DB"] ?? "mission.db");
 store.MapBoards(app);
 app.Run();
-
-record Login(string Password);

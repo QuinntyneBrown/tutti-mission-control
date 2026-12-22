@@ -7,6 +7,8 @@ network boundary. The board stores work while the worker is offline.
 
 ## Target project layout
 
+Each C# or frontend type has its own source file, including generated contracts. Angular components keep their own template and stylesheet. Package indexes re-export the generated API.
+
 | Path | Responsibility |
 | --- | --- |
 | `frontend/src/app/` | Angular standalone components, signal state, forms and a typed `HttpClient` service for the same-origin JSON API. |

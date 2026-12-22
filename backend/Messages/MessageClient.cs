@@ -1,0 +1,35 @@
+using Microsoft.AspNetCore.SignalR.Client;
+using System.Text.Json;
+
+namespace Tutti.MissionControl.Messages;
+
+public sealed class MessageClient(HubConnection connection)
+{
+    public Task SendSubmitJobAsync(SubmitJobMessage value, CancellationToken cancellationToken = default)
+    {
+        return connection.InvokeAsync("SubmitJob", MessageJson.Validate(value), cancellationToken);
+    }
+
+    public IDisposable OnSubmitJob(Action<SubmitJobMessage> handler) =>
+        connection.On<JsonElement>("SubmitJob", element =>
+        {
+            SubmitJobMessage value;
+            try { value = MessageJson.DeserializeSubmitJob(element.GetRawText()); }
+            catch (JsonException) { return; }
+            handler(value);
+        });
+
+    public Task SendJobReceiptAsync(JobReceiptMessage value, CancellationToken cancellationToken = default)
+    {
+        return connection.InvokeAsync("JobReceipt", MessageJson.Validate(value), cancellationToken);
+    }
+
+    public IDisposable OnJobReceipt(Action<JobReceiptMessage> handler) =>
+        connection.On<JsonElement>("JobReceipt", element =>
+        {
+            JobReceiptMessage value;
+            try { value = MessageJson.DeserializeJobReceipt(element.GetRawText()); }
+            catch (JsonException) { return; }
+            handler(value);
+        });
+}

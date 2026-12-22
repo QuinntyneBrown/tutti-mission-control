@@ -1,7 +1,7 @@
 import {Session} from "../session";
 import {serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
-interface Item {id:string;title:string;status:string;created:string}
-interface Board {id:string;name:string}
+import {Item} from './item';
+import {Board} from './board';
 import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
 
 @Component({
