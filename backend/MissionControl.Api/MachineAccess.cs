@@ -18,12 +18,23 @@ internal sealed class MachineAccess(BoardStore store)
             r=>new Machine(r.GetString(0),r.GetString(1),r.GetString(2)),Digest(header[7..])).SingleOrDefault();
     }
 
-    internal static object List(SqliteConnection db,string board) =>
-        db.Rows("SELECT id,name,jobs,contact,reachable,catalog FROM machines WHERE board=$0",
-            r=>new {id=r.GetString(0),name=r.GetString(1),jobs=r.GetBoolean(2),
-                contact=r.IsDBNull(3)?(DateTimeOffset?)null:DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(3)),
-                online=!r.IsDBNull(3)&&r.GetInt64(3)>=DateTimeOffset.UtcNow.ToUnixTimeSeconds()-60,
-                workflows=JsonSerializer.Deserialize<Workflow[]>(r.GetString(5)),reachable=r.IsDBNull(4)?(bool?)null:r.GetBoolean(4)},board);
+    internal static object List(SqliteConnection db,string board)
+    {
+        var cutoff = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
+        return db.Rows("SELECT id,name,jobs,contact,reachable,catalog,peers FROM machines WHERE board=$0", r =>
+        {
+            var online = !r.IsDBNull(3) && r.GetInt64(3) >= cutoff;
+            return new
+            {
+                id = r.GetString(0), name = r.GetString(1), jobs = r.GetBoolean(2),
+                contact = r.IsDBNull(3) ? (DateTimeOffset?)null : DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(3)),
+                online,
+                peers = online && !r.IsDBNull(6) ? JsonSerializer.Deserialize<FactoryPeer[]>(r.GetString(6)) : null,
+                workflows = JsonSerializer.Deserialize<Workflow[]>(r.GetString(5)),
+                reachable = r.IsDBNull(4) ? (bool?)null : r.GetBoolean(4)
+            };
+        }, board);
+    }
 
     internal static bool Permits(SqliteConnection db,string board,string? target) =>
         target==null || db.Rows("SELECT jobs FROM machines WHERE board=$0 AND id=$1",r=>r.GetBoolean(0),board,target).SingleOrDefault();
@@ -38,8 +49,10 @@ internal sealed class MachineAccess(BoardStore store)
         db.Column("machines","jobs","INTEGER DEFAULT 0");
         db.Column("machines","contact","INTEGER");
         db.Column("machines","reachable","INTEGER");
+        db.Column("machines","peers","TEXT");
         db.Column("machines","catalog","TEXT DEFAULT '[]'");
         app.MapPost("/machine/advertise",(Advertisement ad,HttpRequest request)=>{
+            if(ad.Peers is {} peers && !FactoryPeer.Valid(peers))return Results.BadRequest();
             var catalog=ad.Workflows??[];
             if(catalog.Any(w=>w==null||string.IsNullOrWhiteSpace(w.Key)||string.IsNullOrWhiteSpace(w.Title)
                 ||w.Inputs==null||w.Inputs.Any(i=>i==null||string.IsNullOrWhiteSpace(i.Name)||string.IsNullOrWhiteSpace(i.Label))
@@ -49,8 +62,9 @@ internal sealed class MachineAccess(BoardStore store)
             using var db=store.Open();
             return db.Write(()=>{
                 if(Authenticate(db,request) is not Machine m)return Results.StatusCode(403);
-                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4,catalog=$5 WHERE id=$0",
-                    m.Id,ad.Name.Trim(),ad.Jobs,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ad.Reachable,JsonSerializer.Serialize(catalog));
+                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4,catalog=$5,peers=$6 WHERE id=$0",
+                    m.Id,ad.Name.Trim(),ad.Jobs,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ad.Reachable,JsonSerializer.Serialize(catalog),
+                    ad.Peers is null ? null : JsonSerializer.Serialize(ad.Peers));
                 return Results.NoContent();
             });
         });

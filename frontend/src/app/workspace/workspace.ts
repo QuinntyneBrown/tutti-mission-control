@@ -1,3 +1,4 @@
+import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgTemplateOutlet} from '@angular/common';
 import {Review} from '../dashboard/review';
 import {Dashboard} from '../dashboard/dashboard';
@@ -12,7 +13,7 @@ import { Component, inject,output,signal,viewChild,ElementRef,DestroyRef } from 
 
 @Component({
   selector: "app-workspace",
-  imports: [Dashboard,NgTemplateOutlet],
+  imports: [FactoryPeers,Dashboard,NgTemplateOutlet],
   providers:[Review],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",

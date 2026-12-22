@@ -5,6 +5,10 @@ to start in Live. The [Magic Patterns canvas](https://www.magicpatterns.com/os/d
 shows 35 starting views. The prototype uses fictional jobs and UTC timestamps.
 It sends no commands to Tutti. Use example values in the forms.
 
+## Factory peers
+
+In the existing Live Machines tile and Manage machines dialog, group read-only peer rows below the paired machine. Reuse the machine list spacing and text labels. Only the paired machine opens board controls. [Live mock](mocks/pages/live/default.html) · [Machines mock](mocks/dialogs/machines/default.html)
+
 ## Follow a workflow
 
 1. In [Live](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj),

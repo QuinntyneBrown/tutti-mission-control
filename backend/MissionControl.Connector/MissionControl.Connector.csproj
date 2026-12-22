@@ -8,6 +8,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <ProjectReference Include="../Messages/Messages.csproj" />
-    <Compile Include="../MissionControl.Api/WorkflowInput.cs;../MissionControl.Api/JobReference.cs;../MissionControl.Api/Report.cs" />
+    <Compile Include="../MissionControl.Api/FactoryPeer.cs;../MissionControl.Api/WorkflowInput.cs;../MissionControl.Api/JobReference.cs;../MissionControl.Api/Report.cs" />
   </ItemGroup>
 </Project>

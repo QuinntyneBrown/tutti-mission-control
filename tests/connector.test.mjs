@@ -1,7 +1,8 @@
 // Acceptance Test
-// Traces to: L2-003, L2-005, L2-015
+// Traces to: L2-003, L2-005, L2-010, L2-015
 // Description: Exercise the real worker against a loopback Tutti API with isolated temporary data.
 import test from 'node:test'
+import {DatabaseSync} from 'node:sqlite'
 import assert from 'node:assert/strict'
 import {owner,start} from './server.mjs'
 import {createServer} from 'node:http'
@@ -15,6 +16,11 @@ async function fixture(t,mode){
  const {page,post,url,db,child}=await owner(t)
  const token=randomUUID(),submitted=[]
  const local=createServer(async(req,res)=>{
+  if(req.url==='/api/peers'){
+   assert.equal(req.headers.authorization,undefined)
+   if(mode.fail){res.statusCode=503;return res.end()}
+   return res.end(JSON.stringify(mode.peers))
+  }
   assert.equal(req.headers.authorization,'Bearer '+token)
   res.setHeader('content-type','application/json')
   if(req.method==='POST'){
@@ -108,4 +114,44 @@ test('recover completed prompt and workflow from backup',async t=>{
  const telemetry=await (await page.request.get(path+'/observations')).json()
  assert.equal(telemetry.length,3)
  assert.doesNotMatch(JSON.stringify(telemetry),/private|answer|prompt/)
+})
+
+// L2-010 AC7–9
+test('Tutti peers are visible without pairing or granting assignment',async t=>{
+ const peer={nodeId:randomUUID(),name:'Workshop',status:'online',accepting:true,unreachable:false,
+  freeSlots:2,totalSlots:4,address:'private-address',runningJobs:['private-job']}
+ const mode={peers:[peer,{...peer,nodeId:randomUUID(),name:'Notebook',status:'offline'}]}
+ const {run,read,page,post,submitted,db}=await fixture(t,mode)
+ const discover={DISPATCH_PEERS:'1'}
+ await run()
+ assert.doesNotMatch(JSON.stringify(await read('')),/Workshop/)
+ await run(discover)
+ const {machines}=await read('')
+ assert.equal(machines.length,1)
+ assert.equal(machines[0].peers.length,2)
+ assert.doesNotMatch(JSON.stringify(machines),/private-address|private-job/)
+ await page.reload()
+ await page.getByText('Workshop',{exact:true}).waitFor()
+ await page.getByText('Online · 2 of 4 slots free',{exact:true}).waitFor()
+ await page.getByRole('button',{name:'Machines',exact:true}).click()
+ const dialog=page.locator('dialog[open]')
+ await dialog.getByText('Notebook',{exact:true}).waitFor()
+ assert.equal(await dialog.getByText('Revoke access').count(),1)
+ assert.doesNotMatch(await page.getByLabel('Machine filter').innerText(),/Workshop/)
+ const assignment=await post('boards/home/jobs?machine='+peer.nodeId,{submissionId:'peer',prompt:'Cannot pin a peer'})
+ assert.equal(assignment.status(),400)
+ const database=new DatabaseSync(db)
+ try {database.exec('UPDATE machines SET contact=unixepoch()-61')} finally {database.close()}
+ assert.equal((await read('')).machines[0].peers,null)
+ mode.peers=[peer,peer]
+ await run(discover)
+ assert.equal((await read('')).machines[0].peers,null)
+ mode.peers=[]
+ await run(discover)
+ assert.deepEqual((await read('')).machines[0].peers,[])
+ mode.fail=true
+ await post('boards/home/jobs',{submissionId:'1',prompt:'Still works'})
+ await run(discover)
+ assert.equal((await read('')).machines[0].peers,null)
+ assert.equal(submitted.length,1)
 })

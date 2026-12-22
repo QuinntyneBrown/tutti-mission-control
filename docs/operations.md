@@ -44,6 +44,8 @@ Set DISPATCH_ORIGIN to https://tutti-mission-control.local (or https://tutti-dis
 
 Under Machines, create a single-use pairing code. Supply DISPATCH_PAIR_CODE privately for first enrollment within ten minutes. Set DISPATCH_URL to the board origin, DISPATCH_NAME to a display name and DISPATCH_JOURNAL to a dedicated private SQLite file per board and local Tutti instance. Set TUTTI_TOKEN to a local token with job submission and read access. TUTTI_URL defaults to https://tutti.local. For isolated development both clients also accept HTTP on 127.0.0.1.
 
+Set `DISPATCH_PEERS=1` on a trusted connector to show the local Tutti factory in Live and Machines. Discovery is off by default. This shares peer names, node IDs, availability and capacity with the board. Tutti decides where jobs run. A peer needs no installation to appear here. Direct assignment requires a separately paired connector. If peers disappear, check local access to `GET /api/peers` and the reporting machine’s last contact.
+
 Set DISPATCH_JOBS=1 to allow direct prompts and released issues. For workflows point DISPATCH_TEMPLATES at a private JSON array. Assign a new versioned key whenever a definition changes.
 
 ```json

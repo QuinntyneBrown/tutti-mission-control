@@ -93,6 +93,7 @@
           <p class="mono">{{m.name}} · {{m.id}}</p>
           <p>{{m.online?'Online':'Offline'}} · {{m.contact||'No contact'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}} · Prompts {{m.jobs?'allowed':'disabled'}}</p>
           <button class="btn" (click)="target.set(m);modal.set('Revoke access')">Revoke access</button>
+          @if(m.peers; as peers){<app-factory-peers [peers]="peers"/>}
         }@empty{<p>No paired machines</p>}
         <button class="btn btn--primary" (click)="manage('pair')">Pair machine</button>
       }

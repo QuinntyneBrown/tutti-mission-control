@@ -4,9 +4,24 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MissionControl.Api;
 
-internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,string name,bool jobs,bool results)
+internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? presence,Journal journal,string name,bool jobs,bool results)
 {
     void Save(Checkpoint? checkpoint)=>journal["state"]=checkpoint==null?null:JsonSerializer.Serialize(checkpoint);
+
+    async Task<FactoryPeer[]?> ReadPeers()
+    {
+        if (presence is null) return null;
+        try
+        {
+            var peers = await presence.GetFromJsonAsync<FactoryPeer[]>("/api/peers");
+            if (peers is not null && FactoryPeer.Valid(peers)) return peers;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            // Discovery is optional. Still advertise and process pending jobs.
+        }
+        return null;
+    }
 
     public async Task Tick(Template[] templates)
     {
@@ -15,6 +30,7 @@ internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,s
         try { using var check=await local.GetAsync("/api/jobs?limit=1"); reachable=check.IsSuccessStatusCode; }
         catch(HttpRequestException){reachable=false;}
         using var ad=await board.PostAsJsonAsync("/machine/advertise",new {name,jobs,reachable,
+            peers=reachable ? await ReadPeers() : null,
             workflows=templates.Select(w=>new {w.Key,w.Title,w.Inputs})});
         ad.EnsureSuccessStatusCode();
         if(!reachable)return;

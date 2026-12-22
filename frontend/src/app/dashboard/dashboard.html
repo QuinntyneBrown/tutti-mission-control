@@ -132,6 +132,7 @@
           <time class="console__block mono">{{m.contact?.slice(11,19)||'Unknown'}}</time>
         </div>
       </div>
+      @if(m.peers; as peers){<app-factory-peers [peers]="peers"/>}
     }@empty{<p class="empty">No machines</p>}
     }
     @case('runs'){

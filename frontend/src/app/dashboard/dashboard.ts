@@ -1,3 +1,4 @@
+import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
 import {TileContext} from './tile-context';
@@ -12,7 +13,7 @@ import {Machine} from '../workspace/machine';
 import {Sample} from './sample';
 
 @Component({
-  imports:[NgComponentOutlet],
+  imports:[FactoryPeers,NgComponentOutlet],
   selector:'app-dashboard',
   host:{'(document:keydown.escape)':'restore()'},
   templateUrl:'./dashboard.html',

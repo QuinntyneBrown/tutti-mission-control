@@ -1,0 +1,12 @@
+<section class="peers" aria-label="Tutti peers">
+  <strong>Tutti peers</strong>
+  <p class="peers__hint text-caption">Tutti chooses where jobs run.</p>
+  @for (peer of peers(); track peer.nodeId) {
+    <div class="peers__row">
+      <span class="mono">{{ peer.name }}</span>
+      <span class="text-caption">{{ availability(peer) }}</span>
+    </div>
+  } @empty {
+    <p class="text-caption">No other machines discovered.</p>
+  }
+</section>

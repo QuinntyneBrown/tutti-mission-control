@@ -10,6 +10,10 @@ The owner compares job activity across paired machines. A claimant accepts a com
 
 The Angular `DashboardPage` opens in Live. Its header keeps the board, machine selection, time range, connection state and last update visible. `DashboardEndpoints` authorizes the owner and loads a board-scoped snapshot through `DashboardQuery`. The query joins capabilities and active claims by stable machine ID. Renaming a machine leaves filters intact.
 
+With `DISPATCH_PEERS=1`, the connector reads the local Tutti presence snapshot from `GET /api/peers` separately from the job client. The local read uses no bearer token, cookies or redirects. A short timeout bounds the delay. A check-in replaces the paired machine’s previous snapshot. Missing or invalid snapshots clear the list. The API omits stale snapshots after 60 seconds. Only the node ID, display name, status, acceptance, reachability and slot counts travel to the board.
+
+Live and Machines group peers under the reporting machine. Track each row by node ID within its group. The same peer can be visible through several machines. Only a paired identity can claim work or be revoked. Tutti schedules execution.
+
 The machine row shows server receipt time for the last check-in. An advertisement older than 60 seconds marks the connector offline. A separate local API check yields reachable, unreachable or unknown. A recent check-in can coexist with a failed local check.
 
 `JobSnapshot` holds the latest state for each tracked job, keyed by board, connector and local job reference. Running contributes to active. Queued and Blocked contribute to waiting. Completed and unrelated jobs contribute to neither. A queue interval ends at the recorded start. A missing endpoint produces Unknown. Selecting a waiting event locates its reason alongside count changes.
