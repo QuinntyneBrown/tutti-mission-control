@@ -1,3 +1,6 @@
+import {NgComponentOutlet} from '@angular/common';
+import {TileRegistry} from './tile-registry';
+import {TileContext} from './tile-context';
 import {Tile} from './tile';
 import {Layout} from './layout';
 import {Session} from '../session';
@@ -9,12 +12,26 @@ import {Machine} from '../workspace/machine';
 import {Sample} from './sample';
 
 @Component({
+  imports:[NgComponentOutlet],
   selector:'app-dashboard',
   host:{'(document:keydown.escape)':'restore()'},
   templateUrl:'./dashboard.html',
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
+  registry=inject(TileRegistry);
+  add(type:string){
+    const entry=this.registry.entries.get(type);
+    if(!this.editing()||!entry)return;
+    this.tiles.update(list=>[...list,{id:crypto.randomUUID(),type,size:'standard',metrics:[...entry.defaults]}]);
+  }
+  context(tile:Tile):TileContext{
+    return {tile,label:this.registry.entries.get(tile.type)!.label,editing:this.editing(),maximized:this.maximized()===tile.id,
+      time:this.reference(),review:!!this.review.interval(),points:this.visible(),
+      focus:()=>document.getElementById('zoom-'+tile.id)?.focus(),maximize:()=>this.maximized.set(tile.id),
+      restore:()=>this.restore(),remove:()=>{if(this.editing())this.remove(tile.id)}};
+  }
+  label(tile:Tile){return this.names[tile.type]??this.registry.entries.get(tile.type)?.label??tile.type}
   board=input.required<string>();
   auth=inject(Session);
   editing=signal(false);

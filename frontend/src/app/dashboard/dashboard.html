@@ -31,6 +31,10 @@
 </div>
 <div class="console__filters">
   @if(editing()){
+    <select class="select" aria-label="Tile type" #kind>
+      @for(entry of registry.entries.values();track entry.key){<option [value]="entry.key">{{entry.label}}</option>}
+    </select>
+    <button class="btn" (click)="add(kind.value)">Add tile</button>
     <button class="btn" (click)="tiles.set(defaults())">Restore all tiles</button>
     <button class="btn" (click)="cancel()">Cancel</button>
     <button class="btn btn--primary" (click)="save()" [disabled]="!tiles().length">Save layout</button>
@@ -45,16 +49,16 @@
       [draggable]="editing()" (dragstart)="drag=i" (dragend)="drag=-1" (dragover)="$event.preventDefault()" (drop)="move(drag,i)">
     @if(editing()){
       <div class="console__filters">
-        <button class="btn" [attr.aria-label]="'Move up '+names[tile.type]" (click)="move(i,i-1)">↑</button>
-        <button class="btn" [attr.aria-label]="'Move down '+names[tile.type]" (click)="move(i,i+1)">↓</button>
-        <select class="select" [attr.aria-label]="'Size '+names[tile.type]" [value]="tile.size" #size (change)="resize(tile,size.value)">
+        <button class="btn" [attr.aria-label]="'Move up '+label(tile)" (click)="move(i,i-1)">↑</button>
+        <button class="btn" [attr.aria-label]="'Move down '+label(tile)" (click)="move(i,i+1)">↓</button>
+        <select class="select" [attr.aria-label]="'Size '+label(tile)" [value]="tile.size" #size (change)="resize(tile,size.value)">
           <option value="standard">Standard</option><option value="wide">Full width</option>
           <option value="tall">Tall</option><option value="large">Full width + tall</option>
         </select>
-        <button class="btn" [attr.aria-label]="'Remove '+names[tile.type]" (click)="remove(tile.id)">Remove</button>
+        <button class="btn" [attr.aria-label]="'Remove '+label(tile)" (click)="remove(tile.id)">Remove</button>
       </div>
     }@else{
-      <button class="btn btn--sm dashboard__zoom" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+names[tile.type]"
+      <button class="btn btn--sm dashboard__zoom" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+label(tile)"
         (click)="maximized()?restore():maximized.set(tile.id)">{{maximized()?'↙':'↗'}}</button>
     }
     @switch(tile.type){
@@ -106,6 +110,12 @@
     @for(e of events();track e.sequence){
       <button class="console__row dashboard__event" (click)="locate(e)">{{e.data.at}} · {{e.data.job}} · {{e.data.value['status']}}</button>
     }@empty{<p class="empty">{{faults()?'No faults':'No events'}}</p>}
+    }
+    @default{
+      @let definition=registry.entries.get(tile.type);
+      @if(definition&&definition.validate(tile.metrics||[])){
+        <ng-container *ngComponentOutlet="definition.component;inputs:{context:context(tile)}"/>
+      }@else{<h2 class="panel__title">Unavailable tile · {{tile.type}}</h2>}
     }
     }
     </section>

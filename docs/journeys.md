@@ -8,7 +8,7 @@
 | 4 | J02 · Monitoring and review | Follow a command | Select Follow run on the receipt. Distinguish the claim, queued jobs, execution machine and final outcome. | 100% | 2 | L2-001, L2-003, L2-005, L2-011 |
 | 5 | J01 · Dispatch | Check run results | Read the ordered run history, outcome and local references. Share answer text only when local policy permits it. | 100% | 2 | L2-003, L2-005, L2-015 |
 | 6 | J02 · Monitoring and review | Track live job counts | Select a time range and compare active and waiting jobs. Late reports preserve the latest counts. | 100% | 3 | L2-009, L2-010, L2-015 |
-| 7 | J02 · Monitoring and review | Compare telemetry tiles | Choose metrics independently for each chart, table or list. Maximize one tile and restore the grid without losing filters. | 0% | 2 | L2-011, L2-016, L2-017, L2-018 |
+| 7 | J02 · Monitoring and review | Compare telemetry tiles | Choose metrics independently for each chart, table or list. Maximize one tile and restore the grid without losing filters. | 45% | 2 | L2-011, L2-016, L2-017, L2-018 |
 | 8 | J01 · Dispatch | Recover interrupted work | Recover a lost claim or resume a known job without submitting it twice. Inspect uncertain submissions before retrying. | 100% | 2.5 | L2-003, L2-005 |
 | 9 | J02 · Monitoring and review | Isolate faults | Filter Events to failures and interruptions without changing counts. Open a fault at the affected run and time. | 100% | 1 | L2-011 |
 | 10 | J02 · Monitoring and review | Investigate a delay | Open Run details from Events, compare waiting reasons and durations with Job counts in Chart and Table, then clear the run filter. | 100% | 2 | L2-010, L2-011 |
@@ -31,5 +31,5 @@
 | 27 | J01 · Dispatch | Manage work across devices | Navigate lanes and dialogs by keyboard or touch. Reorder and resize tiles without dragging. Switch themes without losing edits. | 70% | 2 | L2-006, L2-016 |
 | 28 | J01 · Dispatch | Choose a board | Create or select a private board and open Live with only that board’s data. | 100% | 2 | L2-004, L2-006 |
 | 29 | J01 · Dispatch | Set up Mission Control | Start the private HTTPS site alongside local Tutti and recover saved boards after a restart. | 0% | 2 | L2-007 |
-| 30 | J02 · Monitoring and review | Arrange dashboard tiles | In Live or Review, add, move, resize or remove tiles. Save the layout and filters for this board or cancel the changes. | 75% | 3 | L2-006, L2-011, L2-016, L2-017 |
+| 30 | J02 · Monitoring and review | Arrange dashboard tiles | In Live or Review, add, move, resize or remove tiles. Save the layout and filters for this board or cancel the changes. | 100% | 3 | L2-006, L2-011, L2-016, L2-017 |
 | 31 | J01 · Dispatch | Stay signed in locally | Open the trusted local site without a password, including after a restart. | 0% | 1 | L2-008 |

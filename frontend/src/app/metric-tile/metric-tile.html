@@ -1,0 +1,6 @@
+<div class="console__head"><h2 class="panel__title">{{context().label}}</h2></div>
+<div class="console__inset">
+  @for(p of context().points;track p.sequence){
+    <p class="mono">{{p.data.at}} · Active {{p.active}} · Waiting {{p.waiting}}</p>
+  }@empty{<p>Missing</p>}
+</div>

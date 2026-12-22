@@ -24,3 +24,23 @@ test('edit and restore layout',async t=>{
  assert.equal(await page.locator('.console__tile').count(),3)
  assert.equal((await post('boards/home/layout',{tiles:[]})).status(),400)
 })
+
+// L2-017
+test('two registered instances and unavailable type fallback',async t=>{
+ const {page,click}=await owner(t)
+ await click('Edit layout')
+ await page.getByLabel('Tile type').selectOption('chart')
+ await click('Add tile')
+ await click('Add tile')
+ await click('Save layout')
+ await page.getByText('Layout saved').waitFor()
+ assert.equal(await page.getByRole('heading',{name:'Telemetry chart'}).count(),2)
+ await page.route('**/layout',async route=>{
+  const res=await route.fetch(),layout=await res.json()
+  layout.tiles.at(-1).type='missing'
+  await route.fulfill({json:layout})
+ })
+ await page.reload()
+ await page.getByText('Unavailable tile · missing').waitFor()
+ assert.equal(await page.getByRole('heading',{name:'Telemetry chart'}).count(),1)
+})

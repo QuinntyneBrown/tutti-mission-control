@@ -17,7 +17,8 @@ internal sealed class Layouts(BoardStore store)
             if(layout.Tiles is not {Length:>0 and <=64}||layout.Range is not (5 or 15 or 30)
                 ||layout.Machine!=""&&!Guid.TryParse(layout.Machine,out _)
                 ||layout.Tiles.Any(t=>t==null||!Guid.TryParse(t.Id,out _)||
-                    t.Type is not ("counts" or "machines" or "runs" or "events")||
+                    t.Type is not ("counts" or "machines" or "runs" or "events" or "chart" or "table" or "list")||
+                    t.Metrics?.Any(m=>m is not ("active" or "waiting"))==true||
                     t.Size is not ("standard" or "wide" or "tall" or "large"))
                 ||layout.Tiles.DistinctBy(t=>t.Id).Count()!=layout.Tiles.Length)return Results.BadRequest();
             using var db=store.Open();

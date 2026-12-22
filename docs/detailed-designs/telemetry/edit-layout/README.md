@@ -20,6 +20,10 @@ The saved layout contains ordered IDs, types, spans, settings and board filters.
 
 `DashboardGrid` holds the maximized ID separately. Maximize expands one tile across the grid and hides its peers without destroying their settings. Restore or Escape returns focus to the invoking control. Removing that tile clears the maximized ID and focuses the next available tile. Neither action changes playback or grants command access.
 
+### 047 · Add registered tile instances
+
+Resolve dynamically installed components through an Angular multi-provider registry. Reject malformed or repeated keys independently. Persist only stable type and settings data. Preserve an unavailable type as a removable slot without loading external code.
+
 ## Requirements
 
 The [acceptance criteria](../../../specs/L2.md) define the observable outcomes.
