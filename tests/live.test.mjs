@@ -84,3 +84,27 @@ test('synchronized playback and failed return to live',async t=>{
  await button('New job').waitFor()
  assert.ok(await button('New job').isEnabled())
 })
+
+// L2-019
+test('reverse at twice speed and cross an interval',async t=>{
+ const {page,click,m,now}=await live(t)
+ await page.clock.install()
+ await page.reload()
+ await click('Review interval')
+ await page.getByRole('dialog').getByRole('combobox',{name:'Machine'}).selectOption(m.id)
+ await page.getByLabel('Start (UTC)').fill(new Date(now-10000).toISOString())
+ await page.getByLabel('End (UTC)').fill(new Date(now).toISOString())
+ await click('Load interval')
+ await click('Backward')
+ await page.getByLabel('Playback speed').selectOption('2')
+ await click('Continuous')
+ const prefetch=page.waitForResponse(r=>r.url().includes('/archive?'))
+ await click('Play')
+ await prefetch
+ await page.clock.runFor(3000)
+ const instant=page.getByLabel('Playhead UTC')
+ assert.ok(Math.abs(Date.parse(await instant.inputValue())-(now-6000))<1000)
+ await page.clock.runFor(3000)
+ assert.ok(Date.parse(await instant.inputValue())<now-10000)
+ await click('Pause')
+})

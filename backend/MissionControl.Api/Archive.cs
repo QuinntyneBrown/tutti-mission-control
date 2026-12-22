@@ -46,7 +46,9 @@ internal sealed class Archive(BoardStore store)
                 )
                 SELECT seq,observed,payload,lo,hi FROM ranked WHERE rn=1 ORDER BY observed,seq LIMIT 100 OFFSET $7
                 """,Read,id,cursor,start,end,machine??"",run??"",buckets,page*100L);
-            return Results.Ok(new {baseline,rows,high=cursor});
+            var earliest=db.Rows("SELECT MIN(observed) FROM observations WHERE board=$0 AND ($1='' OR source=$1) AND ($2='' OR json_extract(payload,'$.run')=$2)",
+                r=>r.IsDBNull(0)?start:r.GetInt64(0),id,machine??"",run??"")[0];
+            return Results.Ok(new {baseline,rows,high=cursor,earliest});
         });
     }
 }

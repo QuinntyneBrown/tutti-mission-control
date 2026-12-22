@@ -3,6 +3,10 @@
     <strong>Review</strong><span>{{review.playing()?'Playing':'Paused'}}</span><time>{{review.iso(review.time())}}</time>
     <div class="console__play">
       <button class="btn" (click)="review.playing()?review.pause():review.play()">{{review.playing()?'Pause':'Play'}}</button>
+      <button class="btn" [attr.aria-pressed]="review.direction()===-1" (click)="review.change(-1)">Backward</button>
+      <button class="btn" [attr.aria-pressed]="review.direction()===1" (click)="review.change(1)">Forward</button>
+      <button class="btn" [attr.aria-pressed]="review.continuous()" (click)="review.change(review.direction(),!review.continuous())">Continuous</button>
+      @if(review.failed()){<button class="btn" (click)="review.play()">Retry window</button>}
       <select class="select" aria-label="Playback speed" #speed [value]="review.rate()" (change)="review.rate.set(+speed.value)">
         @for(n of [1,2,3,4,5,8,16];track n){<option [value]="n">{{n}}×</option>}
       </select>

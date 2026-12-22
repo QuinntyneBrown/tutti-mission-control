@@ -5,6 +5,44 @@ import {Sample} from './sample';
 
 @Injectable()
 export class Review {
+  direction=signal(1);
+  continuous=signal(false);
+  failed=signal(false);
+  earliest=0;
+  private pending?:Promise<{scope:Interval;rows:Sample[]}|null>;
+  private crossing=false;
+  change(direction:number,continuous=this.continuous()){
+    this.pause();this.reset();
+    this.direction.set(direction);this.continuous.set(continuous);
+  }
+  reset(){this.version++;this.pending=undefined;this.failed.set(false);this.crossing=false}
+  prefetch(){
+    const old=this.interval();
+    if(!old||!this.continuous()||this.pending)return;
+    const width=old.end-old.start;
+    const forward=this.direction()>0;
+    const start=forward?old.end:Math.max(this.earliest,old.start-width);
+    const end=forward?Math.min(Date.now(),old.end+width):old.start;
+    if(start>=end)return;
+    const scope={...old,start,end};
+    const version=this.version;
+    this.pending=this.read(scope,version).then(rows=>({scope,rows})).catch(()=>null);
+  }
+  async cross(time:number){
+    if(this.crossing)return;
+    const version=this.version;
+    this.crossing=true;
+    const result=await this.pending;
+    if(version!==this.version)return;
+    this.crossing=false;
+    this.pending=undefined;
+    if(!this.playing())return;
+    if(!result){this.pause();this.failed.set(true);return}
+    const {scope,rows}=result;
+    this.interval.set(scope);this.data.set(rows);
+    this.time.set(Math.max(scope.start,Math.min(scope.end,time)));
+    this.prefetch();
+  }
   playing=signal(false);
   rate=signal(1);
   events=computed(()=>this.data().filter(s=>s.data.key==='state'&&s.time>=this.interval()!.start));
@@ -26,7 +64,12 @@ export class Review {
   play(){
     const scope=this.interval();
     if(!scope||this.playing())return;
-    if(this.time()===scope.end)this.time.set(scope.start);
+    this.failed.set(false);
+    if(!this.continuous()){
+      if(this.time()===scope.end&&this.direction()>0)this.time.set(scope.start);
+      if(this.time()===scope.start&&this.direction()<0)this.time.set(scope.end);
+    }
+    this.prefetch();
     this.playing.set(true);
     let last=performance.now();
     this.timer=window.setInterval(()=>{
@@ -37,8 +80,12 @@ export class Review {
   }
   tick(delta:number){
     const scope=this.interval()!;
-    this.time.set(Math.min(scope.end,this.time()+delta));
-    if(this.time()===scope.end)this.pause();
+    const next=this.time()+delta*this.direction();
+    this.time.set(Math.max(scope.start,Math.min(scope.end,next)));
+    if(next<=scope.start||next>=scope.end){
+      if(this.pending)void this.cross(next);
+      else this.pause();
+    }
   }
   private auth=inject(Session);
   version=0;
@@ -56,6 +103,8 @@ export class Review {
       const response=await this.auth.request('boards/'+board+'/archive?'+query+'&page='+page);
       if(!response.ok||version!==this.version) throw Error();
       const result=await response.json();
+      if(version!==this.version)throw Error();
+      this.earliest=result.earliest;
       rows.push(...result.baseline,...result.rows);
       if(result.rows.length<100)return rows;
       query.set('high',String(result.high));
@@ -67,7 +116,8 @@ export class Review {
     if(!(start>=0&&end>start&&end<=Date.now()&&(machine||run))){
       this.error.set('Select a machine or run and a valid past UTC interval.');return false;
     }
-    const version=++this.version;
+    this.reset();
+    const version=this.version;
     this.loading.set(true);
     this.error.set('');
     try {
@@ -80,6 +130,6 @@ export class Review {
   }
   clear(){
     this.pause();
-    this.version++;this.interval.set(null);this.data.set([]);this.error.set('');
+    this.reset();this.interval.set(null);this.data.set([]);this.error.set('');
   }
 }

@@ -18,6 +18,10 @@ For historical pages, the first query fixes a maximum delivery sequence. Later p
 
 The archive returns full samples or one minimum, maximum and last value per populated bucket per series. Buckets include their start and exclude the next start. The final bucket includes the requested end. The preceding baseline stays separate. Events retain individual timestamps at both resolutions.
 
+### 045 · Replay across windows in either direction
+
+Keep a single adjacent interval in the selected direction, with an independent generation check. Swap at the boundary and evict the previous window. Pause on failure and retry from the visible edge.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.

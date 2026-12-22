@@ -22,8 +22,8 @@
 | 18 | J02 · Monitoring and review | Reconnect Live | Check the last update time and retry a lost connection. Resume without duplicate events or commands against stale targets. | 100% | 3 | L2-009, L2-014, L2-015 |
 | 19 | J01 · Dispatch | Pair a machine | Generate a one-time code, replace it if needed and confirm the machine appears after pairing. | 100% | 2 | L2-004 |
 | 20 | J01 · Dispatch | Limit machine permissions | Choose which prompts and workflows the connector advertises and accepts. | 100% | 2 | L2-002, L2-005 |
-| 21 | J02 · Monitoring and review | Replay events | Play in either direction, pause, change speed or jump between events and faults. Playback sends no commands. | 75% | 3 | L2-006, L2-013, L2-019 |
-| 22 | J02 · Monitoring and review | Follow a change across intervals | Choose Continuous to follow events across time windows in either direction. If loading fails, retry from the last visible instant. | 0% | 2 | L2-014, L2-019 |
+| 21 | J02 · Monitoring and review | Replay events | Play in either direction, pause, change speed or jump between events and faults. Playback sends no commands. | 100% | 3 | L2-006, L2-013, L2-019 |
+| 22 | J02 · Monitoring and review | Follow a change across intervals | Choose Continuous to follow events across time windows in either direction. If loading fails, retry from the last visible instant. | 100% | 2 | L2-014, L2-019 |
 | 23 | J01 · Dispatch | Sign in remotely | Sign in, regain access after session expiry and sign out to clear private data. | 100% | 3 | L2-004, L2-008 |
 | 24 | J01 · Dispatch | Revoke machine access | Confirm revocation to stop further claims and reports while preserving history and pinned assignments. | 100% | 1 | L2-004 |
 | 25 | J02 · Monitoring and review | Return to live | Restore the previous selection. Retry a failed refresh and wait for live updates and current targets before submitting work. | 100% | 1.5 | L2-013, L2-014 |
