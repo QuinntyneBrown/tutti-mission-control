@@ -30,3 +30,19 @@ export async function start(t, overrides={}) {
   })
   return {url,password,db,child}
 }
+
+export async function owner(t) {
+  const {chromium}=await import('playwright')
+  const host=await start(t)
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage()
+  page.setDefaultTimeout(3000)
+  await page.goto(host.url)
+  await page.getByLabel('Owner password').fill(host.password)
+  await page.getByRole('button',{name:'Sign in'}).click()
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const click=name=>button(name).click()
+  const post=(path,data)=>page.request.post(host.url+'/api/'+path,{headers:{Origin:host.url},data})
+  return {...host,page,button,click,post}
+}

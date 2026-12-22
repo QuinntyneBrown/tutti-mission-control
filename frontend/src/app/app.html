@@ -5,9 +5,9 @@
     @if (auth.state()==='owner') { <button tuttiButton (click)="auth.logout()">Sign out</button> }
   </header>
   <a class="skip-link" href="#content">Skip to content</a>
-  <main id="content" class="welcome">
+  <main id="content" [class.welcome]="auth.state()!=='owner'">
     @switch(auth.state()){
-      @case('owner'){ <h1 class="welcome__title">Mission Control</h1> }
+      @case('owner'){ <app-workspace/> }
       @case('denied'){ <h1>Access denied</h1> }
       @case('error'){ <h1>Connection failed</h1><button tuttiButton (click)="auth.check()">Retry</button> }
       @case('login'){

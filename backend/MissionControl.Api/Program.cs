@@ -1,3 +1,4 @@
+using MissionControl.Api;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
@@ -79,6 +80,8 @@ app.MapPost("/api/logout", (HttpContext context) =>
     context.Response.Cookies.Delete("owner");
     return Results.NoContent();
 });
+var store = new BoardStore(config["DISPATCH_DB"] ?? "mission.db");
+store.MapBoards(app);
 app.Run();
 
 record Login(string Password);

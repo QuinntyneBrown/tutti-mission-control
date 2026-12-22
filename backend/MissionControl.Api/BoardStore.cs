@@ -5,7 +5,7 @@ namespace MissionControl.Api;
 
 public sealed class SubmissionConflictException : Exception;
 
-public sealed class BoardStore(string path)
+public sealed partial class BoardStore(string path)
 {
     public JobReceiptMessage Submit(string board, SubmitJobMessage job)
     {

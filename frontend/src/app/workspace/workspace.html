@@ -1,0 +1,33 @@
+@if(board(); as current){
+  <div class="console__header">
+    <h1 class="panel__title">{{current.name}}</h1>
+    <button class="btn" (click)="open('Boards')">Boards</button>
+    @for(tab of ['Live','Board'];track tab){
+      <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
+    }
+  </div>
+  @if(view()==='Board'){
+    <div class="console__board mission__lanes">
+      @for(lane of lanes;track lane){
+        <section class="panel"><div class="console__head"><h2 class="panel__title">{{lane}}</h2></div>
+          <div class="panel__scroll"><p class="empty">No items</p></div>
+        </section>
+      }
+    </div>
+  }@else{<p class="empty">No activity yet</p>}
+}
+@if(error()&&!modal()){<p role="alert">{{error()}}</p><button class="btn" (click)="init()">Retry</button>}
+<dialog #dialog [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">
+  <section class="dialog__panel">
+    <div class="dialog__header"><h2 id="title" class="dialog__title">{{modal()}}</h2>
+      <button class="dialog__close" aria-label="Close" (click)="close()">×</button></div>
+    <div class="dialog__body form">
+      @if(modal()==='Boards'){
+        @for(b of boards(); track b.id){<button class="console__row" (click)="select(b)">{{b.name}}</button>}
+        <label class="field">New private board<input #name class="input" maxlength="100"></label>
+        <button class="btn btn--primary" (click)="create(name.value)">Create board</button>
+      }
+      @if(error()){<p role="alert">{{error()}}</p>}
+    </div>
+  </section>
+</dialog>

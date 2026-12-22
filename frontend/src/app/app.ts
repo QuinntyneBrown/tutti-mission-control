@@ -1,10 +1,11 @@
+import { Workspace } from './workspace/workspace';
 import { Component, inject, signal } from '@angular/core';
 import { TuttiButton } from '../../projects/components/button';
 import { TuttiTopBar } from '../../projects/components/top-bar';
 import { Session } from './session';
 
 @Component({
-  imports: [TuttiButton,TuttiTopBar],
+  imports: [Workspace,TuttiButton,TuttiTopBar],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

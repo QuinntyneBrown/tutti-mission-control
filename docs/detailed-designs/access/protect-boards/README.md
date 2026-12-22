@@ -22,6 +22,10 @@ Angular `MachinesDialog` requests a code for the selected board. `AccessEndpoint
 
 The browser checks the session on entry. A 401 clears the private component tree. The host binds to loopback and requires an explicit external origin. Development allows HTTP on numeric loopback only.
 
+### 029 · Open and create private boards
+
+A single installation has one owner. SQLite stores a stable ID and case-insensitive unique name for each board. Each browser remembers only the selected ID. The API validates that ID before loading a snapshot. Angular drops old results on switch and ignores late responses.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) defines the acceptance criteria.
