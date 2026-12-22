@@ -8,6 +8,7 @@ Run `npm ci`, install Chromium using `npx playwright install chromium`, then run
 | Two simultaneous claims, board separation, revocation, stale workflow and results | tests/board.test.mjs |
 | Restricted catalog, real HTTP requests to a local Tutti test double, local session, restart and lost reply | tests/connector.test.mjs |
 | Owner journeys at phone and desktop widths in Chromium | tests/web.test.mjs |
+| Keyboard navigation, focus return and axe checks in two themes | tests/accessibility.test.mjs |
 | HTTPS configuration, session cookie and issue viewer | tests/operation.test.mjs |
 | Navigation and layout for mock and component pages | tools/design-check.mjs |
 
