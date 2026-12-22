@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Review a recorded run
+Person(owner, "Board owner")
+System_Boundary(mc, "Mission Control") {
+Container(ui, "Dashboard", "Angular")
+Container(api, "Mission Control API", "ASP.NET Core")
+ContainerDb(db, "Board database", "SQLite")
+}
+Rel(owner, ui, "Replays a completed run")
+Rel(ui, api, "Request archived samples and events", "HTTPS")
+Rel(api, db, "Reads interval and preceding samples")
+@enduml

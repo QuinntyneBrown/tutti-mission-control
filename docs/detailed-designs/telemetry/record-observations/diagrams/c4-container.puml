@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Record Tutti observations
+Person(owner, "Board owner")
+System_Boundary(mc, "Mission Control") {
+Container(ui, "Dashboard", "Angular")
+Container(api, "Mission Control API", "ASP.NET Core")
+ContainerDb(db, "Board database", "SQLite")
+}
+Rel(owner, ui, "Inspects job events")
+Rel(ui, api, "Read authorized events", "HTTPS")
+Rel(api, db, "Records and reads observations")
+Container(agent, "Home connector", ".NET")
+System_Ext(tutti, "Local Tutti")
+Rel(agent, tutti, "Follows job status", "HTTPS")
+Rel(agent, api, "Reports approved observations", "HTTPS")
+@enduml

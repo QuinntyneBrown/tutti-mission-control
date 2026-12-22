@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Resume live updates and bound history reads
+Container(ui, "DashboardFeed", "Angular")
+Container_Boundary(server, "Mission Control API") {
+Component(api, "FeedEndpoints", "ASP.NET Core", "Checks board access")
+Component(handler, "DeliveryService", "C#", "Reads ordered changes and pages")
+Component(repo, "TelemetryStore", "C#", "Binds reads and writes to the board")
+}
+ContainerDb(db, "Board database", "SQLite")
+Rel(ui, api, "Load snapshots and bounded updates", "HTTPS")
+Rel(api, handler, "Passes authorized scope")
+Rel(handler, repo, "Reads ordered changes and pages")
+Rel(repo, db, "Executes scoped SQL")
+@enduml

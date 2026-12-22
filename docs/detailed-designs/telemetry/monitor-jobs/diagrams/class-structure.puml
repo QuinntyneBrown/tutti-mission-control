@@ -1,0 +1,31 @@
+@startuml
+title Monitor machines and jobs
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+class DashboardPage {
+  +selection: Selection
+  +selectRun(id: Guid): void
+}
+class DashboardEndpoints {
+  +authorize(): BoardScope
+  +snapshot(): BoardSnapshot
+}
+class DashboardQuery {
+  +count(jobs: JobSnapshot[]): Counts
+}
+class JobSnapshot {
+  +machineId: Guid
+  +jobId: string
+  +state: JobState
+  +reason: string
+  +wait(): Duration?
+}
+DashboardPage ..> DashboardEndpoints : HTTPS
+DashboardEndpoints ..> DashboardQuery : delegates
+DashboardQuery ..> JobSnapshot : uses
+DashboardQuery ..> TelemetryStore : queries
+class TelemetryStore {
+  +boardId: Guid
+  +load(): JobSnapshot[]
+}
+@enduml

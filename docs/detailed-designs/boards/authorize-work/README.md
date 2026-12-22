@@ -14,6 +14,8 @@ In `backend/`, `WorkEndpoints` accepts the historical JSON contracts from `compo
 
 `BoardStore` writes the item and its first history entry together. Release checks Backlog again inside the write transaction. An unchanged assignment survives an offline machine. A changed pin requires a prompt-enabled machine on the same board. A rejected release leaves both assignment and history intact.
 
+In Live, `ComposeDialog` shows the target, advertised version and required inputs. Missing required values disable Run. During [historical review](../../telemetry/review-run/README.md), the dashboard disables both Run and Release until the live target refresh succeeds.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) defines the acceptance criteria.

@@ -21,7 +21,7 @@ box "Backend — .NET home connector" #ECFDF3
 participant "ConnectorWorker" as agent
 end box
 box "Backend — Local Tutti" #FFF4E5
-participant "Tutti owner API" as local
+participant "Local Tutti API" as local
 end box
 box "Backend — ASP.NET Core API" #D1FADF
 participant "ReportEndpoints" as api

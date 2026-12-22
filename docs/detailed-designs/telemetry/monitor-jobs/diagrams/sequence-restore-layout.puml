@@ -1,0 +1,42 @@
+@startuml
+title Restore layout
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "DashboardPage" as ui
+end box
+box "Backend — Mission Control API" #D1FADF
+participant "DashboardEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "DashboardQuery" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "TelemetryStore" as db
+end box
+ui -> api : Save board layout [L2-011]
+api -> svc : Authorize and select settings and filters
+svc -> db : Store configuration only
+db --> svc : Saved
+svc --> api : Layout ID
+api --> ui : Confirmation
+ui -> api : Reopen layout
+api -> svc : Load settings and refresh snapshot
+svc -> db : Read current board data
+db --> svc : Current values
+svc --> api : Layout and values
+api --> ui : Render fresh tiles
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+title Page history
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "DashboardFeed" as ui
+end box
+box "Backend — Mission Control API" #D1FADF
+participant "FeedEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "DeliveryService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "TelemetryStore" as db
+end box
+ui -> api : Request range, resolution and page [L2-014]
+api -> svc : Check cursor and board [L2-015]
+alt Full resolution
+ svc -> db : Seek after last time and sequence
+else Aggregated
+ svc -> db : Group min, max and last per bucket
+end
+db --> svc : Bounded series and individual events
+svc --> api : Page and next position
+api --> ui : Scoped response
+alt Selection unchanged
+ ui -> ui : Retain visible window only
+else Selection replaced
+ ui -> ui : Drop obsolete result
+end
+@enduml

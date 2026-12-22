@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Resume live updates and bound history reads
+Person(owner, "Board owner")
+System(mc, "Tutti Mission Control")
+Rel(owner, mc, "Resumes a dashboard")
+@enduml

@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Monitor machines and jobs
+Person(owner, "Board owner")
+System_Boundary(mc, "Mission Control") {
+Container(ui, "Dashboard", "Angular")
+Container(api, "Mission Control API", "ASP.NET Core")
+ContainerDb(db, "Board database", "SQLite")
+}
+Rel(owner, ui, "Investigates a waiting job")
+Rel(ui, api, "Fetch live machine and job state", "HTTPS")
+Rel(api, db, "Groups jobs by machine and run")
+@enduml

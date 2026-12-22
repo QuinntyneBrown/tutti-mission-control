@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Monitor machines and jobs
+Container(ui, "DashboardPage", "Angular")
+Container_Boundary(server, "Mission Control API") {
+Component(api, "DashboardEndpoints", "ASP.NET Core", "Checks board access")
+Component(handler, "DashboardQuery", "C#", "Groups jobs by machine and run")
+Component(repo, "TelemetryStore", "C#", "Binds reads and writes to the board")
+}
+ContainerDb(db, "Board database", "SQLite")
+Rel(ui, api, "Fetch live machine and job state", "HTTPS")
+Rel(api, handler, "Passes authorized scope")
+Rel(handler, repo, "Groups jobs by machine and run")
+Rel(repo, db, "Executes scoped SQL")
+@enduml

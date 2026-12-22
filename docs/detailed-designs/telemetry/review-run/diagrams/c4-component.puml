@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Review a recorded run
+Container(ui, "ReviewPanel", "Angular")
+Container_Boundary(server, "Mission Control API") {
+Component(api, "HistoryEndpoints", "ASP.NET Core", "Checks board access")
+Component(handler, "HistoryQuery", "C#", "Reads interval and preceding samples")
+Component(repo, "TelemetryStore", "C#", "Binds reads and writes to the board")
+}
+ContainerDb(db, "Board database", "SQLite")
+Rel(ui, api, "Request archived samples and events", "HTTPS")
+Rel(api, handler, "Passes authorized scope")
+Rel(handler, repo, "Reads interval and preceding samples")
+Rel(repo, db, "Executes scoped SQL")
+@enduml

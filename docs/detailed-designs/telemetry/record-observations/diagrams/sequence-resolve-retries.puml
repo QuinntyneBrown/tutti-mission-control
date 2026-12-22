@@ -1,0 +1,50 @@
+@startuml
+title Resolve retries
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "EventList" as ui
+end box
+box "Backend — Mission Control API" #D1FADF
+participant "ObservationEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "ObservationService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "TelemetryStore" as db
+end box
+box "Backend — Home machine" #ECFDF3
+participant "ConnectorWorker" as agent
+participant "Tutti" as nodeApi
+end box
+agent -> api : Deliver stable record ID [L2-009]
+api -> svc : Validate source and board [L2-015]
+svc -> db : Look up ID in transaction
+db --> svc : Existing content or absent
+alt Same ID and content
+ svc --> api : Original sequence
+else Same ID with changed content
+ svc --> api : Conflict
+else New record
+ svc -> db : Append and compare observation time [L2-009]
+ db --> svc : Committed sequence
+ svc --> api : New receipt
+end
+api --> agent : Delivery result
+ui -> api : Read current value
+api --> ui : Latest by time and sequence
+@enduml

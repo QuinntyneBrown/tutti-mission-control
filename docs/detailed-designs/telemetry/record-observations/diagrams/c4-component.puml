@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Record Tutti observations
+Container(ui, "EventList", "Angular")
+Container_Boundary(server, "Mission Control API") {
+Component(api, "ObservationEndpoints", "ASP.NET Core", "Checks board access")
+Component(handler, "ObservationService", "C#", "Records and reads observations")
+Component(repo, "TelemetryStore", "C#", "Binds reads and writes to the board")
+}
+ContainerDb(db, "Board database", "SQLite")
+Rel(ui, api, "Read authorized events", "HTTPS")
+Rel(api, handler, "Passes authorized scope")
+Rel(handler, repo, "Records and reads observations")
+Rel(repo, db, "Executes scoped SQL")
+Container(agent, "ConnectorWorker", ".NET")
+Rel(agent, api, "Submits authenticated reports", "HTTPS")
+@enduml

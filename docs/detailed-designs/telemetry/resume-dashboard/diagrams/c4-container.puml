@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Resume live updates and bound history reads
+Person(owner, "Board owner")
+System_Boundary(mc, "Mission Control") {
+Container(ui, "Dashboard", "Angular")
+Container(api, "Mission Control API", "ASP.NET Core")
+ContainerDb(db, "Board database", "SQLite")
+}
+Rel(owner, ui, "Resumes a dashboard")
+Rel(ui, api, "Load snapshots and bounded updates", "HTTPS")
+Rel(api, db, "Reads ordered changes and pages")
+@enduml

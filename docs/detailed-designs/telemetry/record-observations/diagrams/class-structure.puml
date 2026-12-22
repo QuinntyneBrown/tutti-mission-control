@@ -1,0 +1,31 @@
+@startuml
+title Record Tutti observations
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+class EventList {
+  +events: Observation[]
+  +refresh(): void
+}
+class ObservationEndpoints {
+  +authorize(): BoardScope
+  +submit(): Receipt
+}
+class ObservationService {
+  +record(item: Observation): Receipt
+}
+class Observation {
+  +recordId: Guid
+  +sourceId: Guid
+  +observedAt: Instant
+  +receivedAt: Instant
+  +sequence: long
+}
+EventList ..> ObservationEndpoints : HTTPS
+ObservationEndpoints ..> ObservationService : delegates
+ObservationService ..> Observation : uses
+ObservationService ..> TelemetryStore : queries
+class TelemetryStore {
+  +boardId: Guid
+  +load(): Observation[]
+}
+@enduml

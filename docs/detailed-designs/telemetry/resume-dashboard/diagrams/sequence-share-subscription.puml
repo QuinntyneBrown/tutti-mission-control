@@ -1,0 +1,42 @@
+@startuml
+title Share subscription
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "DashboardFeed" as ui
+end box
+box "Backend — Mission Control API" #D1FADF
+participant "FeedEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "DeliveryService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "TelemetryStore" as db
+end box
+ui -> api : First tile opens subscription [L2-014]
+api -> svc : Authorize selected series
+svc -> db : Load initial values
+db --> svc : Series
+svc --> api : Current values
+api --> ui : Subscription ready
+ui -> ui : Attach two matching consumers locally
+ui -> ui : Detach two and keep feed active
+ui -> api : Last consumer closes
+api -> svc : Release subscription
+svc --> api : Released
+api --> ui : Closed
+@enduml

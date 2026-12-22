@@ -22,7 +22,7 @@ participant "ConnectorWorker" as agent
 database "RunJournal" as log
 end box
 box "Backend — Local Tutti" #FFF4E5
-participant "Tutti owner API" as local
+participant "Local Tutti API" as local
 end box
 box "Backend — ASP.NET Core API" #D1FADF
 participant "MachineEndpoints" as api

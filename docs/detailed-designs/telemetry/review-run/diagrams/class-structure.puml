@@ -1,0 +1,31 @@
+@startuml
+title Review a recorded run
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+class ReviewPanel {
+  +playhead: Instant
+  +speed: double
+  +seek(time: Instant): void
+}
+class HistoryEndpoints {
+  +authorize(): BoardScope
+  +history(): HistoryPage
+}
+class HistoryQuery {
+  +range(scope: Selection): HistoryPage
+}
+class Sample {
+  +at: Instant
+  +value: decimal
+  +threshold: Duration
+  +statusAt(time: Instant): Freshness
+}
+ReviewPanel ..> HistoryEndpoints : HTTPS
+HistoryEndpoints ..> HistoryQuery : delegates
+HistoryQuery ..> Sample : uses
+HistoryQuery ..> TelemetryStore : queries
+class TelemetryStore {
+  +boardId: Guid
+  +load(): Sample[]
+}
+@enduml

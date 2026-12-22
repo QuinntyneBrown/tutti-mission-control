@@ -16,6 +16,8 @@ In `backend/MissionControl.Connector/`, `ConnectorWorker` follows `connect`, `re
 
 The default report carries a status and local reference. With sharing enabled, the policy follows `permittedOutput` for an explicit job answer or the final workflow job. It excludes summaries, transcript fallbacks, structured tasks, logs and files. The complete result including any truncation marker fits 4,096 UTF-16 code units. Angular displays only the reported result.
 
+Each connector submits approved work through its own `POST https://tutti.local/api/jobs`. The remote browser contacts only Mission Control. The connector derives job requests from local workflow steps and journals each returned ID against the claim. A version or permission mismatch produces a start failure without a submission. The [observation path](../../telemetry/record-observations/README.md) follows local job status and reconciles missed updates.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-005-execute-work-through-the-home-connector) defines the acceptance criteria.

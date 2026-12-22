@@ -1,0 +1,30 @@
+@startuml
+title Resume live updates and bound history reads
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+class DashboardFeed {
+  +consumers: int
+  +release(): void
+}
+class FeedEndpoints {
+  +authorize(): BoardScope
+  +resume(): UpdateBatch
+}
+class DeliveryService {
+  +after(cursor: Cursor): UpdateBatch
+}
+class Cursor {
+  +boardId: Guid
+  +sequence: long
+  +filter: Selection
+  +advance(next: long): Cursor
+}
+DashboardFeed ..> FeedEndpoints : HTTPS
+FeedEndpoints ..> DeliveryService : delegates
+DeliveryService ..> Cursor : uses
+DeliveryService ..> TelemetryStore : queries
+class TelemetryStore {
+  +boardId: Guid
+  +load(): Cursor[]
+}
+@enduml

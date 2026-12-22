@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Record Tutti observations
+Person(owner, "Board owner")
+System(mc, "Tutti Mission Control")
+Rel(owner, mc, "Inspects job events")
+System_Ext(tutti, "Local Tutti")
+Rel(mc, tutti, "Observes local jobs", "HTTPS")
+@enduml

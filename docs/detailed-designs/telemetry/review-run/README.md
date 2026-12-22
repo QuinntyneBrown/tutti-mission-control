@@ -1,0 +1,56 @@
+# Review a recorded run
+
+## Overview
+
+The owner reconstructs a run from the Mission Control archive even when its machine is offline. The playhead is the instant shared by charts, values, events and run state. Review reads history without dispatching work.
+
+## Description
+
+The Angular `ReviewPanel` opens a completed run from submission through completion. A custom selection names a machine or run and two inclusive endpoints. Both the form and `HistoryEndpoints` reject reversed intervals before querying storage.
+
+`HistoryQuery` reads a board-scoped page and one preceding sample per selected series. The archive indexes board, machine, metric, observation time and delivery sequence. The metric catalog supplies the key, type, unit, source, expected interval and freshness threshold. Additional machine metrics and sampling rates remain `<TO SUPPLY>`.
+
+The panel cancels obsolete reads. A failed request exposes Error and retries the same selection. A successful request with no applicable sample yields Missing. `Sample.statusAt` marks the value Stale only when its age exceeds the threshold. A 10:02 sample with a two-minute threshold remains Current at 10:04 and becomes Stale at 10:04:01. Live uses the current clock.
+
+The panel selects the latest sample at or before the playhead. It clips charts to the trailing interval, leaves gaps in coverage and excludes later events from run state. For a bucket crossing the playhead, the panel requests a truncated bucket so later extrema stay hidden.
+
+Dragging, keyboard time entry, event stepping and fault navigation update the same playhead. Playback advances by elapsed time times speed and stops at the end. Pause freezes the playhead while ingestion continues. The command panel disables Run and Release throughout Review. Return to live waits for a fresh snapshot, subscription and target refresh. A failure keeps submission disabled and exposes retry.
+
+## Requirements
+
+The [specification](../../../specs/L2.md) defines the acceptance criteria.
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| `L2-012` | `L1-005` | Mission Control must serve historical samples and events from its archive. Every metric must define its key, source, value type, unit, expected update interval and freshness threshold. |
+| `L2-013` | `L1-005` | Review must synchronize all displayed history to one playhead while live ingestion continues independently. |
+
+## Diagrams
+
+The owner reconstructs a run from the Mission Control archive even when its machine is offline.
+
+![System context — Review a recorded run](diagrams/c4-context.png)
+
+The Angular dashboard uses the Mission Control API to request archived samples and events.
+
+![Containers — Review a recorded run](diagrams/c4-container.png)
+
+`HistoryEndpoints` verifies access before `HistoryQuery` processes the request.
+
+![Components — Review a recorded run](diagrams/c4-component.png)
+
+`HistoryQuery` uses `Sample` to represent a measurement with a freshness threshold.
+
+![Class structure — Review a recorded run](diagrams/class-structure.png)
+
+A valid interval includes both endpoints and the preceding sample for each series.
+
+![Open history — Review a recorded run](diagrams/sequence-open-history.png)
+
+Playback uses one clock. A paused view remains fixed while new observations arrive.
+
+![Replay history — Review a recorded run](diagrams/sequence-replay-history.png)
+
+The dashboard restores submission only after all three live operations succeed.
+
+![Return to live — Review a recorded run](diagrams/sequence-return-to-live.png)

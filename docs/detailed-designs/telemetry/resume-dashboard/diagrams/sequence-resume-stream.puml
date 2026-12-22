@@ -1,0 +1,47 @@
+@startuml
+title Resume stream
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "DashboardFeed" as ui
+end box
+box "Backend — Mission Control API" #D1FADF
+participant "FeedEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "DeliveryService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "TelemetryStore" as db
+end box
+ui -> api : Request snapshot [L2-014]
+api -> svc : Resolve board scope
+svc -> db : Read state and sequence together
+db --> svc : State at 40
+svc --> api : Snapshot
+api --> ui : State and cursor 40
+ui -> api : Subscribe or resume after cursor
+api -> svc : Check scope and retained range
+alt Cursor available
+ svc -> db : Read commits after 40
+ db --> svc : Updates 41 and 42
+ svc --> api : Ordered batch
+ api --> ui : Apply once and advance to 42
+else Expired
+ svc --> api : Snapshot required
+ api --> ui : Replace state and restart subscription
+end
+@enduml

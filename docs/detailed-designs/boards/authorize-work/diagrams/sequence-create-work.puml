@@ -27,6 +27,11 @@ end box
 box "Backend — Storage" #FFF4E5
 database "Board SQLite" as db
 end box
+opt Workflow in Live
+ user -> ui : Select target
+ ui --> user : Version and required inputs [L2-001]
+ ui -> ui : Disable Run until complete
+end
 user -> ui : Save issue or run job or workflow
 ui -> api : POST /api/issues with submission ID
 api -> svc : Validate type, assignment and inputs [L2-001]

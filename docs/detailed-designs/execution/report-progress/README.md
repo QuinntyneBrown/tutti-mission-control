@@ -14,6 +14,8 @@ The rules follow `transition` in [`core/progress.mjs`](https://github.com/Quinnt
 
 `BoardStore` writes the timestamp, claimant, result and new status in one transaction. A disconnect leaves ownership in place. Angular `IssueDetails` reads the saved order without sorting by the client clock.
 
+A receipt identifies the saved command. A claim identifies the connector. A local job ID records acceptance by Tutti. A queued job leaves the board item Claimed until the holder reports a start or failure. `IssueDetails` groups local references, waiting reasons and execution machines by claim and shows the last report time. [Job observations](../../telemetry/record-observations/README.md) alone never advance the board item. Cancellation and partial workflow outcomes remain `<TO SUPPLY>`.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-003-record-progress-and-outcomes) defines the acceptance criteria.

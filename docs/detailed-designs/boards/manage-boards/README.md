@@ -16,6 +16,8 @@ The [target architecture](../../README.md) places Angular in `frontend/` and the
 
 Standalone components use the [design tokens](../../../design-system/tokens/tokens.css), BEM classes and the [mock states](../../../mocks/index.html). Native buttons support Enter. Modal dialogs contain focus, close on Escape and return focus to the invoking control. Stable item IDs preserve that control across refreshes. Templates bind private content as text. The acceptance matrix below applies to both themes. At every width the board and dialogs reflow without horizontal page scrolling. The sign-in, board, compose, details and machine views target zero applicable WCAG A and AA axe violations through 2.2. [Historical test coverage](../../../verification.md) records the exercised subset.
 
+The [dashboard](../../telemetry/monitor-jobs/README.md) stacks tiles below 576 CSS pixels. Every width and theme in L2-006 supports keyboard time entry, event stepping and playback. Status text accompanies color. A table exposes chart values. The accessibility checks include the command panel, event list and playback controls.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) defines the acceptance criteria.

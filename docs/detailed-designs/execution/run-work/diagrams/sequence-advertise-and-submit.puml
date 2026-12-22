@@ -23,7 +23,7 @@ participant "ExecutionPolicy" as policy
 database "RunJournal" as log
 end box
 box "Backend — Local Tutti" #FFF4E5
-participant "Tutti owner API" as local
+participant "Local Tutti API" as local
 end box
 box "Backend — ASP.NET Core API" #D1FADF
 participant "MachineEndpoints" as api
@@ -45,10 +45,17 @@ alt Denied
 else Approved
  agent -> log : Compare and set submitting
  log --> agent : Reservation acquired
- agent -> local : Submit prompt or bound workflow once
+ agent -> local : POST https://tutti.local/api/jobs [L2-005]
  local --> agent : Local run ID
  agent -> log : Save accepted and local ID
- agent -> api : Report Running
+ agent -> api : Link accepted job to claim
+ agent -> local : Follow job status
+ local --> agent : Waiting, started or failed
+ alt Queued or blocked
+  agent -> api : Record waiting reason and retain claim [L2-003]
+ else Started or failed
+  agent -> api : Report Running or Failed [L2-003]
+ end
 end
 ui -> reader : Refresh selected board
 reader --> ui : Latest visible work state
