@@ -11,3 +11,4 @@
 - [009 Keep the local owner signed in](009-local-owner.md)
 - [010 Rename the board to Tutti Mission Control](010-mission-control.md)
 - [012 Align Mission Control requirements with the engineering requirements format](012-requirements.md)
+- [013 Design the Angular frontend and .NET backend](013-detailed-designs.md)
