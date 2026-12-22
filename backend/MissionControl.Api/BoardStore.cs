@@ -57,7 +57,7 @@ public sealed class BoardStore(string path)
             );
             """);
     }
-    private SqliteConnection Open()
+    internal SqliteConnection Open()
     {
         var db = new SqliteConnection(new SqliteConnectionStringBuilder {
             DataSource = path, ForeignKeys = true
@@ -132,7 +132,7 @@ public sealed class BoardStore(string path)
         {
             using var db = Open();
             if (!Exists(db,id)) return Results.StatusCode(403);
-            return Results.Ok(new { id, items = db.Rows(
+            return Results.Ok(new { id, machines = MachineAccess.List(db,id), items = db.Rows(
                 "SELECT id,title,status,created,prompt FROM jobs WHERE board=$0 ORDER BY rowid DESC",
                 r=>new {id=r.GetString(0),title=r.GetString(1),status=r.GetString(2),created=r.GetString(3),prompt=r.GetString(4)},id) });
         });

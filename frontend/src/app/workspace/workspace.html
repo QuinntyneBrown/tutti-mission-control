@@ -3,6 +3,7 @@
     <h1 class="panel__title">{{current.name}}</h1>
     <button class="btn" (click)="open('Boards')">Boards</button>
     <button class="btn btn--primary" (click)="open('New job')">New job</button>
+    <button class="btn" (click)="open('Machines');refresh()">Machines</button>
     @for(tab of ['Live','Board'];track tab){
       <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
     }
@@ -54,6 +55,23 @@
         @if(detail()?.status==='Backlog'){
           <button class="btn btn--primary" [disabled]="busy()" (click)="saveDraft(true)">Move to Ready</button>
         }
+      }
+      @if(modal()==='Machines'){
+        @for(m of machines();track m.id){
+          <p class="mono">{{m.name}} · {{m.id}}</p>
+          <button class="btn" (click)="target.set(m);modal.set('Revoke access')">Revoke access</button>
+        }@empty{<p>No paired machines</p>}
+        <button class="btn btn--primary" (click)="manage('pair')">Pair machine</button>
+      }
+      @if(modal()==='Pair machine'){
+        <code>{{code()}}</code><p>Use once within ten minutes.</p>
+        <button class="btn" (click)="manage('pair')">Replace code</button>
+        <button class="btn btn--primary" (click)="manage('')">Done</button>
+      }
+      @if(modal()==='Revoke access'){
+        <p>Revoke {{target()?.name}}? Assigned work stays pinned.</p>
+        <button class="btn" (click)="modal.set('Machines')">Cancel</button>
+        <button class="btn btn--danger" (click)="manage('revoke/'+target()?.id)">Confirm revocation</button>
       }
       @if(error()){<p role="alert">{{error()}}</p>}
     </div>

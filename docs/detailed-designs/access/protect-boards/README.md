@@ -26,6 +26,10 @@ The browser checks the session on entry. A 401 clears the private component tree
 
 A single installation has one owner. SQLite stores a stable ID and case-insensitive unique name for each board. Each browser remembers only the selected ID. The API validates that ID before loading a snapshot. Angular drops old results on switch and ignores late responses.
 
+### 032 · Pair and revoke a connector
+
+Store only token digests. A replacement invalidates the previous ten-minute code. Redemption and revocation serialize with other machine writes. Scope each machine route by its bearer credential.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) defines the acceptance criteria.

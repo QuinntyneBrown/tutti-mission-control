@@ -21,7 +21,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [029 Open and create private boards](029-boards.md)
 - [x] [030 Run a job from the board](030-run-job.md)
 - [x] [031 Save and release a draft](031-drafts.md)
-- [ ] [032 Pair and revoke a connector](032-pairing.md)
+- [x] [032 Pair and revoke a connector](032-pairing.md)
 - [ ] [033 Advertise permissions and pin work](033-targets.md)
 - [ ] [034 Run an advertised workflow](034-workflow.md)
 - [ ] [035 Claim the oldest eligible item](035-claim.md)

@@ -1,3 +1,4 @@
+import {Machine} from './machine';
 import {Session} from "../session";
 import {serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
 import {Item} from './item';
@@ -11,6 +12,9 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  machines=signal<Machine[]>([]);
+  target=signal<Machine|null>(null);
+  code=signal('');
   detail=signal<Item|null>(null);
   title=signal('');
   description=signal('');
@@ -52,6 +56,7 @@ export class Workspace {
     this.close();
     this.view.set('Live');
     this.board.set(board);
+    this.machines.set([]);this.target.set(null);this.code.set('');this.detail.set(null);
     this.items.set([]);this.selected.set('');
     localStorage.setItem('board',board.id);
     void this.refresh();
@@ -64,6 +69,7 @@ export class Workspace {
       const data=await response.json();
       if(version!==this.generation)return;
       this.items.set(data.items);
+      this.machines.set(data.machines);
       this.board.set(this.boards().find(b=>b.id===data.id)!);
     }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
   }
@@ -116,6 +122,25 @@ export class Workspace {
       }else this.close();
       await this.refresh();
     }catch{this.error.set('Could not save. Check the issue and try again.')}
+    finally{this.busy.set(false)}
+  }
+  async manage(action:string){
+    if(this.busy())return;
+    this.busy.set(true);
+    try{
+      if(action){
+        const response=await this.auth.request('boards/'+this.board()!.id+'/'+action,{});
+        if(!response.ok)throw Error();
+        if(action==='pair'){
+          this.code.set((await response.json()).code);
+          this.modal.set('Pair machine');
+          return;
+        }
+      }
+      this.code.set('');
+      await this.refresh();
+      this.modal.set('Machines');
+    }catch{this.error.set('Cannot update machines. Try again.')}
     finally{this.busy.set(false)}
   }
 }
