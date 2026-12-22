@@ -22,5 +22,15 @@
 | Review uncertain submissions | Inspect flagged submissions when the connector cannot confirm acceptance. | 100% | 1 |
 | Revoke machine access | Revoke a machine token to block further authenticated polling. | 100% | 0.5 |
 | Use boards on mobile | Manage the same private boards on phones and desktops. | 100% | 1.5 |
-| Set up Mission Control | Start the standalone Node 24 app with persistent SQLite storage. | 100% | 1 |
+| Set up Mission Control | Start Mission Control with persistent board storage. | 100% | 1 |
 | Share local HTTPS | Use the private board and connector alongside Tutti on the same computer. | 100% | 1 |
+
+# J02 — Monitor work and review telemetry
+
+| Step | Owner action and expected outcome | Requirements |
+| --- | --- | --- |
+| Check a target | Open Live and compare connector contact, local Tutti availability and claims by machine. | L2-005, L2-010, L2-011 |
+| Follow a command | Check the workflow version and inputs, run it once and distinguish its receipt, claim, queued jobs and execution. | L2-001, L2-003, L2-005 |
+| Investigate a delay | Select the run and compare its waiting reason with job counts and events. Reconnect without duplicate observations. | L2-009 through L2-011, L2-014 |
+| Review offline | Open a completed run after the machine disconnects. Step through recorded events and inspect gaps without sending work. | L2-012, L2-013, L2-015 |
+| Resume operations | Return to Live and wait for current target information before issuing another command. | L2-006, L2-013, L2-014 |
