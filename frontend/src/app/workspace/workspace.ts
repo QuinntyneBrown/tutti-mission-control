@@ -1,4 +1,5 @@
 import {Machine} from './machine';
+import {Entry} from './entry';
 import {Session} from "../session";
 import {serializeSubmitWorkflow,serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
 import {Item} from './item';
@@ -12,6 +13,7 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  history=signal<Entry[]>([]);
   key=signal('');
   values=signal<Record<string,string>>({});
   stale=signal(false);
@@ -162,5 +164,16 @@ export class Workspace {
       this.modal.set('Machines');
     }catch{this.error.set('Cannot update machines. Try again.')}
     finally{this.busy.set(false)}
+  }
+  async inspect(item:Item){
+    this.history.set([]);
+    this.detail.set(item);
+    this.open(item.status==='Backlog'?'Issue details':'Run details');
+    try{
+      const response=await this.auth.request('boards/'+this.board()!.id+'/history/'+item.id);
+      if(!response.ok)throw Error();
+      const entries=await response.json();
+      if(item===this.detail())this.history.set(entries);
+    }catch{this.error.set('Unable to read history')}
   }
 }

@@ -156,8 +156,8 @@ public sealed class BoardStore(string path)
             using var db = Open();
             if (!Exists(db,id)) return Results.StatusCode(403);
             return Results.Ok(new { id, machines = MachineAccess.List(db,id), items = db.Rows(
-                "SELECT id,title,status,created,prompt,machine FROM jobs WHERE board=$0 ORDER BY rowid DESC",
-                r=>new {id=r.GetString(0),title=r.GetString(1),status=r.GetString(2),created=r.GetString(3),prompt=r.GetString(4),machine=r.IsDBNull(5)?null:r.GetString(5)},id) });
+                "SELECT id,title,status,created,prompt,machine,claimant FROM jobs WHERE board=$0 ORDER BY rowid DESC",
+                r=>new {id=r.GetString(0),title=r.GetString(1),status=r.GetString(2),created=r.GetString(3),prompt=r.GetString(4),machine=r.IsDBNull(5)?null:r.GetString(5),claimant=r.IsDBNull(6)?null:r.GetString(6)},id) });
         });
     }
 

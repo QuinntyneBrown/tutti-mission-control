@@ -20,6 +20,10 @@ The rules follow `transition` in [`core/progress.mjs`](https://github.com/Quinnt
 
 A receipt identifies the saved command. A claim identifies the connector. A local job ID records acceptance by Tutti. A queued job leaves the board item Claimed until the holder reports a start or failure. `IssueDetails` groups local references, waiting reasons and execution machines by claim and shows the last report time. [Job observations](../../telemetry/record-observations/README.md) alone never advance the board item. Cancellation and partial workflow outcomes remain `<TO SUPPLY>`.
 
+### 036 · Follow claimant history
+
+Store the latest full job list on each report. Identical replays are no-ops. An acceptance update may attach queued references while Claimed. The detail dialog reads the ordered history for the selected item only.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-003-record-progress-and-outcomes) defines the acceptance criteria.
