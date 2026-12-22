@@ -1,3 +1,4 @@
+using Tutti.MissionControl.Messages;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -9,6 +10,7 @@ internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,s
 
     public async Task Tick(Template[] templates)
     {
+        await Flush();
         bool reachable;
         try { using var check=await local.GetAsync("/api/jobs?limit=1"); reachable=check.IsSuccessStatusCode; }
         catch(HttpRequestException){reachable=false;}
@@ -64,6 +66,17 @@ internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,s
         catch(Exception e) when(e is IOException or HttpRequestException or OperationCanceledException) { }
         var run=await local.GetFromJsonAsync<JsonElement>(path);
         var status=run.GetProperty("status").GetString();
+        if(status is "Queued" or "Blocked" or "Running" or "Succeeded" or "Failed" or "Cancelled")
+        {
+            var last=state.Jobs[^1]+":"+status;
+            if(journal["last"]!=last)
+            {
+                var observation=new ObservationMessage(Guid.NewGuid().ToString(),work.Claimant,DateTime.UtcNow.ToString("O"),
+                    work.Id,state.Jobs[^1],"state",JsonSerializer.SerializeToElement(new {status}));
+                journal["pending"]=MessageJson.SerializeObservation(observation);
+                await Flush();
+            }
+        }
         if(status is "Queued" or "Blocked")
         {
             var reason=run.TryGetProperty("waiting",out var waiting)&&waiting.ValueKind==JsonValueKind.Object
@@ -85,5 +98,16 @@ internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,s
             answer=text.Length<=4096?text:text[..4095]+"…";
         }
         await Report("Succeeded",answer,node);
+    }
+
+    async Task Flush()
+    {
+        if(journal["pending"] is not string json)return;
+        using var body=new StringContent(json,System.Text.Encoding.UTF8,"application/json");
+        using var response=await board.PostAsync("/machine/observe",body);
+        response.EnsureSuccessStatusCode();
+        var observation=MessageJson.DeserializeObservation(json);
+        journal["last"]=observation.Job+":"+observation.Value.GetProperty("status").GetString();
+        journal["pending"]=null;
     }
 }

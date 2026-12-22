@@ -18,6 +18,10 @@ The worker persists a stable record ID before delivery. An allowlist copies the 
 
 `EventList` reads through the owner policy. The same policy protects snapshots, layouts, tables, history and subscriptions. Each delivery checks the active session and board. Sign-out or expiry closes the feed. The [local owner policy](../../access/authorize-owner/README.md) retains its host and peer checks. Offline buffer capacity and retention periods remain `<TO SUPPLY>`.
 
+### 039 · Archive authorized observations
+
+A generated observation records source, observed UTC time, run and job IDs, key and a validated scalar payload. SQLite assigns board sequence and receipt time under a write lock. Job state events are separate from command transitions. The worker journals one pending delivery and retries it before the next poll.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.

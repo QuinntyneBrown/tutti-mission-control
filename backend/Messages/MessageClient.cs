@@ -33,6 +33,20 @@ public sealed class MessageClient(HubConnection connection)
             handler(value);
         });
 
+    public Task SendObservationAsync(ObservationMessage value, CancellationToken cancellationToken = default)
+    {
+        return connection.InvokeAsync("Observation", MessageJson.Validate(value), cancellationToken);
+    }
+
+    public IDisposable OnObservation(Action<ObservationMessage> handler) =>
+        connection.On<JsonElement>("Observation", element =>
+        {
+            ObservationMessage value;
+            try { value = MessageJson.DeserializeObservation(element.GetRawText()); }
+            catch (JsonException) { return; }
+            handler(value);
+        });
+
     public Task SendJobReceiptAsync(JobReceiptMessage value, CancellationToken cancellationToken = default)
     {
         return connection.InvokeAsync("JobReceipt", MessageJson.Validate(value), cancellationToken);

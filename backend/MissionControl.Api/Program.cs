@@ -84,5 +84,6 @@ var store = new BoardStore(config["DISPATCH_DB"] ?? "mission.db");
 store.MapBoards(app);
 new MachineAccess(store).Map(app);
 new Claims(store).Map(app);
+new Observations(store).Map(app);
 new MissionControl.Api.Progress(store).Map(app);
 app.Run();

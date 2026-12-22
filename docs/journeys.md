@@ -7,7 +7,7 @@
 | 3 | J01 · Dispatch | Run work through local Tutti | Have the claiming connector poll outbound and submit approved jobs to its own `https://tutti.local` instance. | 100% | 3 | L2-002, L2-005 |
 | 4 | J02 · Monitoring and review | Follow a command | Select Follow run on the receipt. Distinguish the claim, queued jobs, execution machine and final outcome. | 100% | 2 | L2-001, L2-003, L2-005, L2-011 |
 | 5 | J01 · Dispatch | Check run results | Read the ordered run history, outcome and local references. Share answer text only when local policy permits it. | 100% | 2 | L2-003, L2-005, L2-015 |
-| 6 | J02 · Monitoring and review | Track live job counts | Select a time range and compare active and waiting jobs. Late reports preserve the latest counts. | 0% | 3 | L2-009, L2-010, L2-015 |
+| 6 | J02 · Monitoring and review | Track live job counts | Select a time range and compare active and waiting jobs. Late reports preserve the latest counts. | 30% | 3 | L2-009, L2-010, L2-015 |
 | 7 | J02 · Monitoring and review | Compare telemetry tiles | Choose metrics independently for each chart, table or list. Maximize one tile and restore the grid without losing filters. | 0% | 2 | L2-011, L2-016, L2-017, L2-018 |
 | 8 | J01 · Dispatch | Recover interrupted work | Recover a lost claim or resume a known job without submitting it twice. Inspect uncertain submissions before retrying. | 100% | 2.5 | L2-003, L2-005 |
 | 9 | J02 · Monitoring and review | Isolate faults | Filter Events to failures and interruptions without changing counts. Open a fault at the affected run and time. | 0% | 1 | L2-011 |
@@ -19,7 +19,7 @@
 | 15 | J01 · Dispatch | Choose Any eligible | Leave work unpinned so exactly one eligible connector claims it, even when machines poll together. | 100% | 2 | L2-002, L2-004 |
 | 16 | J01 · Dispatch | Pin a machine | Select a machine by name and keep its assignment through renames or offline periods. | 100% | 1 | L2-002 |
 | 17 | J02 · Monitoring and review | Inspect historical values | Set the playhead to a UTC time. Compare chart and table values and distinguish stale samples, gaps and missing data from query errors. | 0% | 2.5 | L2-012, L2-013, L2-014, L2-018 |
-| 18 | J02 · Monitoring and review | Reconnect Live | Check the last update time and retry a lost connection. Resume without duplicate events or commands against stale targets. | 0% | 2.5 | L2-009, L2-014, L2-015 |
+| 18 | J02 · Monitoring and review | Reconnect Live | Check the last update time and retry a lost connection. Resume without duplicate events or commands against stale targets. | 20% | 3 | L2-009, L2-014, L2-015 |
 | 19 | J01 · Dispatch | Pair a machine | Generate a one-time code, replace it if needed and confirm the machine appears after pairing. | 100% | 2 | L2-004 |
 | 20 | J01 · Dispatch | Limit machine permissions | Choose which prompts and workflows the connector advertises and accepts. | 100% | 2 | L2-002, L2-005 |
 | 21 | J02 · Monitoring and review | Replay events | Play in either direction, pause, change speed or jump between events and faults. Playback sends no commands. | 0% | 2.5 | L2-006, L2-013, L2-019 |

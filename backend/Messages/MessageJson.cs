@@ -37,6 +37,18 @@ public static class MessageJson
     public static SubmitWorkflowMessage DeserializeSubmitWorkflow(string json) =>
         Validate(JsonSerializer.Deserialize<SubmitWorkflowMessage>(json, Options));
 
+    internal static ObservationMessage Validate(ObservationMessage? value)
+    {
+        if (value is null || value.Id is null || value.Source is null || value.At is null || value.Run is null || value.Job is null || value.Key is null || value.Value.ValueKind != JsonValueKind.Object) throw new JsonException("Invalid Observation.");
+        return value;
+    }
+
+    public static string SerializeObservation(ObservationMessage value) =>
+        JsonSerializer.Serialize(Validate(value), Options);
+
+    public static ObservationMessage DeserializeObservation(string json) =>
+        Validate(JsonSerializer.Deserialize<ObservationMessage>(json, Options));
+
     internal static JobReceiptMessage Validate(JobReceiptMessage? value)
     {
         if (value is null || value.ItemId is null || value.Status is null || value.CreatedAt is null) throw new JsonException("Invalid JobReceipt.");

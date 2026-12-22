@@ -28,7 +28,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [036 Follow claimant history](036-progress.md)
 - [x] [037 Submit approved work to local Tutti](037-connector.md)
 - [x] [038 Recover interrupted submissions](038-recovery.md)
-- [ ] [039 Archive authorized observations](039-observations.md)
+- [x] [039 Archive authorized observations](039-observations.md)
 - [ ] [040 Show live counts and machines](040-live.md)
 - [ ] [041 Trace delays and faults](041-events.md)
 - [ ] [042 Resume bounded live reads](042-resume.md)
