@@ -1,3 +1,5 @@
+import {Review} from './review';
+import {inject} from '@angular/core';
 import {Component,computed,input,model,output,signal} from '@angular/core';
 import {Item} from '../workspace/item';
 import {Machine} from '../workspace/machine';
@@ -9,6 +11,10 @@ import {Sample} from './sample';
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
+  review=inject(Review);
+  source=computed(()=>this.review.interval()?this.review.data():this.samples());
+  scope=computed(()=>this.review.interval()?.machine??this.machine());
+  runId=computed(()=>this.review.interval()?.run??this.selected());
   eventTime=output<string>();
   table=signal(false);
   faults=signal(false);
@@ -27,11 +33,11 @@ export class Dashboard {
   machine=signal('');
   range=signal(15);
   target=signal<Machine|null>(null);
-  reference=computed(()=>Date.parse(this.updated()));
+  reference=computed(()=>this.review.interval()?this.review.time():Date.parse(this.updated()));
   runs=computed(()=>this.items().filter(i=>i.status!=='Backlog'&&
-    (!this.machine()||(i.claimant??i.machine)===this.machine())&&(!this.selected()||i.id===this.selected())));
-  scoped=computed(()=>this.samples().filter(s=>s.time<=this.reference()&&
-    (!this.machine()||s.data.source===this.machine())&&(!this.selected()||s.data.run===this.selected())));
+    (!this.scope()||(i.claimant??i.machine)===this.scope())&&(!this.runId()||i.id===this.runId())));
+  scoped=computed(()=>this.source().filter(s=>s.time<=this.reference()&&
+    (!this.scope()||s.data.source===this.scope())&&(!this.runId()||s.data.run===this.runId())));
   points=computed(()=>{
     const jobs=new Map<string,string>();
     const counts=new Map<string,number>();
@@ -52,7 +58,7 @@ export class Dashboard {
       return {...s,wait,active:total('active'),waiting:total('waiting')};
     });
   });
-  visible=computed(()=>this.points().filter(p=>p.time>=this.reference()-this.range()*60000));
+  visible=computed(()=>this.points().filter(p=>p.time>=Math.max(this.review.interval()?.start??0,this.reference()-this.range()*60000)));
   peak=computed(()=>Math.max(1,...this.visible().map(p=>Math.max(p.active,p.waiting))));
   filter(id:string){this.machine.set(id);this.selected.set('');this.target.set(null)}
   claims(id:string){return this.items().filter(i=>i.claimant===id&&['Claimed','Running'].includes(i.status)).length}

@@ -1,12 +1,17 @@
 @if(board(); as current){
   <div class="console__header">
     <h1 class="panel__title">{{current.name}}</h1>
+    <button class="btn" (click)="intervalDialog()">Review interval</button>
+    @if(review.interval()){
+      <button class="btn" (click)="review.clear();refresh()">Return to live</button>
+    }@else{
     <button class="btn" (click)="open('Boards')">Boards</button>
     <button class="btn btn--primary" [disabled]="blocked()" (click)="open('New job')">New job</button>
     <button class="btn" (click)="open('Machines');refresh()">Machines</button>
     <button class="btn" [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
     @for(tab of ['Live','Board'];track tab){
       <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
+    }
     }
   </div>
   @if(disconnected()){
@@ -116,6 +121,9 @@
         @if(history().at(-1)?.report?.result?.startsWith('Submission uncertain')){
           <p role="alert">Uncertain submission. Check local Tutti before creating another job.</p>
         }
+        @if(!review.interval()&&['Succeeded','Failed'].includes(history().at(-1)?.status||'')){
+          <button class="btn" (click)="intervalDialog(detail()!)">Review telemetry</button>
+        }
         <ol class="console__timeline">
           @for(entry of history();track $index){
             <li><time>{{entry.at}}</time> {{entry.status}} {{entry.actor}}
@@ -125,6 +133,24 @@
             </li>
           }
         </ol>
+      }
+      @if(modal()==='Review interval'){
+        <label class="field">Machine<select #machine class="select" (change)="intervalMachine.set(machine.value);intervalRun.set('')">
+          <option value="">All machines</option>
+          @for(m of machines();track m.id){<option [value]="m.id" [selected]="m.id===intervalMachine()">{{m.name}}</option>}
+        </select></label>
+        <label class="field">Run<select class="select" #runFilter (change)="intervalRun.set(runFilter.value)">
+          <option value="">All runs</option>
+          @for(i of items();track i.id){
+            @if(!intervalMachine()||i.claimant===intervalMachine()){
+              <option [value]="i.id" [selected]="i.id===intervalRun()">{{i.title}}</option>
+            }
+          }
+        </select></label>
+        <label class="field">Start (UTC)<input class="input" #from [value]="start()" (input)="start.set(from.value)"></label>
+        <label class="field">End (UTC)<input class="input" #until [value]="end()" (input)="end.set(until.value)"></label>
+        @if(review.error()){<p role="alert">{{review.error()}}</p>}
+        <button class="btn" [disabled]="review.loading()" (click)="loadInterval()">{{review.loading()?'Loading':'Load interval'}}</button>
       }
       @if(error()){<p role="alert">{{error()}}</p>}
     </div>

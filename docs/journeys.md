@@ -15,10 +15,10 @@
 | 11 | J02 · Monitoring and review | Check a target | Compare last contact with local Tutti availability, capabilities and outstanding claims. Filter the dashboard by machine. | 100% | 2 | L2-005, L2-010, L2-011 |
 | 12 | J01 · Dispatch | Save a new issue | Enter a title and description on Board and save the draft to Backlog without starting work. | 100% | 1 | L2-001 |
 | 13 | J01 · Dispatch | Move an issue to Ready | Open a draft, confirm its assignment and release it once as a prompt. | 100% | 1 | L2-001 |
-| 14 | J02 · Monitoring and review | Review a run offline | Open Review telemetry after the machine disconnects. Inspect the archived run paused at completion. | 0% | 2 | L2-012, L2-013, L2-015 |
+| 14 | J02 · Monitoring and review | Review a run offline | Open Review telemetry after the machine disconnects. Inspect the archived run paused at completion. | 100% | 2 | L2-012, L2-013, L2-015 |
 | 15 | J01 · Dispatch | Choose Any eligible | Leave work unpinned so exactly one eligible connector claims it, even when machines poll together. | 100% | 2 | L2-002, L2-004 |
 | 16 | J01 · Dispatch | Pin a machine | Select a machine by name and keep its assignment through renames or offline periods. | 100% | 1 | L2-002 |
-| 17 | J02 · Monitoring and review | Inspect historical values | Set the playhead to a UTC time. Compare chart and table values and distinguish stale samples, gaps and missing data from query errors. | 0% | 2.5 | L2-012, L2-013, L2-014, L2-018 |
+| 17 | J02 · Monitoring and review | Inspect historical values | Set the playhead to a UTC time. Compare chart and table values and distinguish stale samples, gaps and missing data from query errors. | 65% | 2.5 | L2-012, L2-013, L2-014, L2-018 |
 | 18 | J02 · Monitoring and review | Reconnect Live | Check the last update time and retry a lost connection. Resume without duplicate events or commands against stale targets. | 100% | 3 | L2-009, L2-014, L2-015 |
 | 19 | J01 · Dispatch | Pair a machine | Generate a one-time code, replace it if needed and confirm the machine appears after pairing. | 100% | 2 | L2-004 |
 | 20 | J01 · Dispatch | Limit machine permissions | Choose which prompts and workflows the connector advertises and accepts. | 100% | 2 | L2-002, L2-005 |
@@ -27,7 +27,7 @@
 | 23 | J01 · Dispatch | Sign in remotely | Sign in, regain access after session expiry and sign out to clear private data. | 100% | 3 | L2-004, L2-008 |
 | 24 | J01 · Dispatch | Revoke machine access | Confirm revocation to stop further claims and reports while preserving history and pinned assignments. | 100% | 1 | L2-004 |
 | 25 | J02 · Monitoring and review | Return to live | Restore the previous selection. Retry a failed refresh and wait for live updates and current targets before submitting work. | 0% | 1.5 | L2-013, L2-014 |
-| 26 | J02 · Monitoring and review | Choose a review interval | Select a machine or run and UTC start and end times. Keep the previous interval if validation fails. | 0% | 1.5 | L2-012, L2-014 |
+| 26 | J02 · Monitoring and review | Choose a review interval | Select a machine or run and UTC start and end times. Keep the previous interval if validation fails. | 100% | 1.5 | L2-012, L2-014 |
 | 27 | J01 · Dispatch | Manage work across devices | Navigate lanes and dialogs by keyboard or touch. Reorder and resize tiles without dragging. Switch themes without losing edits. | 0% | 2 | L2-006, L2-016 |
 | 28 | J01 · Dispatch | Choose a board | Create or select a private board and open Live with only that board’s data. | 100% | 2 | L2-004, L2-006 |
 | 29 | J01 · Dispatch | Set up Mission Control | Start the private HTTPS site alongside local Tutti and recover saved boards after a restart. | 0% | 2 | L2-007 |

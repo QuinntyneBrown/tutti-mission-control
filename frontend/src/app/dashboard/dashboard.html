@@ -1,4 +1,8 @@
 <div class="console__filters">
+  @if(review.interval();as scope){
+    <strong>Review</strong><span>Paused</span><time>{{review.iso(review.time())}}</time>
+    <span>{{review.iso(scope.start)}} – {{review.iso(scope.end)}}</span>
+  }@else{
   <select class="select" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
     <option value="">All machines</option>
     @for(m of machines();track m.id){<option [value]="m.id">{{m.name}}</option>}
@@ -8,6 +12,7 @@
   </select>
   @if(selected()){<button class="btn" (click)="selected.set('')">Clear run</button>}
   <span class="mono">{{updated()?'Live':'Loading'}} · {{updated()}}</span>
+  }
 </div>
 <div class="console__tiles">
   <section class="console__tile">
@@ -15,6 +20,7 @@
       <button class="btn" (click)="table.set(!table())">{{table()?'Chart':'Table'}}</button></div>
     <div class="console__inset">
       @if(points().at(-1);as last){
+        <p>{{reference()-last.time>120000?'Stale':'Current'}} · {{last.data.at}}</p>
         <div class="console__filters"><strong>Active {{last.active}}</strong><strong>Waiting {{last.waiting}}</strong></div>
         @if(table()){
           <div class="console__table" tabindex="0" role="region" aria-label="Job count history">
@@ -38,7 +44,7 @@
     </div>
   </section>
   <section class="console__tile">
-    <div class="console__head"><h2 class="panel__title">Machines</h2></div>
+    <div class="console__head"><h2 class="panel__title">{{review.interval()?'Machines now':'Machines'}}</h2></div>
     @for(m of machines();track m.id){
       <button class="console__row" [attr.aria-label]="m.name" (click)="target.set(m);details.showModal()">
         <span class="mono">{{m.name}}</span> {{m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}}

@@ -28,6 +28,10 @@ When the playhead crosses a loaded edge, the controller promotes the buffered se
 
 The earliest retained instant and current UTC time bound continuous movement. Reaching either pauses playback in Review. A direction change keeps the current timestamp. Pause retains rate and direction. Layout edits never change the mode or enable commands.
 
+### 043 · Load historical intervals
+
+Use UTC millisecond bounds and pin the highest visible delivery sequence for a paged read. Keep the final earlier value for each selected series. Numeric buckets retain min, max and last. Individual events preserve observation order. Review uses the archive even when a connector is offline.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.

@@ -1,3 +1,4 @@
+import {Review} from '../dashboard/review';
 import {Dashboard} from '../dashboard/dashboard';
 import {Sample} from '../dashboard/sample';
 import {Machine} from './machine';
@@ -11,12 +12,34 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
 @Component({
   selector: "app-workspace",
   imports: [Dashboard],
+  providers:[Review],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  review=inject(Review);
+  intervalMachine=signal('');
+  intervalRun=signal('');
+  start=signal('');
+  end=signal('');
+  intervalDialog(item?:Item){
+    const scope=this.review.interval();
+    this.intervalMachine.set(item?'':scope?.machine??'');
+    this.intervalRun.set(item?.id??scope?.run??this.selected());
+    this.start.set(item?item.created:this.review.iso(scope?.start??Date.now()-900000));
+    this.end.set(item?this.history().at(-1)!.at:this.review.iso(scope?.end??Date.now()));
+    this.review.error.set('');
+    if(item){this.modal.set('Review interval');void this.loadInterval();}
+    else this.open('Review interval');
+  }
+  async loadInterval(){
+    if(await this.review.load({board:this.board()!.id,start:Date.parse(this.start()),end:Date.parse(this.end()),
+        machine:this.intervalMachine(),run:this.intervalRun()})){
+      this.view.set('Live');this.close();
+    }
+  }
   disconnected=signal(false);
-  blocked(){return this.disconnected()||!this.updated();}
+  blocked(){return !!this.review.interval()||this.disconnected()||!this.updated();}
   eventTime=signal('');
   samples=signal<Sample[]>([]);
   updated=signal('');
@@ -64,7 +87,7 @@ export class Workspace {
 
   constructor(){
     void this.init();
-    const timer=setInterval(()=>{if(this.board()) void this.refresh()},5000);
+    const timer=setInterval(()=>{if(this.board()&&!this.review.interval()) void this.refresh()},5000);
     inject(DestroyRef).onDestroy(()=>clearInterval(timer));
   }
   async init(){
