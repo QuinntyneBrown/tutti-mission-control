@@ -133,6 +133,15 @@ export function openStore(path) {
       if (action === 'release') {
         const issue = item(body.id)
         check(issue.status === 'Backlog', 409)
+        if (Object.hasOwn(body, 'assignedTo') && body.assignedTo !== issue.assignedTo) {
+          check(
+            body.assignedTo === null ||
+              machines(issue.board).some((m) => m.id === body.assignedTo && m.jobs),
+            400,
+            'Choose a machine enabled for prompts on this board.',
+          )
+          issue.assignedTo = body.assignedTo
+        }
         return record(issue, release(issue.status))
       }
       const { board } = body

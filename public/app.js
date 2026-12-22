@@ -251,17 +251,28 @@ function showIssue(id) {
   if (item.values)
     for (const [key, value] of Object.entries(item.values))
       content.push(el('div', '', p(key), el('pre', '', value)))
-  if (item.status === 'Backlog')
+  if (item.status === 'Backlog') {
+    const choices = state.machines
+      .filter((m) => m.jobs)
+      .map((m) => [m.id, m.name + (Date.now() - m.lastSeen > 60000 ? ' · offline' : '')])
+    if (item.assignedTo && !choices.some(([key]) => key === item.assignedTo)) {
+      choices.push([item.assignedTo, machineName(item.assignedTo) + ' · unavailable'])
+    }
+    const assignment = select('Assignment', [['', 'Any available machine'], ...choices])
+    assignment.control.required = false
+    assignment.control.value = item.assignedTo || ''
     content.push(
       form(
         'Move to Ready',
         async () => {
-          await api('release', { id })
+          await api('release', { id, assignedTo: assignment.control.value || null })
           await finish()
         },
+        assignment.root,
         p('Moving to Ready authorizes a machine to run the description as a prompt.'),
       ),
     )
+  }
   if (item.result) content.push(el('h3', '', 'Result'), el('pre', '', item.result))
   const history = el('ol', '')
   for (const event of item.history)

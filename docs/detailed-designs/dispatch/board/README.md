@@ -12,6 +12,8 @@ The connector presents its local allowlist. A digest of the local definition ide
 
 The browser renders user content as text and refreshes the selected board periodically. Tests exercise the HTTP boundary, a competing claim, local API requests, interruption and responsive interactions.
 
+The release dialog starts from the saved assignment. The owner can change it before authorizing execution. One transaction validates a new assignment against the board and records Ready with that assignment.
+
 The browser assigns each creation form a random submission identifier. The same transaction saves the payload fingerprint and issue ID. The API returns the stored issue on a matching replay and rejects changed content under that identifier.
 
 ## Requirements

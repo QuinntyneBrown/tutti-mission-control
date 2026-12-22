@@ -5,7 +5,7 @@
 | New Job | Send a standalone prompt straight to Ready. | 100% | 1 |
 | Run Workflow | Provide required inputs and send the selected workflow straight to Ready. | 100% | 2 |
 | New Issue | Save a title and description in Backlog without starting work. | 100% | 1 |
-| Release an issue | Explicitly release a Backlog issue to Ready as a prompt. | 100% | 1 |
+| Release an issue | Choose a machine and release a saved idea as a prompt. | 100% | 1 |
 | Check run results | See the run status and read size-limited results. | 100% | 1.5 |
 | Choose Any eligible | Let exactly one eligible machine atomically claim each Ready item. | 100% | 2 |
 | Pin a machine | Pin the claimant by stable machine ID, even for offline machines. | 100% | 1 |

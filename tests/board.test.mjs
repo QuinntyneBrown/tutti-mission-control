@@ -138,3 +138,16 @@ test('Retrying a Run after response loss or a restart returns the same issue', a
   await call('issues', { ...body, prompt: 'Changed' }, null, 409)
   assert.equal((await call('board?id=1')).issues.length, 1)
 })
+
+test('Release can explicitly pin a later pairing and never defaults a missing computer to Any', async (t) => {
+  const { call, login, enroll } = await fixture(t)
+  await login()
+  const { id } = await call('issues', draft)
+  await call('release', { id, assignedTo: 'unavailable' }, null, 400)
+  assert.equal((await call('board?id=1')).issues[0].status, 'Backlog')
+  const a = await enroll('a'),
+    b = await enroll('b')
+  await call('release', { id, assignedTo: 'a' })
+  assert.equal((await call('claim', claim(), b.token)).issue, null)
+  assert.equal((await call('claim', claim(), a.token)).issue.id, id)
+})
