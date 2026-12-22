@@ -1,19 +1,73 @@
 # Tutti Mission Control mocks
 
-Static HTML mocks for every page, dialog and notification, in every state. Open [index.html](index.html) locally to browse them.
+<!-- Cast: Home lab and Personal. Studio MC-07, Air MC-12, Mini MC-18 and Pro MC-24 are fictional fixtures. Catalog: Build v3.4, Test v2.1 and Test v2.0. Clock: 2026-12-22, 10:15 UTC. -->
+Open [the gallery](index.html) from disk. Start with [Live](pages/live/default.html), [Board](pages/board/default.html) or [Review](pages/review/default.html). Use the state selector, or press T to change theme. Append `?theme=dark&chrome=0` for a product-only view. Escape closes dialogs.
 
-The [local state](pages/board/local.html) shows Home on first use. The local installation skips Login and omits Sign out on every board. Use `?theme=dark&chrome=0` to see the dark theme without gallery controls.
+## Reference
 
-## Shared styles
+The [Magic Patterns prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT) defines the visible UI. The `prototype` entries in [manifest.json](manifest.json) map its named starting views to static files. Other examples capture interactions or illustrate additional states with the same components. These HTML files never contact Tutti or submit work.
 
-The gallery and all 35 states load the [Tutti catalog](../design-system/index.html)
-fonts, tokens and component styles directly. The board layout and review
-controls live in `assets/mock.css`. The screens use fictional data. Run
-`npm run test:design` to check both themes at 360, 768 and 1280 px.
+The Home lab board uses Studio, Air, Mini and Pro. At 10:15 UTC on 22 December 2026, workflow #34 is waiting for capacity. Review follows #30, Generate release notes. The example catalog includes Build v3.4, Test v2.1 and Test v2.0.
 
-The catalog mirrors [Tutti at ec917db](https://github.com/QuinntyneBrown/tutti/tree/ec917db5e6ee280346b61186eff65c70fddf024f/docs/design-system).
-Links outside that directory refer to the Tutti checkout, including its own
-mocks, issues, detailed designs and frontend sources.
+## Open questions and assumptions
+
+The prototype exposes owner sign-in and session errors. It has no password reset, dedicated settings, notification center or standalone HTTP error routes. The gallery keeps access errors on sign-in, settings in the layout editor and messages in the existing notification strip. The mocks freeze timers and show state transitions through links. Gallery controls sit outside the product.
+
+## Visual checks
+
+The 35 named views below use the source components from the [dashboard screen](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). The gallery adds 131 related examples. Each product view opens without the mock bar. Change `theme=dark` to `theme=light` for its other palette.
+
+| Magic Patterns view | Static HTML |
+| --- | --- |
+| Live | [Dark](pages/live/default.html?theme=dark&chrome=0) · [Light](pages/live/default.html?theme=light&chrome=0) |
+| Local owner | [Dark](pages/live/local.html?theme=dark&chrome=0) · [Light](pages/live/local.html?theme=light&chrome=0) |
+| Loading | [Dark](pages/live/loading.html?theme=dark&chrome=0) · [Light](pages/live/loading.html?theme=light&chrome=0) |
+| Error | [Dark](pages/live/error.html?theme=dark&chrome=0) · [Light](pages/live/error.html?theme=light&chrome=0) |
+| Missing | [Dark](pages/live/missing.html?theme=dark&chrome=0) · [Light](pages/live/missing.html?theme=light&chrome=0) |
+| Chart table | [Dark](pages/live/table.html?theme=dark&chrome=0) · [Light](pages/live/table.html?theme=light&chrome=0) |
+| Faults | [Dark](pages/live/faults.html?theme=dark&chrome=0) · [Light](pages/live/faults.html?theme=light&chrome=0) |
+| Reconnecting | [Dark](pages/live/reconnecting.html?theme=dark&chrome=0) · [Light](pages/live/reconnecting.html?theme=light&chrome=0) |
+| Review | [Dark](pages/review/default.html?theme=dark&chrome=0) · [Light](pages/review/default.html?theme=light&chrome=0) |
+| Stale | [Dark](pages/review/stale.html?theme=dark&chrome=0) · [Light](pages/review/stale.html?theme=light&chrome=0) |
+| Refresh failed | [Dark](pages/review/refresh-failed.html?theme=dark&chrome=0) · [Light](pages/review/refresh-failed.html?theme=light&chrome=0) |
+| Work board | [Dark](pages/board/default.html?theme=dark&chrome=0) · [Light](pages/board/default.html?theme=light&chrome=0) |
+| Empty board | [Dark](pages/board/empty.html?theme=dark&chrome=0) · [Light](pages/board/empty.html?theme=light&chrome=0) |
+| Sign in | [Dark](pages/login/default.html?theme=dark&chrome=0) · [Light](pages/login/default.html?theme=light&chrome=0) |
+| Session expired | [Dark](pages/login/expired.html?theme=dark&chrome=0) · [Light](pages/login/expired.html?theme=light&chrome=0) |
+| Access denied | [Dark](pages/login/forbidden.html?theme=dark&chrome=0) · [Light](pages/login/forbidden.html?theme=light&chrome=0) |
+| Boards | [Dark](dialogs/boards/default.html?theme=dark&chrome=0) · [Light](dialogs/boards/default.html?theme=light&chrome=0) |
+| Manage machines | [Dark](dialogs/machines/default.html?theme=dark&chrome=0) · [Light](dialogs/machines/default.html?theme=light&chrome=0) |
+| Machine details | [Dark](dialogs/machine/default.html?theme=dark&chrome=0) · [Light](dialogs/machine/default.html?theme=light&chrome=0) |
+| Pair machine | [Dark](dialogs/pair/default.html?theme=dark&chrome=0) · [Light](dialogs/pair/default.html?theme=light&chrome=0) |
+| Revoke access | [Dark](dialogs/remove/default.html?theme=dark&chrome=0) · [Light](dialogs/remove/default.html?theme=light&chrome=0) |
+| New issue | [Dark](dialogs/issue/default.html?theme=dark&chrome=0) · [Light](dialogs/issue/default.html?theme=light&chrome=0) |
+| Invalid issue | [Dark](dialogs/issue/invalid.html?theme=dark&chrome=0) · [Light](dialogs/issue/invalid.html?theme=light&chrome=0) |
+| New job | [Dark](dialogs/job/default.html?theme=dark&chrome=0) · [Light](dialogs/job/default.html?theme=light&chrome=0) |
+| Command | [Dark](dialogs/workflow/default.html?theme=dark&chrome=0) · [Light](dialogs/workflow/default.html?theme=light&chrome=0) |
+| Offline target | [Dark](dialogs/workflow/offline-target.html?theme=dark&chrome=0) · [Light](dialogs/workflow/offline-target.html?theme=light&chrome=0) |
+| Lost response | [Dark](dialogs/workflow/lost-response.html?theme=dark&chrome=0) · [Light](dialogs/workflow/lost-response.html?theme=light&chrome=0) |
+| Conflicting retry | [Dark](dialogs/workflow/conflict.html?theme=dark&chrome=0) · [Light](dialogs/workflow/conflict.html?theme=light&chrome=0) |
+| Version changed | [Dark](dialogs/workflow/version-changed.html?theme=dark&chrome=0) · [Light](dialogs/workflow/version-changed.html?theme=light&chrome=0) |
+| Release issue | [Dark](dialogs/detail/default.html?theme=dark&chrome=0) · [Light](dialogs/detail/default.html?theme=light&chrome=0) |
+| Receipt | [Dark](dialogs/receipt/default.html?theme=dark&chrome=0) · [Light](dialogs/receipt/default.html?theme=light&chrome=0) |
+| Run details | [Dark](dialogs/result/default.html?theme=dark&chrome=0) · [Light](dialogs/result/default.html?theme=light&chrome=0) |
+| Uncertain submission | [Dark](dialogs/result/uncertain.html?theme=dark&chrome=0) · [Light](dialogs/result/uncertain.html?theme=light&chrome=0) |
+| Review interval | [Dark](dialogs/interval/default.html?theme=dark&chrome=0) · [Light](dialogs/interval/default.html?theme=light&chrome=0) |
+| Layout | [Dark](dialogs/layout/default.html?theme=dark&chrome=0) · [Light](dialogs/layout/default.html?theme=light&chrome=0) |
+
+The comparison used the original React components and the static HTML in the same Chromium build. It waited for the local fonts, disabled motion and hid carets. At 360 × 800, 768 × 1024 and 1280 × 800, all 210 screenshot pairs matched byte for byte. This comparison covers the named starting views. Hosted screenshots can vary with operating system font rendering.
+
+## Check the gallery
+
+Run these commands from the repository root with Playwright and Chromium installed. The screenshot output stays outside the repository.
+
+```sh
+python3 .agents/skills/writing-html-mocks/scripts/check_mocks.py docs/mocks
+python3 .agents/skills/writing-html-mocks/scripts/screenshot_mocks.py docs/mocks --out "${TMPDIR:-/tmp}/tutti-mocks"
+npm run test:design
+```
+
+The gallery links the shared [tokens](../design-system/tokens/tokens.css), [components](../design-system/assets/components.css) and [Mission Control styles](../design-system/assets/mission-control.css). The stock gallery generator targets a standalone kit. Preserve these links and the theme controls when refreshing the index.
 
 ## Coverage
 
@@ -23,23 +77,37 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ### Pages
 
-| Screen | default | loading | empty | error | local | Requirements |
-|---|---|---|---|---|---|---|
-| Login (`login`) | [✅](pages/login/default.html) | [✅](pages/login/loading.html) | ➖ | [✅](pages/login/error.html) |  | `L2-006`, `L2-004` |
-| Board (`board`) | [✅](pages/board/default.html) | [✅](pages/board/loading.html) | [✅](pages/board/empty.html) | [✅](pages/board/error.html) | [✅](pages/board/local.html) | `L2-006`, `L2-004`, `L2-008` |
+| Screen | default | loading | empty | error | local | missing | partial | offline | reconnecting | forbidden | selected | machine | faults | table | no-results | maximized | custom | unavailable | chart | list | tall | edge | long | stale | playing | reverse | continuous | buffering | buffer-failed | archive-start | current-time | refresh-failed | returning | invalid | submitting | expired | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Live dashboard (`live`) | [✅](pages/live/default.html) | [✅](pages/live/loading.html) | [✅](pages/live/empty.html) | [✅](pages/live/error.html) | [✅](pages/live/local.html) | [✅](pages/live/missing.html) | [✅](pages/live/partial.html) | [✅](pages/live/offline.html) | [✅](pages/live/reconnecting.html) | [✅](pages/live/forbidden.html) | [✅](pages/live/selected.html) | [✅](pages/live/machine.html) | [✅](pages/live/faults.html) | [✅](pages/live/table.html) | [✅](pages/live/no-results.html) | [✅](pages/live/maximized.html) | [✅](pages/live/custom.html) | [✅](pages/live/unavailable.html) | [✅](pages/live/chart.html) | [✅](pages/live/list.html) | [✅](pages/live/tall.html) | [✅](pages/live/edge.html) | [✅](pages/live/long.html) |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-003`, `L2-005`, `L2-006`, `L2-008`, `L2-009`, `L2-010`, `L2-011`, `L2-014`, `L2-015`, `L2-016`, `L2-017`, `L2-018` |
+| Review telemetry (`review`) | [✅](pages/review/default.html) | [✅](pages/review/loading.html) | [✅](pages/review/empty.html) | [✅](pages/review/error.html) |  | [✅](pages/review/missing.html) |  | [✅](pages/review/offline.html) |  |  |  |  |  | [✅](pages/review/table.html) | [✅](pages/review/no-results.html) | [✅](pages/review/maximized.html) |  |  |  |  |  |  |  | [✅](pages/review/stale.html) | [✅](pages/review/playing.html) | [✅](pages/review/reverse.html) | [✅](pages/review/continuous.html) | [✅](pages/review/buffering.html) | [✅](pages/review/buffer-failed.html) | [✅](pages/review/archive-start.html) | [✅](pages/review/current-time.html) | [✅](pages/review/refresh-failed.html) | [✅](pages/review/returning.html) |  |  |  | `L2-006`, `L2-012`, `L2-013`, `L2-014`, `L2-015`, `L2-016`, `L2-018`, `L2-019` |
+| Work board (`board`) | [✅](pages/board/default.html) | [✅](pages/board/loading.html) | [✅](pages/board/empty.html) | [✅](pages/board/error.html) | [✅](pages/board/local.html) |  |  | [✅](pages/board/offline.html) |  | [✅](pages/board/forbidden.html) | [✅](pages/board/selected.html) |  |  |  | [✅](pages/board/no-results.html) |  |  |  |  |  |  | [✅](pages/board/edge.html) | [✅](pages/board/long.html) |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-002`, `L2-003`, `L2-004`, `L2-006`, `L2-008`, `L2-015` |
+| Sign in (`login`) | [✅](pages/login/default.html) | [✅](pages/login/loading.html) | ➖ | [✅](pages/login/error.html) |  |  |  |  |  | [✅](pages/login/forbidden.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/login/invalid.html) | [✅](pages/login/submitting.html) | [✅](pages/login/expired.html) | `L2-004`, `L2-006`, `L2-008`, `L2-015` |
 
 ### Dialogs
 
-| Screen | default | busy | invalid | Requirements |
-|---|---|---|---|---|
-| Boards (`boards`) | [✅](dialogs/boards/default.html) | [✅](dialogs/boards/busy.html) | [✅](dialogs/boards/invalid.html) | `L2-006`, `L2-001` |
-| Machines (`machines`) | [✅](dialogs/machines/default.html) | [✅](dialogs/machines/busy.html) | [✅](dialogs/machines/invalid.html) | `L2-006`, `L2-001` |
-| Remove (`remove`) | [✅](dialogs/remove/default.html) | [✅](dialogs/remove/busy.html) | [✅](dialogs/remove/invalid.html) | `L2-006`, `L2-001` |
-| Pair (`pair`) | [✅](dialogs/pair/default.html) | [✅](dialogs/pair/busy.html) | [✅](dialogs/pair/invalid.html) | `L2-006`, `L2-001` |
-| Issue (`issue`) | [✅](dialogs/issue/default.html) | [✅](dialogs/issue/busy.html) | [✅](dialogs/issue/invalid.html) | `L2-006`, `L2-001` |
-| Job (`job`) | [✅](dialogs/job/default.html) | [✅](dialogs/job/busy.html) | [✅](dialogs/job/invalid.html) | `L2-006`, `L2-001` |
-| Workflow (`workflow`) | [✅](dialogs/workflow/default.html) | [✅](dialogs/workflow/busy.html) | [✅](dialogs/workflow/invalid.html) | `L2-006`, `L2-001` |
-| Detail (`detail`) | [✅](dialogs/detail/default.html) | [✅](dialogs/detail/busy.html) | [✅](dialogs/detail/invalid.html) | `L2-006`, `L2-001` |
-| Result (`result`) | [✅](dialogs/result/default.html) | [✅](dialogs/result/busy.html) | [✅](dialogs/result/invalid.html) | `L2-006`, `L2-001` |
+| Screen | default | busy | invalid | failed | empty | scroll | offline | unreachable | expired | success | confirm | offline-target | lost-response | conflict | version-changed | claimed | ready | queued | running | uncertain | future | added | moved | resized | removed | unavailable | review | configure | table | list | duplicate | limit | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Choose a board (`boards`) | [✅](dialogs/boards/default.html) | [✅](dialogs/boards/busy.html) | [✅](dialogs/boards/invalid.html) | [✅](dialogs/boards/failed.html) | [✅](dialogs/boards/empty.html) | [✅](dialogs/boards/scroll.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-004`, `L2-006` |
+| Manage machines (`machines`) | [✅](dialogs/machines/default.html) | [✅](dialogs/machines/busy.html) | [✅](dialogs/machines/invalid.html) | [✅](dialogs/machines/failed.html) | [✅](dialogs/machines/empty.html) | [✅](dialogs/machines/scroll.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-004`, `L2-005`, `L2-006`, `L2-010` |
+| Machine details (`machine`) | [✅](dialogs/machine/default.html) | [✅](dialogs/machine/busy.html) | ➖ | [✅](dialogs/machine/failed.html) |  |  | [✅](dialogs/machine/offline.html) | [✅](dialogs/machine/unreachable.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-002`, `L2-005`, `L2-006`, `L2-010` |
+| Pair machine (`pair`) | [✅](dialogs/pair/default.html) | [✅](dialogs/pair/busy.html) | [✅](dialogs/pair/invalid.html) | [✅](dialogs/pair/failed.html) |  |  |  |  | [✅](dialogs/pair/expired.html) | [✅](dialogs/pair/success.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-004`, `L2-005`, `L2-006` |
+| Revoke access (`remove`) | [✅](dialogs/remove/default.html) | [✅](dialogs/remove/busy.html) | [✅](dialogs/remove/invalid.html) | [✅](dialogs/remove/failed.html) |  |  |  |  |  |  | [✅](dialogs/remove/confirm.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-004`, `L2-006` |
+| New issue (`issue`) | [✅](dialogs/issue/default.html) | [✅](dialogs/issue/busy.html) | [✅](dialogs/issue/invalid.html) | [✅](dialogs/issue/failed.html) |  |  |  |  |  | [✅](dialogs/issue/success.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-004`, `L2-006` |
+| New job (`job`) | [✅](dialogs/job/default.html) | [✅](dialogs/job/busy.html) | [✅](dialogs/job/invalid.html) | [✅](dialogs/job/failed.html) |  |  |  |  |  |  |  | [✅](dialogs/job/offline-target.html) | [✅](dialogs/job/lost-response.html) | [✅](dialogs/job/conflict.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-002`, `L2-004`, `L2-005`, `L2-006` |
+| Run workflow (`workflow`) | [✅](dialogs/workflow/default.html) | [✅](dialogs/workflow/busy.html) | [✅](dialogs/workflow/invalid.html) | [✅](dialogs/workflow/failed.html) | [✅](dialogs/workflow/empty.html) | [✅](dialogs/workflow/scroll.html) |  |  |  |  |  | [✅](dialogs/workflow/offline-target.html) | [✅](dialogs/workflow/lost-response.html) | [✅](dialogs/workflow/conflict.html) | [✅](dialogs/workflow/version-changed.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-002`, `L2-004`, `L2-005`, `L2-006` |
+| Move to Ready (`detail`) | [✅](dialogs/detail/default.html) | [✅](dialogs/detail/busy.html) | [✅](dialogs/detail/invalid.html) | [✅](dialogs/detail/failed.html) |  |  |  |  |  |  |  | [✅](dialogs/detail/offline-target.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-002`, `L2-004`, `L2-006` |
+| Command receipt (`receipt`) | [✅](dialogs/receipt/default.html) | [✅](dialogs/receipt/busy.html) | ➖ | [✅](dialogs/receipt/failed.html) |  |  |  |  |  |  |  |  |  |  |  | [✅](dialogs/receipt/claimed.html) | [✅](dialogs/receipt/ready.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-003`, `L2-004`, `L2-006` |
+| Run details (`result`) | [✅](dialogs/result/default.html) | [✅](dialogs/result/busy.html) | [✅](dialogs/result/invalid.html) | [✅](dialogs/result/failed.html) |  | [✅](dialogs/result/scroll.html) |  |  |  |  |  |  |  |  |  |  |  | [✅](dialogs/result/queued.html) | [✅](dialogs/result/running.html) | [✅](dialogs/result/uncertain.html) |  |  |  |  |  |  |  |  |  |  |  |  | `L2-003`, `L2-005`, `L2-006`, `L2-010`, `L2-011`, `L2-015` |
+| Review interval (`interval`) | [✅](dialogs/interval/default.html) | [✅](dialogs/interval/busy.html) | [✅](dialogs/interval/invalid.html) | [✅](dialogs/interval/failed.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](dialogs/interval/future.html) |  |  |  |  |  |  |  |  |  |  |  | `L2-006`, `L2-012`, `L2-013`, `L2-019` |
+| Edit layout (`layout`) | [✅](dialogs/layout/default.html) | [✅](dialogs/layout/busy.html) | [✅](dialogs/layout/invalid.html) | [✅](dialogs/layout/failed.html) |  | [✅](dialogs/layout/scroll.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](dialogs/layout/added.html) | [✅](dialogs/layout/moved.html) | [✅](dialogs/layout/resized.html) | [✅](dialogs/layout/removed.html) | [✅](dialogs/layout/unavailable.html) | [✅](dialogs/layout/review.html) | [✅](dialogs/layout/configure.html) | [✅](dialogs/layout/table.html) | [✅](dialogs/layout/list.html) | [✅](dialogs/layout/duplicate.html) | [✅](dialogs/layout/limit.html) | `L2-006`, `L2-011`, `L2-016`, `L2-017`, `L2-018` |
+
+### Notifications
+
+| Screen | info | success | warning | danger | stacked | with-action | persistent | Requirements |
+|---|---|---|---|---|---|---|---|---|
+| Board feedback (`feedback`) | [✅](notifications/feedback/info.html) | [✅](notifications/feedback/success.html) | [✅](notifications/feedback/warning.html) | [✅](notifications/feedback/danger.html) | [✅](notifications/feedback/stacked.html) | [✅](notifications/feedback/with-action.html) |  | `L2-001`, `L2-003`, `L2-004`, `L2-006` |
+| Connection banner (`connection`) | [✅](notifications/connection/info.html) | [✅](notifications/connection/success.html) | [✅](notifications/connection/warning.html) | [✅](notifications/connection/danger.html) |  | [✅](notifications/connection/with-action.html) | [✅](notifications/connection/persistent.html) | `L2-006`, `L2-010`, `L2-014`, `L2-015` |
+| Layout feedback (`layout-feedback`) | [✅](notifications/layout-feedback/info.html) | [✅](notifications/layout-feedback/success.html) | [✅](notifications/layout-feedback/warning.html) | [✅](notifications/layout-feedback/danger.html) |  | [✅](notifications/layout-feedback/with-action.html) |  | `L2-006`, `L2-016`, `L2-017`, `L2-018` |
 
 <!-- coverage:end -->

@@ -1,25 +1,12 @@
-.login { width: min(28rem, 100% - 2 * var(--layout-margin)); margin: var(--space-12) auto; }
-.board__toolbar { padding-block: var(--space-6); }
-.board { display: grid; gap: var(--layout-gutter); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 40rem) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 64rem) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ticket { text-align: start; font: inherit; color: inherit; overflow-wrap: anywhere; }
-.ticket__title { display: block; margin-top: var(--space-3); }
-.ticket .card__footer { display: block; }
-
+/* Gallery controls stay outside the prototype surface. */
 .mock-bar {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: var(--z-toast);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border-default);
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border-default);
+  font: var(--text-caption); position: relative; z-index: var(--z-toast);
 }
+.mock-bar .select { width: auto; min-width: 0; flex: 1; }
+.mock-note { color: var(--color-fg-muted); }
 [data-chrome="off"] .mock-bar { display: none; }
-html:not([data-chrome="off"]) body { padding-bottom: var(--space-24); }
-html:not([data-chrome="off"]) .dialog { bottom: var(--space-24); }
+html:not([data-chrome="off"]) .dialog { top: var(--space-12); }
+@media(max-width: 48rem) { .mock-note { display: none; } }

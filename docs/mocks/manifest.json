@@ -2,185 +2,542 @@
   "project": "Tutti Mission Control",
   "screens": [
     {
-      "id": "login",
       "kind": "page",
-      "title": "Login",
-      "route": "/",
+      "id": "live",
+      "title": "Live dashboard",
+      "requirements": [
+        "L2-003",
+        "L2-005",
+        "L2-006",
+        "L2-008",
+        "L2-009",
+        "L2-010",
+        "L2-011",
+        "L2-014",
+        "L2-015",
+        "L2-016",
+        "L2-017",
+        "L2-018"
+      ],
+      "states": [
+        "default",
+        "local",
+        "loading",
+        "missing",
+        "error",
+        "empty",
+        "partial",
+        "offline",
+        "reconnecting",
+        "forbidden",
+        "selected",
+        "machine",
+        "faults",
+        "table",
+        "no-results",
+        "maximized",
+        "custom",
+        "unavailable",
+        "chart",
+        "list",
+        "tall",
+        "edge",
+        "long"
+      ],
+      "route": "/live",
+      "prototype": {
+        "default": "Live",
+        "local": "Local owner",
+        "loading": "Loading",
+        "error": "Error",
+        "missing": "Missing",
+        "table": "Chart table",
+        "faults": "Faults",
+        "reconnecting": "Reconnecting"
+      }
+    },
+    {
+      "kind": "page",
+      "id": "review",
+      "title": "Review telemetry",
       "requirements": [
         "L2-006",
-        "L2-004"
+        "L2-012",
+        "L2-013",
+        "L2-014",
+        "L2-015",
+        "L2-016",
+        "L2-018",
+        "L2-019"
       ],
       "states": [
         "default",
         "loading",
-        "error"
+        "empty",
+        "error",
+        "stale",
+        "missing",
+        "table",
+        "playing",
+        "reverse",
+        "continuous",
+        "buffering",
+        "buffer-failed",
+        "archive-start",
+        "current-time",
+        "refresh-failed",
+        "returning",
+        "maximized",
+        "no-results",
+        "offline"
       ],
-      "not_applicable": {
-        "empty": "The sign-in form is always present."
+      "route": "/review",
+      "prototype": {
+        "default": "Review",
+        "stale": "Stale",
+        "refresh-failed": "Refresh failed"
       }
     },
     {
-      "id": "board",
       "kind": "page",
-      "title": "Board",
-      "route": "/",
+      "id": "board",
+      "title": "Work board",
       "requirements": [
-        "L2-006",
+        "L2-001",
+        "L2-002",
+        "L2-003",
         "L2-004",
-        "L2-008"
+        "L2-006",
+        "L2-008",
+        "L2-015"
+      ],
+      "states": [
+        "default",
+        "local",
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "selected",
+        "no-results",
+        "long",
+        "edge"
+      ],
+      "route": "/board",
+      "prototype": {
+        "default": "Work board",
+        "empty": "Empty board"
+      }
+    },
+    {
+      "kind": "page",
+      "id": "login",
+      "title": "Sign in",
+      "requirements": [
+        "L2-004",
+        "L2-006",
+        "L2-008",
+        "L2-015"
       ],
       "states": [
         "default",
         "loading",
         "error",
-        "empty",
-        "local"
+        "invalid",
+        "submitting",
+        "expired",
+        "forbidden"
       ],
-      "not_applicable": {}
+      "route": "/login",
+      "not_applicable": {
+        "empty": "The sign-in form has no collection."
+      },
+      "prototype": {
+        "default": "Sign in",
+        "expired": "Session expired",
+        "forbidden": "Access denied"
+      }
     },
     {
+      "kind": "dialog",
       "id": "boards",
-      "kind": "dialog",
-      "title": "Boards",
-      "opens_from": "board",
+      "title": "Choose a board",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-004",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "invalid",
+        "failed",
+        "empty",
+        "scroll"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "prototype": {
+        "default": "Boards"
+      }
     },
     {
+      "kind": "dialog",
       "id": "machines",
-      "kind": "dialog",
-      "title": "Machines",
-      "opens_from": "board",
+      "title": "Manage machines",
       "requirements": [
+        "L2-004",
+        "L2-005",
         "L2-006",
-        "L2-001"
+        "L2-010"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "invalid",
+        "failed",
+        "empty",
+        "scroll"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "prototype": {
+        "default": "Manage machines"
+      }
     },
     {
-      "id": "remove",
       "kind": "dialog",
-      "title": "Remove",
-      "opens_from": "board",
+      "id": "machine",
+      "title": "Machine details",
       "requirements": [
+        "L2-002",
+        "L2-005",
         "L2-006",
-        "L2-001"
+        "L2-010"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "failed",
+        "offline",
+        "unreachable"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "not_applicable": {
+        "invalid": "No editable input. A denied or failed operation has its own state."
+      },
+      "prototype": {
+        "default": "Machine details"
+      }
     },
     {
+      "kind": "dialog",
       "id": "pair",
-      "kind": "dialog",
-      "title": "Pair",
-      "opens_from": "board",
+      "title": "Pair machine",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-004",
+        "L2-005",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
+        "failed",
+        "expired",
+        "success",
         "invalid"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "prototype": {
+        "default": "Pair machine"
+      }
     },
     {
+      "kind": "dialog",
+      "id": "remove",
+      "title": "Revoke access",
+      "requirements": [
+        "L2-004",
+        "L2-006"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed",
+        "confirm"
+      ],
+      "opens_from": "live",
+      "prototype": {
+        "default": "Revoke access"
+      }
+    },
+    {
+      "kind": "dialog",
       "id": "issue",
-      "kind": "dialog",
-      "title": "Issue",
-      "opens_from": "board",
+      "title": "New issue",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-001",
+        "L2-004",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "invalid",
+        "failed",
+        "success"
       ],
-      "not_applicable": {}
+      "opens_from": "board",
+      "prototype": {
+        "default": "New issue",
+        "invalid": "Invalid issue"
+      }
     },
     {
+      "kind": "dialog",
       "id": "job",
-      "kind": "dialog",
-      "title": "Job",
-      "opens_from": "board",
+      "title": "New job",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-001",
+        "L2-002",
+        "L2-004",
+        "L2-005",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "invalid",
+        "failed",
+        "offline-target",
+        "lost-response",
+        "conflict"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "prototype": {
+        "default": "New job"
+      }
     },
     {
+      "kind": "dialog",
       "id": "workflow",
-      "kind": "dialog",
-      "title": "Workflow",
-      "opens_from": "board",
+      "title": "Run workflow",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-001",
+        "L2-002",
+        "L2-004",
+        "L2-005",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "invalid",
+        "failed",
+        "offline-target",
+        "version-changed",
+        "lost-response",
+        "conflict",
+        "empty",
+        "scroll"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "prototype": {
+        "default": "Command",
+        "offline-target": "Offline target",
+        "lost-response": "Lost response",
+        "conflict": "Conflicting retry",
+        "version-changed": "Version changed"
+      }
     },
     {
+      "kind": "dialog",
       "id": "detail",
-      "kind": "dialog",
-      "title": "Detail",
-      "opens_from": "board",
+      "title": "Move to Ready",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-001",
+        "L2-002",
+        "L2-004",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "invalid",
+        "failed",
+        "offline-target"
       ],
-      "not_applicable": {}
+      "opens_from": "board",
+      "prototype": {
+        "default": "Release issue"
+      }
     },
     {
-      "id": "result",
       "kind": "dialog",
-      "title": "Result",
-      "opens_from": "board",
+      "id": "receipt",
+      "title": "Command receipt",
       "requirements": [
-        "L2-006",
-        "L2-001"
+        "L2-001",
+        "L2-003",
+        "L2-004",
+        "L2-006"
       ],
       "states": [
         "default",
         "busy",
-        "invalid"
+        "failed",
+        "claimed",
+        "ready"
       ],
-      "not_applicable": {}
+      "opens_from": "live",
+      "not_applicable": {
+        "invalid": "No editable input. A denied or failed operation has its own state."
+      },
+      "prototype": {
+        "default": "Receipt"
+      }
+    },
+    {
+      "kind": "dialog",
+      "id": "result",
+      "title": "Run details",
+      "requirements": [
+        "L2-003",
+        "L2-005",
+        "L2-006",
+        "L2-010",
+        "L2-011",
+        "L2-015"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed",
+        "queued",
+        "running",
+        "uncertain",
+        "scroll"
+      ],
+      "opens_from": "live",
+      "prototype": {
+        "default": "Run details",
+        "uncertain": "Uncertain submission"
+      }
+    },
+    {
+      "kind": "dialog",
+      "id": "interval",
+      "title": "Review interval",
+      "requirements": [
+        "L2-006",
+        "L2-012",
+        "L2-013",
+        "L2-019"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed",
+        "future"
+      ],
+      "opens_from": "review",
+      "prototype": {
+        "default": "Review interval"
+      }
+    },
+    {
+      "kind": "dialog",
+      "id": "layout",
+      "title": "Edit layout",
+      "requirements": [
+        "L2-006",
+        "L2-011",
+        "L2-016",
+        "L2-017",
+        "L2-018"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed",
+        "added",
+        "moved",
+        "resized",
+        "removed",
+        "unavailable",
+        "scroll",
+        "review",
+        "configure",
+        "table",
+        "list",
+        "duplicate",
+        "limit"
+      ],
+      "opens_from": "live",
+      "prototype": {
+        "default": "Layout"
+      }
+    },
+    {
+      "kind": "notification",
+      "id": "feedback",
+      "title": "Board feedback",
+      "requirements": [
+        "L2-001",
+        "L2-003",
+        "L2-004",
+        "L2-006"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "stacked",
+        "with-action"
+      ],
+      "opens_from": "board"
+    },
+    {
+      "kind": "notification",
+      "id": "connection",
+      "title": "Connection banner",
+      "requirements": [
+        "L2-006",
+        "L2-010",
+        "L2-014",
+        "L2-015"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "persistent",
+        "with-action"
+      ],
+      "opens_from": "live"
+    },
+    {
+      "kind": "notification",
+      "id": "layout-feedback",
+      "title": "Layout feedback",
+      "requirements": [
+        "L2-006",
+        "L2-016",
+        "L2-017",
+        "L2-018"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "with-action"
+      ],
+      "opens_from": "live"
     }
   ]
 }

@@ -42,6 +42,5 @@ opens the four lanes. **New issue** saves to Backlog. Open that issue to
 confirm **Move to Ready**. The `localOwner` control hides sign-out for a trusted
 installation. The theme button switches between light and dark.
 
-The [HTML gallery](mocks/index.html) covers the earlier static board and
-dialog variants. The [Tutti component catalog](design-system/index.html)
+The [HTML gallery](mocks/index.html) covers the 35 starting views and additional dashboard, board, dialog and notification states. The [view map](mocks/README.md#visual-checks) opens each named mock in either theme. The [Tutti component catalog](design-system/index.html)
 documents the shared design rules.

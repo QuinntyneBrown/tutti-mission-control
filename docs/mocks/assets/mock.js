@@ -1,91 +1,108 @@
-/* mock.js — tiny runtime for HTML mocks. No framework, no build step.
-   - theme: ?theme=light|dark, localStorage, the mock bar toggle, or the `t` key
-   - chrome: ?chrome=0 hides the mock bar and notes (used for screenshots)
-   - data-state links: elements with [data-set-state] swap data-state on a target
-   Everything degrades gracefully when JavaScript is off. */
-(function () {
-  var root = document.documentElement;
-  var params = new URLSearchParams(location.search);
-
-  function readStored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-  function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
-
-  function currentTheme() {
-    if (root.dataset.theme === 'dark' || root.dataset.theme === 'light') return root.dataset.theme;
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+// Static navigation only. No submissions, polling or production storage.
+(() => {
+  const root = document.documentElement
+  const params = new URLSearchParams(location.search)
+  const get = (name) => document.querySelector('meta[name="mock:' + name + '"]')?.content
+  const id = get('screen')
+  const state = get('state')
+  const dialog = document.querySelector('[role=dialog]')
+  const back = document.body.dataset.back
+  const pages = ['live', 'board', 'review', 'login']
+  const url = (key) => {
+    const [screen, variant = 'default'] = key.split('/')
+    const folder = pages.includes(screen) ? 'pages' : ['feedback', 'connection', 'layout-feedback'].includes(screen) ? 'notifications' : 'dialogs'
+    return '../../' + folder + '/' + screen + '/' + variant + '.html'
   }
-  function applyTheme(theme, persist) {
-    root.dataset.theme = theme;
-    document.querySelectorAll('.preview iframe').forEach(function (frame) {
-      var url = new URL(frame.src);
-      url.searchParams.set('theme', theme);
-      url.searchParams.set('chrome', '0');
-      frame.src = url.href;
-    });
-    if (persist) store('mock-theme', theme);
-    document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
-      button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-      button.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
-      button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-    });
+  function navigate(path) {
+    const next = new URL(path, location.href)
+    next.searchParams.set('theme', root.dataset.theme)
+    if (root.dataset.chrome === 'off') next.searchParams.set('chrome', '0')
+    location.href = next.href
   }
-
-  var requested = params.get('theme');
-  if (requested === 'light' || requested === 'dark') applyTheme(requested, false);
-  else if (readStored('mock-theme')) applyTheme(readStored('mock-theme'), false);
-  else applyTheme(currentTheme(), false);
-
-  if (params.get('chrome') === '0') root.dataset.chrome = 'off';
-
-  document.addEventListener('click', function (event) {
-    var toggle = event.target.closest('[data-theme-toggle]');
-    if (toggle) { applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true); return; }
-    var chrome = event.target.closest('[data-chrome-toggle]');
-    if (chrome) { root.dataset.chrome = root.dataset.chrome === 'off' ? 'on' : 'off'; return; }
-    var setter = event.target.closest('[data-set-state]');
-    if (setter) {
-      var target = document.querySelector(setter.getAttribute('data-target') || 'body');
-      if (target) target.dataset.state = setter.getAttribute('data-set-state');
+  function theme(value) {
+    root.dataset.theme = value
+    const app = document.querySelector('.console')
+    if (app) app.dataset.theme = value
+    document.querySelectorAll('[data-theme-toggle]').forEach(b => {
+      b.setAttribute('aria-label', 'Switch to ' + (value === 'dark' ? 'light' : 'dark') + ' theme')
+      if (b.closest('.console')) b.innerHTML = document.getElementById('icon-' + value).innerHTML
+      else b.textContent = value === 'dark' ? 'Light' : 'Dark'
+    })
+    document.querySelectorAll('.preview iframe').forEach(frame => {
+      const src = new URL(frame.src)
+      src.searchParams.set('theme', value)
+      src.searchParams.set('chrome', '0')
+      frame.src = src.href
+    })
+  }
+  if (params.get('chrome') === '0') root.dataset.chrome = 'off'
+  theme(params.get('theme') === 'light' ? 'light' : 'dark')
+  const toggle = () => theme(root.dataset.theme === 'dark' ? 'light' : 'dark')
+  const go = key => navigate(url(key))
+  document.querySelector('form')?.addEventListener('submit', e => { e.preventDefault(); go('live') })
+  document.addEventListener('change', e => {
+    const el = e.target
+    if (el.matches('[data-states]')) return navigate(el.value)
+    const label = el.getAttribute('aria-label') || ''
+    if (label === 'Playback direction') go(el.value === '-1' ? 'review/reverse' : 'review/playing')
+    if (label === 'Playhead' || label === 'Review time (UTC)') go('review/stale')
+    if (label === 'Machine filter') go(id === 'board' ? 'board/selected' : id === 'review' ? 'interval' : 'live/machine')
+    if (label.startsWith('Size of')) go('layout/resized')
+    if (el.closest('.console__play') && el.type === 'checkbox') go('review/continuous')
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && dialog) return go(back)
+    if (e.key === 'Escape' && state === 'maximized') return go(id)
+    if (dialog && e.key === 'Tab') {
+      const list = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]')].filter(el => el.getClientRects().length)
+      if (document.activeElement === list[e.shiftKey ? 0 : list.length - 1]) {
+        e.preventDefault()
+        list[e.shiftKey ? list.length - 1 : 0].focus()
+      }
     }
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && document.querySelector('.dialog')) {
-      document.querySelector('.dialog__header [data-act="board"]').click();
-      return;
+    if (!e.target.matches('input,textarea,select') && e.key === 't' && !e.ctrlKey && !e.metaKey) toggle()
+  })
+  document.addEventListener('click', e => {
+    const link = e.target.closest('.mock-bar a,.states a')
+    if (link) { e.preventDefault(); navigate(link.href); return }
+    const btn = e.target.closest('button')
+    if (!btn || btn.disabled) return
+    if (btn.hasAttribute('data-theme-toggle')) return toggle()
+    const label = (btn.getAttribute('aria-label') || btn.title || btn.textContent).trim()
+    if (btn.matches('.dialog__close') || ['Close','Cancel','Dismiss'].includes(label)) return go(back)
+    const review = id === 'review'
+    const targets = {
+      'Live':'live','Board':'board','Review':'review','New job':'job','New issue':'issue',
+      'Home lab':'boards','Personal':'boards','New board':'boards','Machines':'machines','Manage':'machines',
+      'Sign out':'login','Run workflow':'workflow','Move to Ready':id === 'detail' ? 'receipt' : 'detail',
+      'Follow run':'live/selected','Review telemetry':'review','Interval':'interval','Load interval':'review',
+      'Play':'review/playing','Pause':'review','Previous event':'review/stale','Next event':'review',
+      'Jump to fault':'review/stale','Return to live':'live','Edit layout':review?'layout/review':'layout',
+      'Save layout':state === 'review' ? 'review' : 'layout-feedback/success','Restore all tiles':'layout',
+      'Pair machine':'pair','Revoke access':id === 'remove' ? 'machines' : 'remove',
+      'Complete pairing':'pair/success','Filter dashboard':'live/machine','Inspect board':'board',
+      'Table':review?'review/table':'live/table','Chart':review?'review':'live','All':'live',
+      'Faults':'live/faults','Run':'receipt','Retry request':'receipt','Refresh catalog':'workflow',
+      'Retry':review?'review':back,'Create board':'board/empty','Save to Backlog':'issue/success',
+      'Clear filters':back,'Generate code':'pair'
     }
-    if (event.target.matches('input, textarea, select, [contenteditable]')) return;
-    if (event.key === 't' && !event.metaKey && !event.ctrlKey && !event.altKey) applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
-    if (event.key === 'Escape') {
-      var open = document.querySelector('[data-dismiss-on-escape]');
-      if (open) open.hidden = true;
+    if (label.includes('Add tile')) {
+      const type = document.querySelector('[aria-label="Tile type"]').value
+      return go(type.endsWith('list')?'layout/list':type.endsWith('table')?'layout/table':'layout/added')
     }
-  });
-
-  // Carry the current theme across sibling-state links so a review stays consistent.
-  document.querySelectorAll('.mock-bar a[href], .states a[href]').forEach(function (link) {
-    link.addEventListener('click', function () {
-      try {
-        var url = new URL(link.href);
-        url.searchParams.set('theme', currentTheme());
-        if (root.dataset.chrome === 'off') url.searchParams.set('chrome', '0');
-        link.href = url.toString();
-      } catch (e) { /* relative file URLs in some viewers */ }
-    });
-  });
-
-  document.addEventListener('click', function (event) {
-    var el = event.target.closest('[data-act]');
-    if (!el) return;
-    var id = el.textContent.includes('Succeeded') ? 'result' : el.dataset.act;
-    if (id === 'theme') {
-      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
-      return;
+    if (label.startsWith('Maximize')) return go(id+'/maximized')
+    if (label.startsWith('Restore ') || label.startsWith('Clear run')) return go(id)
+    if (label.startsWith('Move up') || label.startsWith('Move down')) return go('layout/moved')
+    if (label.startsWith('Configure ')) return go('layout/configure')
+    if (label.startsWith('Remove ')) return go('layout/removed')
+    if (targets[label]) return go(targets[label])
+    if (btn.closest('.console__row, .job-list, .panel__scroll')) {
+      if (/MC-\d+/.test(label)) return go('machine')
+      return go(/Backlog|Test on a phone|translations/.test(label)?'detail':label.includes('#31')?'result/uncertain':label.includes('#34')?'result/queued':'result')
     }
-    var folder = ['login', 'board'].includes(id) ? 'pages' : 'dialogs';
-    var url = new URL('../../' + folder + '/' + id + '/default.html', location.href);
-    url.searchParams.set('theme', currentTheme());
-    if (root.dataset.chrome === 'off') url.searchParams.set('chrome', '0');
-    location.href = url.href;
-  });
-})();
+  })
+  if (dialog) {
+    const focus = dialog.querySelector('[aria-invalid="true"], .dialog__body input:enabled,.dialog__body textarea:enabled,.dialog__body select:enabled') || dialog.querySelector('button')
+    focus?.focus({preventScroll:true})
+  }
+})()

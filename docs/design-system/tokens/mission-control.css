@@ -1,0 +1,22 @@
+
+
+/* Mission Control grid dimensions in the prototype. */
+:root {
+  --mission-0: 0px;
+  --mission-1: 1px;
+  --mission-2: 2px;
+  --mission-3: 3px;
+  --mission-6: 6px;
+  --mission-8: 8px;
+  --mission-10: 10px;
+  --mission-12: 12px;
+  --mission-13: 13px;
+  --mission-14: 14px;
+  --mission-36: 36px;
+  --mission-60: 60px;
+  --mission-104: 104px;
+  --mission-168: 168px;
+  --mission-245: 245px;
+  --mission-330: 330px;
+  --mission-340: 340px;
+}
