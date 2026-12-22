@@ -1,0 +1,19 @@
+:root {
+  --color-accent:var(--brand); --color-accent-hover:var(--brand);
+  --color-bg-subtle:var(--paper); --color-border-strong:var(--muted);
+  --color-brand:var(--brand); --color-brand-ink:var(--ink);
+  --color-danger-bg:var(--paper); --color-danger-border:var(--red); --color-danger-fg:var(--red);
+  --color-fg-accent:var(--brand); --color-fg-link-hover:var(--ink); --color-fg-on-accent:var(--surface);
+  --color-fg-subtle:var(--muted); --color-focus-ring:var(--brand);
+  --color-info-bg:var(--wash); --color-info-border:var(--brand);
+  --color-success-fg:var(--green); --color-success-icon:var(--green); --color-success-solid:var(--green);
+  --color-warning-bg:var(--wash); --color-warning-fg:var(--brand);
+  --duration-deliberate:220ms; --duration-fast:var(--speed); --ease-standard:ease-out;
+  --font-family-mono:ui-monospace,monospace; --font-family-sans:var(--font);
+  --font-size-3xl:1.75rem; --font-size-lg:1.125rem; --font-size-md:1rem; --font-size-sm:.875rem;
+  --font-size-xl:1.25rem; --font-size-xs:.8rem; --font-weight-medium:500; --font-weight-semibold:600;
+  --layout-topbar-height:64px; --letter-spacing-tight:-.02em;
+  --line-height-normal:1.5; --line-height-relaxed:1.65; --line-height-snug:1.4; --line-height-tight:1.25;
+  --radius-full:100px; --radius-md:10px; --radius-sm:6px; --radius-sm-md:8px;
+  --space-0-5:2px; --space-12:48px; --z-raised:2;
+}

@@ -2,13 +2,17 @@
   "name": "tutti-dispatch",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.mjs",
     "connector": "node --use-system-ca connector.mjs",
     "issues": "node tools/issues-viewer/server.mjs",
-    "test": "node --test",
+    "test": "node tools/verify-issues.mjs && node --test",
     "test:design": "node tools/design-check.mjs"
   },
-  "devDependencies": {"playwright":"1.66.1"}
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
 }

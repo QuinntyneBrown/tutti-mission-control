@@ -1,0 +1,43 @@
+# Operation and recovery
+
+## Hosting
+
+Run one Dispatch service under a dedicated account with a persistent directory. Keep the repository, SQLite files, connector journal, secrets and backup files outside the public document root. The server serves only its bundled UI and API. Put a TLS proxy on the same host. For example, with your own DNS name, a Caddy site can forward traffic to the local listener.
+
+```caddyfile
+dispatch.example.org {
+    reverse_proxy 127.0.0.1:4310
+}
+```
+
+Set the origin to match the external URL exactly. The service checks Host, JSON content type, browser origin and the session cookie. The owner session expires after 12 hours or on restart. Failed logins are limited to ten per minute per service. Restrict access at the proxy as appropriate for your host. There is one shared owner identity and no registration or team access.
+
+| Setting | Meaning |
+|---|---|
+| DISPATCH_PASSWORD | Required random secret with at least 20 characters. Restart with a new secret to rotate it. |
+| DISPATCH_ORIGIN | External HTTPS origin. Required in production. With no origin, only the local HTTP address is supported. |
+| PORT | Loopback listener, default 4310 |
+| DISPATCH_DB | Board database, default data/dispatch.sqlite |
+| DISPATCH_URL | Connector destination. HTTPS except for local tests. |
+| TUTTI_URL | Local owner origin. Defaults to https://tutti.local. A loopback host and port can also be used. |
+| DISPATCH_PAIR_CODE | One-time board enrollment. Remove from the environment after use. |
+| DISPATCH_JOURNAL | One local credential and run journal per board. Defaults to data/connector.sqlite. Give each process a separate file. |
+| DISPATCH_JOBS | Set to 1 to allow free-form prompts and released descriptions. |
+| DISPATCH_WORKFLOWS | Comma-separated local template IDs. Empty means none. Repeating workflows are excluded. |
+| DISPATCH_RESULTS | Set to 1 to include the job summary or final workflow step summary. Defaults to status and local reference only. |
+
+Run each connector under the local owner account. Keep TLS verification enabled. The supplied connector command trusts system CAs for the local Tutti certificate. Names, stable IDs, approved workflow titles, input labels and required flags, definition fingerprints, local run IDs and outcomes cross the boundary. Definitions, configured defaults, logs and artifacts stay local. A summary may contain sensitive content. Each result is bounded to 4096 UTF-16 code units.
+
+## Work and recovery
+
+A machine claims one request at a time. The browser refreshes every five seconds. The machine list regards a node as offline after a minute without an advertisement. A Ready item waits when the selected machine is absent or no machine advertises the exact workflow version. Restore that version or intentionally submit a new request. A workflow needing review must be handled on the local Tutti installation.
+
+If connectivity drops, restart the connector with its original journal. It reuses the request identity after a lost claim reply and resumes monitoring accepted submissions. An uncertain submission is marked Failed with an inspection warning. Check local Tutti history before sending replacement work. The server never expires a claim into Ready. Loss of the journal may strand a claim and requires manual reconciliation.
+
+Use **Machines → Remove** to revoke a board credential. This stops further access. Work already accepted by Tutti may still run. A replacement enrollment requires a new code and a fresh journal and cannot update the previous credential’s claims. Stop a compromised connector and inspect local runs as well.
+
+## Data retention
+
+The service keeps board data, prompts, inputs, history and reported results in SQLite until the operator removes the database. There is no application-level encryption or automatic pruning. Use encrypted volumes, restrict file access and use a trusted hosting provider. Protect the connector journal like a password. Pairing codes and server-side machine credentials are stored as digests. The home journal holds the actual token.
+
+For a consistent file backup, stop the server and copy its database directory including any SQLite sidecars. Keep journals separately on their original hosts. Before restoring an older backup, pause all connectors and reconcile the snapshot against local jobs. Stale Ready records and rolled-back revocations could otherwise authorize unintended work.

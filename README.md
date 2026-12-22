@@ -1,87 +1,73 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img alt="Bozza" src="docs/assets/logo-light.svg" width="290">
-  </picture>
-</p>
+# Tutti Dispatch
 
-<p align="center">
-  <strong>A starting point for projects built with coding agents.</strong>
-</p>
+Capture an idea on your phone, release it when you are ready and follow the result from the same board. Dispatch is a standalone Node.js app for one owner. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
 
-<p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href=".agents/skills/"><img alt="Agent skills" src="https://img.shields.io/badge/agent-skills-187759"></a>
-  <a href="AGENTS.md"><img alt="Shared instructions" src="https://img.shields.io/badge/instructions-AGENTS.md-37496b"></a>
-</p>
+![Dispatch showing a private board with a backlog, ready work, a running job and a result](docs/assets/board.png)
 
-<!-- Replace the logo pair, alt text, tagline and badges above with your project branding. -->
+| Action | What happens |
+|---|---|
+| **New Issue** | Save a title and description in Backlog. **Move to Ready** authorizes the description as a prompt. |
+| **New Job** | Enter a prompt. **Run** queues it immediately. |
+| **Run Workflow** | Choose an advertised workflow and supply its inputs. **Run** queues it against that exact version. |
 
-## Overview
+Choose **Any available machine** or reserve work for a named computer. Its stable ID survives a rename. An offline machine keeps its assignments. The claimant submits work into its home Tutti factory, which schedules individual jobs. A named assignment does not pin every step to that computer.
 
-Bozza gives a new project a shared instruction file and the coding skills from
-[Tutti](https://github.com/QuinntyneBrown/tutti). Replace this paragraph with
-your project name, who it helps and what they can accomplish with it.
+## Run locally
 
-## Table of contents
-
-- [Features](#features)
-- [Getting started](#getting-started)
-- [Usage](#usage)
-- [Repository layout](#repository-layout)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [Security](#security)
-- [License](#license)
-
-## Features
-
-- **[Primary feature]** — Describe the main task a user can complete.
-- **[Second feature]** — Explain what makes that task easier.
-
-## Getting started
-
-### Prerequisites
-
-[List the tools, versions and accounts needed to run the project.]
-
-### Install and test
+Use Node.js 24. The server and connector use built-in modules, including SQLite. Playwright is a development dependency.
 
 ```sh
-git clone <repository-url>
-cd <project-directory>
-# Add the installation and test commands here.
+git clone https://github.com/QuinntyneBrown/tutti-dispatch.git
+cd tutti-dispatch
+npm ci
+npx playwright install chromium
+npm test
+npm run test:design
 ```
 
-## Usage
+Set `DISPATCH_PASSWORD` to a unique, randomly generated owner password of at least 20 characters. Keep it in a password manager. For example, in Bash or Zsh, read it without saving the value in your shell history.
 
-[Show one complete example, including the result a new user should expect.]
+```sh
+read -rs DISPATCH_PASSWORD
+export DISPATCH_PASSWORD
+npm start
+```
 
-## Repository layout
+Open [the local board](http://127.0.0.1:4310). Use the numeric loopback address. Sign in, open **Boards** to create another board, or use **Home**. You can save and release work before connecting any machines.
 
-| Path | Purpose |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Add project instructions here. |
-| [CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) | Import the shared instructions. |
-| [.agents/skills/](.agents/skills/) | Agent skills and supporting files |
-| [.claude/skills/](.claude/skills/) | Claude Code skills and supporting files |
-| [docs/assets/](docs/assets/) | Light and dark README logos |
+## Connect a home machine
 
-## Documentation
+Install this checkout on the same computer as Tutti. Confirm that the local owner UI works and that the node has joined its factory. List available workflow IDs.
 
-[Link to the project guides, requirements and design decisions.]
+```sh
+npm run connector -- --list
+```
 
-## Contributing
+In **Machines**, choose **Create pairing code**. A code works once on this board within ten minutes. Creating a new one replaces the previous code. In a separate terminal on the home computer, configure the address and permissions. The example enables standalone prompts and released issues on a local test board.
 
-[Describe how to propose a change and which checks to run before submitting it.]
+```sh
+export DISPATCH_URL=http://127.0.0.1:4310
+export DISPATCH_JOBS=1
+read -rs DISPATCH_PAIR_CODE
+export DISPATCH_PAIR_CODE
+npm run connector
+```
 
-## Security
+For workflow-only use, omit `DISPATCH_JOBS` and set `DISPATCH_WORKFLOWS` to a comma-separated list of trusted template IDs. To allow both, set both variables. Review workflow permissions and parameter substitutions before enabling them. A trusted Dispatch host can send arbitrary prompts if prompt execution is enabled.
 
-[Provide a private channel for reporting vulnerabilities.]
+The connector polls every ten seconds. After pairing, unset `DISPATCH_PAIR_CODE` before restarting. Reuse the same journal. Open an issue to see its claimant, timestamped history and outcome. Set `DISPATCH_RESULTS=1` only if the board may receive job summaries. Read [operation and recovery](docs/operations.md) before enabling a remote board.
 
-## License
+## Host a remote board
 
-The included skills come from [Tutti](https://github.com/QuinntyneBrown/tutti/tree/e83b92fd05e8845a076bf3abd3ac275365aa8529)
-under the [MIT License](LICENSE).
+Run the app on a trusted public server with persistent storage behind an HTTPS reverse proxy. Set `NODE_ENV=production` and `DISPATCH_ORIGIN` to its exact HTTPS origin, without a trailing slash. Forward the original Host header to the loopback listener. Point each connector at that HTTPS origin. Keep the home Tutti API private. No inbound home port or VPN is required.
 
-[Specify the license for your project.]
+## Development
+
+- [Project brief](docs/project-brief.md), [requirements](docs/specs/L2.md), [journeys](docs/journeys.md) and [detailed design](docs/detailed-designs/dispatch/board/README.md)
+- [Magic Patterns](docs/designs.md), [HTML states](docs/mocks/index.html) and [design system](docs/design-system/index.html)
+- [Markdown issues](docs/issues/README.md) and the read-only viewer via `npm run issues` on [port 4321](http://127.0.0.1:4321)
+- [Operations](docs/operations.md) and [verification](docs/verification.md)
+
+Create numbered Markdown issues from the [template](docs/issues/TEMPLATE.md). Write a failing acceptance test for the requirement before implementation. Run `npm test` before pushing to main. Dispatch board data is independent of these repository issues.
+
+[MIT license](LICENSE)
