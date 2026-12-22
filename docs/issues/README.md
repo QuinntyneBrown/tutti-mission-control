@@ -11,3 +11,4 @@
 - [009 Keep the local owner signed in](009-local-owner.md)
 - [010 Rename the board to Tutti Mission Control](010-mission-control.md)
 - [011 Match Tutti’s design system and mock styling](011-tutti-design-system.md)
+- [012 Align Mission Control requirements with the engineering requirements format](012-requirements.md)
