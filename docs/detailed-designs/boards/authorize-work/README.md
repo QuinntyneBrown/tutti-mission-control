@@ -6,6 +6,12 @@ The owner decides when a private idea becomes executable. An issue is a written 
 
 ## Description
 
+**New issue** collects a title, description and assignment. Save to Backlog validates both text fields after trimming. A field error keeps the draft open. Opening a Backlog item restores its assignment and displays the description that Move to Ready will authorize. Release retains the item ID.
+
+**New job** collects a prompt. **Run workflow** builds fields from the selected advertised version. The target summary distinguishes an incompatible version from a compatible offline machine. Refresh catalog retrieves the current advertisement, preserves compatible entries and requires fresh confirmation. The API validates the version again on submission.
+
+A pending write disables repeat activation. Success opens **Submission receipt** for an authorized command. Follow run selects its ID in [Live](../../telemetry/monitor-jobs/README.md). A draft returns to Board. On a lost response, Retry request reuses the original ID and serialized payload. After a conflict, Inspect board opens the selected board without another write.
+
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
 In `frontend/`, `ComposeDialog` preserves the submission ID across retries. `IssueDetails` starts release with the saved assignment. Any uses a null machine ID. A named assignment identifies a particular installation.

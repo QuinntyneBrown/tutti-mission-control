@@ -6,6 +6,8 @@ The owner follows jobs through observations from paired machines. A sample measu
 
 ## Description
 
+**Events** displays the observation timestamp in UTC and retains the run and source IDs. Selecting an event passes its timestamp and delivery sequence to Run details. The connector’s last check-in instead uses server receipt time. The query returns only allowed fields to the chart, table and event list. Shared command results stay outside all three.
+
 Each machine runs `ConnectorWorker` alongside its own Tutti instance at `https://tutti.local`. The worker follows `GET /api/jobs/{id}/events?include=status` with a local client credential. After a gap, `GET /api/jobs/{id}` supplies current state. The worker preserves the gap in historical coverage.
 
 The worker persists a stable record ID before delivery. An allowlist copies the source ID, observation time, metric or event details and applicable command and job references. Final status messages pass through the same filter. Credentials, definitions, logs, journals, artifacts and answer text stay outside telemetry. Explicit result sharing follows the [separate command path](../../execution/run-work/README.md).

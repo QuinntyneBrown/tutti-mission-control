@@ -6,6 +6,10 @@ The owner grants one home connector access to a private board. A pairing code en
 
 ## Description
 
+**Manage machines** opens for the selected board. Pair machine displays a single-use code and its ten-minute lifetime. The prototype’s Complete pairing simulates redemption. Production adds a row after connector redemption. The owner browser never receives the machine token.
+
+**Revoke access** identifies the installation by name and stable ID. Cancel leaves the pairing active. Confirmation refreshes the list after the API acknowledges removal. Historical runs retain the original identity and pinned work cannot transfer to a new pairing with the same name.
+
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
 Angular `MachinesDialog` requests a code for the selected board. `AccessEndpoints` separates owner routes from machine routes as `createDispatch` does in [`server.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/server.mjs). Owner writes require a matching origin and JSON. Machine routes use a code for enrollment and a bearer token thereafter. A token grants no owner rights.

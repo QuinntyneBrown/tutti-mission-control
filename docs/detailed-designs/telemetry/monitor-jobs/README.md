@@ -6,15 +6,19 @@ The owner compares job activity across paired machines. A claimant accepts a com
 
 ## Description
 
+**Machine details** shows name and stable ID, connector status, last check-in in UTC, local origin, local Tutti reachability, advertised capabilities and outstanding claims. API down means the connector reported an unreachable local API. Offline describes connector contact. Filter dashboard scopes the views by paired ID. In Review, the machine tile labels current availability separately from recorded activity.
+
 The Angular `DashboardPage` opens in Live. Its header keeps the board, machine selection, time range, connection state and last update visible. `DashboardEndpoints` authorizes the owner and loads a board-scoped snapshot through `DashboardQuery`. The query joins capabilities and active claims by stable machine ID. Renaming a machine leaves filters intact.
 
-The machine card shows server receipt time for the last check-in. An advertisement older than 60 seconds marks the connector offline. A separate local API check yields reachable, unreachable or unknown. A recent check-in can coexist with a failed local check.
+The machine row shows server receipt time for the last check-in. An advertisement older than 60 seconds marks the connector offline. A separate local API check yields reachable, unreachable or unknown. A recent check-in can coexist with a failed local check.
 
 `JobSnapshot` holds the latest state for each tracked job, keyed by board, connector and local job reference. Running contributes to active. Queued and Blocked contribute to waiting. Completed and unrelated jobs contribute to neither. A queue interval ends at the recorded start. A missing endpoint produces Unknown. Selecting a waiting event locates its reason alongside count changes.
 
 A run filter narrows charts and events together. Clearing it restores the board and machine selection. A point and its table row expose the same value, unit, source and observation time. The [board controls](../../boards/manage-boards/README.md) provide keyboard access and responsive layout.
 
-Saved layouts persist only tile settings and filters under the authorized board. Reopening a layout fetches current data through the [live delivery service](../resume-dashboard/README.md).
+The **Job counts** tile switches between Chart and Table with a common sample set. Both identify active and waiting jobs, source and UTC observation time. A 5, 15 or 30 minute range applies to counts and events. The **Events** tile switches between All and Faults without changing counts. Selecting a row focuses that run and timeline entry. Clearing the run restores the prior scope. A new machine selection discards the previous run and event focus.
+
+**Dashboard layout** edits Job counts, Machines, Runs and Events in a draft. Save layout needs at least one visible tile. Restore all tiles selects all four in the draft. Cancel discards edits. The authorized board stores tile visibility, machine ID, trailing range, Chart or Table and All or Faults. It excludes open dialogs, credentials and samples. Reopening a layout fetches current data through the [live delivery service](../resume-dashboard/README.md).
 
 ## Requirements
 

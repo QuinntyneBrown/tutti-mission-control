@@ -6,6 +6,8 @@ The owner assigns Ready work to one home machine or leaves it open to any eligib
 
 ## Description
 
+**Any eligible** stores no machine ID. A pin stores the paired identity shown beside the display name. The Offline target view warns before confirmation and keeps the assignment visible in Ready. Another connector becoming available cannot take the pin. A version change before confirmation returns the owner to [Run workflow](../../boards/authorize-work/README.md). After confirmation the original version stays attached to the work.
+
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
 The .NET `ConnectorWorker` persists a request ID before polling. `ClaimEndpoints` resolves the bearer credential to a board, machine and current catalog. `ClaimService` preserves the rules in [`core/claim.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/core/claim.mjs) and [`store.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/store.mjs) function `agent`. It rejects malformed catalogs and compares the stable assignment before checking prompt permission or the exact workflow key. A missing pin or changed workflow version leaves the item waiting.

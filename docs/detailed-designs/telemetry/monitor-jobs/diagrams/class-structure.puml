@@ -5,6 +5,28 @@ skinparam shadowing false
 class DashboardPage {
   +selection: Selection
   +selectRun(id: Guid): void
+  +clearRun(): void
+  +openEvent(id: Guid, at: Instant): void
+}
+class Selection {
+  +boardId: Guid
+  +machineId: Guid?
+  +runId: Guid?
+  +range: Duration
+  +faultsOnly: bool
+}
+class DashboardLayout {
+  +tiles: TileKind[]
+  +tableView: bool
+  +save(): void
+}
+DashboardPage *-- Selection
+DashboardPage --> DashboardLayout
+class ChartTable {
+  +value: decimal
+  +unit: string
+  +source: Guid
+  +observedAt: Instant
 }
 class DashboardEndpoints {
   +authorize(): BoardScope
@@ -20,6 +42,7 @@ class JobSnapshot {
   +reason: string
   +wait(): Duration?
 }
+DashboardPage --> ChartTable : same samples
 DashboardPage ..> DashboardEndpoints : HTTPS
 DashboardEndpoints ..> DashboardQuery : delegates
 DashboardQuery ..> JobSnapshot : uses

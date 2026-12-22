@@ -33,6 +33,9 @@ svc -> db : Read state and sequence together
 db --> svc : State at 40
 svc --> api : Snapshot
 api --> ui : State and cursor 40
+opt Connection lost
+ ui -> ui : Reconnecting, hold last update and pause commands
+end
 ui -> api : Subscribe or resume after cursor
 api -> svc : Check scope and retained range
 alt Cursor available

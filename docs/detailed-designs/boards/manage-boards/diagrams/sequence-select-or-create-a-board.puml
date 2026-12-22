@@ -36,12 +36,15 @@ opt Create board
  svc --> api : Created
  api --> ui : ID
 end
-ui -> ui : Remember selection [L2-006]
+ui -> ui : Close prior feed and clear board filters [L2-014]
 ui -> api : GET /api/board?id=...
 api -> svc : Read authorized board
 svc -> db : Fetch selected snapshot
 db --> svc : Machines and items
 svc --> api : Snapshot
 api --> ui : Board state
-ui --> user : Show lanes or empty state
+ui -> ui : Remember authorized selection [L2-006]
+ui --> user : Live with saved layout or defaults [L2-011]
+user -> ui : Board
+ui --> user : Backlog, Ready, In progress and Finished
 @enduml

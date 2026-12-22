@@ -51,6 +51,57 @@ parent. The numbered acceptance criteria remain in the specification.
 | L2-014 | [Resume live updates and bound history reads](telemetry/resume-dashboard/README.md) | Telemetry |
 | L2-015 | [Record Tutti observations](telemetry/record-observations/README.md) | Telemetry |
 
+## Magic Patterns view map
+
+The [canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=5a28PcroZq59jtor6uQHie)
+shows 35 starting views. The [interactive design](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
+opens in Live. The [dashboard state selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj)
+uses the names below. The [private board](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=mvj145md3UypfSXLdwmT64)
+opens the same shell in Board. These views share an owner session and a selection.
+
+Each row links to the primary requirement and gives its acceptance criterion (AC).
+L2-006 applies across the table. The [walkthrough](../designs.md) uses fictional
+data. Production uses the authorized API for access, pairing, commands and
+observations. The prototype simulates these operations.
+
+| Starting view | Owner action or visible result | Criterion | Detailed design |
+| --- | --- | --- | --- |
+| **Live** | Start with Job counts, Machines, Runs and Events. | [L2-011 AC6](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Work board** | Open Board to group work by command status. | [L2-006 AC15](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+| **Command** | Run workflow shows the target, version and required inputs. | [L2-001 AC8](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **Receipt** | Follow run selects the committed item without repeating the write. | [L2-001 AC11](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **Run details** | Compare assignment, claimant, execution, job references, queue time and result. | [L2-003 AC7](../specs/L2.md#l2-003-record-progress-and-outcomes) | [Report progress and outcomes](execution/report-progress/README.md) |
+| **Review** | Inspect synchronized history through the UTC playhead. | [L2-013 AC1](../specs/L2.md#l2-013-replay-a-run-without-sending-commands) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Review interval** | Validate machine, run and UTC bounds before loading. | [L2-012 AC6](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Stale** | Retain the last sample and its observation time beyond the freshness threshold. | [L2-012 AC4](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Chart table** | Inspect the chart values in a keyboard-accessible table. | [L2-011 AC3](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Faults** | Isolate failures and interruptions and locate an event on its timeline. | [L2-011 AC8](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Layout** | Choose visible tiles and save filters for this board. | [L2-011 AC7](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Machine details** | Inspect contact and Tutti separately, then filter by stable ID. | [L2-010 AC6](../specs/L2.md#l2-010-explain-machine-availability-and-job-counts) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Manage machines** | List paired machines on this board. | [L2-006 AC3](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+| **Pair machine** | Issue a single-use code and await connector redemption. | [L2-004 AC11](../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) | [Protect boards and submissions](access/protect-boards/README.md) |
+| **Revoke access** | Confirm removal or cancel without changing access. | [L2-004 AC12](../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) | [Protect boards and submissions](access/protect-boards/README.md) |
+| **New job** | Run a prompt with an assignment. | [L2-001 AC5](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **New issue** | Save a draft in Backlog. | [L2-001 AC1](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **Invalid issue** | Retain the draft and identify the missing field. | [L2-001 AC9](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **Release issue** | Move to Ready authorizes the description on the same item. | [L2-001 AC2](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **Offline target** | Explain why the pinned work will wait. | [L2-002 AC7](../specs/L2.md#l2-002-match-ready-work-to-an-eligible-machine) | [Claim eligible work](execution/claim-work/README.md) |
+| **Uncertain submission** | Inspect Tutti before considering another submission. | [L2-005 AC7](../specs/L2.md#l2-005-execute-work-through-the-home-connector) | [Run work through local Tutti](execution/run-work/README.md) |
+| **Lost response** | Retry request preserves the original ID and payload. | [L2-006 AC7](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+| **Conflicting retry** | Inspect board leaves the original item intact. | [L2-006 AC8](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+| **Version changed** | Refresh catalog and validate the new selection. | [L2-001 AC10](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
+| **Loading** | Show a pending query without substituting zero. | [L2-012 AC3](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Missing** | Identify a completed query without applicable observations. | [L2-012 AC3](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Error** | Retry the failed query with unchanged filters. | [L2-012 AC3](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Reconnecting** | Retain the last update and pause commands. | [L2-014 AC7](../specs/L2.md#l2-014-bound-dashboard-work-and-resume-live-updates) | [Resume live updates and bound history reads](telemetry/resume-dashboard/README.md) |
+| **Refresh failed** | Keep Review read-only and offer Retry. | [L2-013 AC5](../specs/L2.md#l2-013-replay-a-run-without-sending-commands) | [Review a recorded run](telemetry/review-run/README.md) |
+| **Sign in** | Authenticate before fetching private data. | [L2-008 AC6](../specs/L2.md#l2-008-keep-the-owner-signed-in-on-a-trusted-local-installation) | [Authorize the board owner](access/authorize-owner/README.md) |
+| **Session expired** | Clear private views and require sign-in again. | [L2-008 AC8](../specs/L2.md#l2-008-keep-the-owner-signed-in-on-a-trusted-local-installation) | [Authorize the board owner](access/authorize-owner/README.md) |
+| **Access denied** | Withhold board and telemetry contents. | [L2-015 AC3](../specs/L2.md#l2-015-protect-telemetry-at-collection-and-retrieval) | [Record Tutti observations](telemetry/record-observations/README.md) |
+| **Local owner** | Enter Live without Sign out on a trusted installation. | [L2-008 AC1](../specs/L2.md#l2-008-keep-the-owner-signed-in-on-a-trusted-local-installation) | [Authorize the board owner](access/authorize-owner/README.md) |
+| **Boards** | Switch boards or create a private board. | [L2-006 AC19](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+| **Empty board** | Show empty lanes and the New issue action. | [L2-006 AC19](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+
 ## Telemetry boundary
 
 Each connector follows jobs on its own machine at `https://tutti.local`. The board identifies the connector by its paired identity. The remote browser connects only to Mission Control.

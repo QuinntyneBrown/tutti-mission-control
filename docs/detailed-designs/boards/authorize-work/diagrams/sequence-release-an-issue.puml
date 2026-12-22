@@ -41,5 +41,6 @@ else Valid release
  db --> svc : Commit
  svc --> api : Released issue
  api --> ui : 200 and updated item
+ ui --> user : Receipt for the same ID, now Ready
 end
 @enduml

@@ -39,5 +39,6 @@ else Incomplete history
 end
 svc --> api : Counts, reasons and event times
 api --> ui : Align charts, table and timeline
-ui -> ui : Restore prior filters on clear
+ui -> ui : Open Run details at the selected event [L2-011]
+ui -> ui : Clear run and restore machine and range
 @enduml

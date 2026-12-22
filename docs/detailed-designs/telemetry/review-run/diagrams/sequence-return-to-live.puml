@@ -37,7 +37,7 @@ alt Snapshot and targets available
  ui -> api : Resume after snapshot [L2-014]
  api --> ui : Subscription result
  opt Connected
-  ui -> ui : Enable eligible actions
+  ui -> ui : Restore Live filters and enable eligible actions
  end
 end
 opt Any operation failed

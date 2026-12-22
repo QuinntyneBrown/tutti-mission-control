@@ -28,14 +28,16 @@ box "Backend — Storage" #FFF4E5
 database "TelemetryStore" as db
 end box
 ui -> ui : Disable Run and Release [L2-013]
-ui -> api : Seek to event time
+ui -> ui : Seek by UTC time, slider, event or fault
+ui -> api : Load interval through selected time
 api -> svc : Load trailing range through playhead
 svc -> db : Read archive only
 db --> svc : Samples and events
 svc --> api : Bounded window
 api --> ui : History
 loop Until pause or end
- ui -> ui : Advance by elapsed time times speed
+ ui -> ui : Advance by elapsed time times speed, capped at end
+ ui -> ui : Recompute freshness at playhead [L2-012]
  ui -> ui : Clip series and align event state [L2-013]
 end
 ui -> ui : Hold selected time

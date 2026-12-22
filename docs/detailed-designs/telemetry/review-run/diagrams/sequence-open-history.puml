@@ -28,9 +28,10 @@ box "Backend — Storage" #FFF4E5
 database "TelemetryStore" as db
 end box
 ui -> ui : Validate interval [L2-012]
-alt End before start
+alt Invalid timestamp, end at or before start, or future end
  ui -> ui : Show validation error
 else Valid interval
+ ui -> ui : Show Loading and clear previous values
  ui -> api : Request machine or run history
  api -> svc : Validate owner and bounds
  svc -> db : Query interval and preceding samples

@@ -6,6 +6,10 @@ The owner follows a run from its first claim to its final result. The holder is 
 
 ## Description
 
+**Submission receipt** and **Run details** read the same item. The receipt shows the committed ID before a connector responds. The timeline keeps assignment, claimant and execution identity separate. A missing job ID reads Unconfirmed. A missing start leaves queue time Unknown. Accepted, Queued and Blocked describe local jobs inside In progress.
+
+Follow run scopes Live to the active item. A terminal item offers [Review telemetry](../../telemetry/review-run/README.md). An event opens the timeline at its observation time. The Result section renders approved text literally or explains why no answer is available.
+
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
 The .NET `ConnectorWorker` reads the local Tutti run and posts status and result. `ReportEndpoints` authenticates each report. `ProgressService` compares the board, machine ID and holder digest, including after a machine with the same ID pairs again. It rejects results longer than 4,096 UTF-16 code units.

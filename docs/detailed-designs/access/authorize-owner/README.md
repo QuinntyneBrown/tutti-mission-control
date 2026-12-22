@@ -6,6 +6,10 @@ The owner opens a private board through a password session or a trusted local in
 
 ## Description
 
+**Sign in** opens Live after successful authentication. A previously authenticated owner who loses the session sees **Session expired**. The shell closes subscriptions and clears board details, dialogs and cached results before offering sign-in. **Access denied** withholds private data when a board falls outside the session’s scope. A transport error offers Retry separately from login.
+
+**Local owner** omits Sign out and opens Live directly. The Magic Patterns control previews this presentation. Only server policy grants access.
+
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
 Angular `OwnerShell` requests the board on startup. Only a 401 response with `loginRequired` opens the password form. The `localOwner` response flag hides Sign out. Other failures retain an error and retry action. These decisions follow `api` and `signIn` in [`public/app.js`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/public/app.js).

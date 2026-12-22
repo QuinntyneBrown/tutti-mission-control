@@ -6,6 +6,10 @@ The owner authorizes a home connector to run selected work through Tutti. A loca
 
 ## Description
 
+The command form presents **Share answer text with this board** as an opt-in request. The connector checks both the request and its local permission. Either denial keeps the answer at home. The telemetry feed excludes answers in both cases.
+
+**Uncertain submission** appears when local acceptance cannot be confirmed. Run details shows Failed and asks the owner to inspect Tutti. The browser’s [Retry request](../../boards/authorize-work/README.md) recovers a board receipt only. It cannot repeat a local Tutti submission.
+
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
 In `backend/MissionControl.Connector/`, `ConnectorWorker` follows `connect`, `refresh`, `tick` and `monitor` in [`connector.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/connector.mjs). Startup validates the remote HTTPS board and local Tutti address before sending credentials. Each journal belongs to one installation and board endpoint. A separate exclusive lock limits the journal to one process.

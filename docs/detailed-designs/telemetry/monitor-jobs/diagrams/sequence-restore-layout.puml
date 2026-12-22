@@ -27,6 +27,10 @@ end box
 box "Backend — Storage" #FFF4E5
 database "TelemetryStore" as db
 end box
+ui -> ui : Edit tile visibility in a draft
+break Cancel or no tiles selected
+ ui -> ui : Discard on Cancel or disable Save layout
+end
 ui -> api : Save board layout [L2-011]
 api -> svc : Authorize and select settings and filters
 svc -> db : Store configuration only

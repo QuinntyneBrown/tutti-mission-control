@@ -6,7 +6,13 @@ The owner reconstructs a run from the Mission Control archive even when its mach
 
 ## Description
 
-The Angular `ReviewPanel` opens a completed run from submission through completion. A custom selection names a machine or run and two inclusive endpoints. Both the form and `HistoryEndpoints` reject reversed intervals before querying storage.
+**Review telemetry** opens paused at completion. **Interval** edits machine, run, Start (UTC) and End (UTC) in a draft. Selecting another machine clears an incompatible run. Load interval replaces the selection only after validation. The interval includes both endpoints.
+
+The time field and slider seek to the same instant. Previous event and Next event move to distinct earlier and later timestamps. Tied observations retain delivery order. Each step pauses playback. Jump to fault advances through failures and interruptions within the selection and wraps to the first. Unavailable destinations disable the corresponding controls. Play supports 1×, 2×, 4×, 8× and 16×. Play at the end restarts at the beginning.
+
+In the [recorded example](../../../designs.md), the job enters the queue at 10:02 UTC. A fault occurs at 10:02:50. The next event records a start at 10:05. Queue time is 180 seconds. The count sample from 10:02 is stale at that point. The start event explains the transition without supplying a replacement count. The next sample at 10:06 stays hidden until the playhead reaches it.
+
+The Angular `ReviewPanel` opens a completed run from submission through completion. A custom selection names a machine or run and two inclusive endpoints. Both the form and `HistoryEndpoints` reject invalid timestamps, an end at or before the start and future endpoints before querying storage.
 
 `HistoryQuery` reads a board-scoped page and one preceding sample per selected series. The archive indexes board, machine, metric, observation time and delivery sequence. The metric catalog supplies the key, type, unit, source, expected interval and freshness threshold. Additional machine metrics and sampling rates remain `<TO SUPPLY>`.
 
@@ -14,7 +20,7 @@ The panel cancels obsolete reads. A failed request exposes Error and retries the
 
 The panel selects the latest sample at or before the playhead. It clips charts to the trailing interval, leaves gaps in coverage and excludes later events from run state. For a bucket crossing the playhead, the panel requests a truncated bucket so later extrema stay hidden.
 
-Dragging, keyboard time entry, event stepping and fault navigation update the same playhead. Playback advances by elapsed time times speed and stops at the end. Pause freezes the playhead while ingestion continues. The command panel disables Run and Release throughout Review. Return to live waits for a fresh snapshot, subscription and target refresh. A failure keeps submission disabled and exposes retry.
+Dragging, keyboard time entry, event stepping and fault navigation update the same playhead. Playback advances by elapsed time times speed and stops at the end. Pause freezes the playhead while ingestion continues. Review disables board switching, machine administration and work submission. The shell retains the previous Live board, machine, run and range for restoration. Return to live waits for a fresh snapshot, subscription and target refresh. A failure keeps submission disabled and exposes retry.
 
 ## Requirements
 
