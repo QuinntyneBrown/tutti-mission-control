@@ -3,16 +3,16 @@
 // Description: Exercise the real worker against a loopback Tutti API with isolated temporary data.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {owner} from './server.mjs'
+import {owner,start} from './server.mjs'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {randomUUID} from 'node:crypto'
-import {writeFileSync} from 'node:fs'
+import {copyFileSync,writeFileSync} from 'node:fs'
 
 async function fixture(t,mode){
- const {page,post,url,db}=await owner(t)
+ const {page,post,url,db,child}=await owner(t)
  const token=randomUUID(),submitted=[]
  const local=createServer(async(req,res)=>{
   assert.equal(req.headers.authorization,'Bearer '+token)
@@ -26,7 +26,7 @@ async function fixture(t,mode){
    return res.end(JSON.stringify({jobId:randomUUID()}))
   }
   if(mode==="known" && req.url.match(/jobs\/[a-f0-9-]+$/) && !submitted.resumed){submitted.resumed=true;res.statusCode=503;return res.end()}
-  if(req.url.includes("/events")){submitted.events=true;return res.end("[]")}
+  if(req.url.includes("/events")){submitted.events=req.headers.accept;res.setHeader("content-type","text/event-stream");return res.end('retry: 1000\n\nevent: status\ndata: {"status":"Succeeded"}\n\n')}
   res.end(JSON.stringify({status:'Succeeded',result:{summary:'private',output:'answer',outputFromSummary:false}}))
  }).listen(0,'127.0.0.1')
  await once(local,'listening')
@@ -38,7 +38,7 @@ async function fixture(t,mode){
   ...process.env,DISPATCH_URL:url,DISPATCH_NAME:'Worker',DISPATCH_PAIR_CODE:code,DISPATCH_JOBS:'1',DISPATCH_TEMPLATES:file,
   DISPATCH_JOURNAL:db+'.journal',TUTTI_URL:'http://127.0.0.1:'+local.address().port,TUTTI_TOKEN:token,...extra}})
  const read=async path=>(await page.request.get(url+'/api/boards/home'+path)).json()
- return {run,submitted,post,read,db}
+ return {run,submitted,post,read,db,child,page}
 }
 
 test('approved jobs execute locally without answer disclosure',async t=>{
@@ -78,6 +78,34 @@ for(const mode of ['known','uncertain'])test('restart after '+mode+' submission'
  assert.equal(submitted.length,1)
  const latest=(await read('/history/'+itemId)).at(-1)
  assert.equal(latest.status,mode==='known'?'Succeeded':'Failed')
- if(mode==='known')assert.ok(submitted.events)
+ if(mode==='known')assert.equal(submitted.events,"text/event-stream")
  else assert.match(latest.report.result,/Inspect Tutti/)
+})
+
+// L2-007 AC8. Restore a stopped snapshot, including the board pairing.
+test('recover completed prompt and workflow from backup',async t=>{
+ const {run,post,db,child,page}=await fixture(t)
+ await post('boards/home/jobs',{submissionId:'p',prompt:'First'})
+ await run()
+ await post('boards/home/workflows',{submissionId:'w',key:'build@1',inputs:{branch:'main'},machine:''})
+ await run()
+ await run()
+ const old=(await page.context().cookies()).find(c=>c.name==='owner')
+ child.kill()
+ await once(child,'exit')
+ const copy=db+'.restore'
+ copyFileSync(db,copy)
+ const restored=await start(t,{DISPATCH_DB:copy})
+ const path=restored.url+'/api/boards/home'
+ assert.equal((await page.request.get(path,{headers:{Cookie:'owner='+old.value}})).status(),401)
+ await page.goto(restored.url)
+ await page.getByLabel('Owner password').fill(restored.password)
+ await page.getByLabel('Owner password').press('Enter')
+ await page.getByText('Sign out').waitFor()
+ const board=await (await page.request.get(path)).json()
+ assert.deepEqual(board.items.map(i=>i.status),['Succeeded','Succeeded'])
+ assert.equal(board.machines.length,1)
+ const telemetry=await (await page.request.get(path+'/observations')).json()
+ assert.equal(telemetry.length,3)
+ assert.doesNotMatch(JSON.stringify(telemetry),/private|answer|prompt/)
 })

@@ -48,7 +48,7 @@ app.Use(async (context, next) =>
     }
     if(localOwner)
     {
-        if(request.Path=="/api/login"||request.Path=="/api/logout"){response.StatusCode=403;return;}
+        if(request.Path.StartsWithSegments("/api/login") || request.Path.StartsWithSegments("/api/logout")){response.StatusCode=403;return;}
         await next();
         return;
     }

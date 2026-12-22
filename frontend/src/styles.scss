@@ -1,1 +1,19 @@
 body { margin: 0; }
+.console main:not(.welcome), app-dashboard, app-workspace {
+  flex: 1; display:flex; flex-direction:column; min-height:0;
+}
+.console main:not(.welcome) {overflow:auto}
+.console .topbar h1 {margin:0;max-width:100%;overflow-wrap:anywhere}
+.console .dialog__panel {animation:none}
+.console .dialog__header .dialog__title {flex:1}
+.console .console__filters .select {width:auto}
+.console .console__filters {position:static}
+.console .console__board {flex:1}
+.console .console__tile {min-height:0}
+@media(max-width:47.99rem){
+  .console .console__tiles {flex:none}
+  .console .topbar {gap:var(--space-2)}
+  .console .topbar__factory-name {display:none}
+}
+.console .btn--ghost {color:var(--color-fg-default)}
+.console .segmented .segmented__option {color:var(--color-fg-default)}

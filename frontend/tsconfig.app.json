@@ -3,7 +3,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": []
+    "types": [],
+    "paths": { "tutti-missioncontrol-messages": ["./messages/dist/index"] }
   },
   "include": [
     "src/**/*.ts"

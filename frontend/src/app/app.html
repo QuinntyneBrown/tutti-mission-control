@@ -1,13 +1,30 @@
 <div class="app console" [attr.data-theme]="theme()">
   <header tuttiTopBar><svg class="lockup" viewBox="0 0 290 76" role="img" aria-label="Tutti"><svg x="0" y="2" width="72" height="72" viewBox="0 0 64 64"><circle class="lockup__ring" cx="32" cy="32" r="20"></circle><circle class="lockup__node" cx="32.0" cy="12.0" r="7.5"></circle><circle class="lockup__node" cx="51.02" cy="25.82" r="7.5"></circle><circle class="lockup__node" cx="43.76" cy="48.18" r="7.5"></circle><circle class="lockup__node" cx="20.24" cy="48.18" r="7.5"></circle><circle class="lockup__node" cx="12.98" cy="25.82" r="7.5"></circle></svg><svg x="96" y="0" width="194" height="76" viewBox="-4 12 186 76"><g class="lockup__letters"><path d="M10 22 V64 A16 16 0 0 0 26 80"></path><path d="M2 40 H26"></path><path d="M44 40 V60 A18 18 0 0 0 80 60"></path><path d="M80 40 V80"></path><path d="M102 22 V64 A16 16 0 0 0 118 80"></path><path d="M136 22 V64 A16 16 0 0 0 152 80"></path><path d="M94 40 H152"></path><path d="M172 40 V80"></path></g><circle class="lockup__dot" cx="172" cy="23" r="7"></circle></svg></svg>
+    @if(workspace();as ws){
+      <span class="topbar__divider"></span><strong class="topbar__factory-name">Mission Control</strong>
+      @if(ws.board();as board){
+        <h1 class="panel__title">{{board.name}}</h1>
+        @if(!ws.review.interval()){<button class="btn btn--ghost btn--sm" (click)="ws.open('Boards')">Boards</button>}
+      }
+    }
     <span class="topbar__spacer"></span>
-    <button tuttiButton (click)="toggle()" aria-label="Switch theme">{{theme()==='dark'?'☀':'☾'}}</button>
-    @if (auth.state()==='owner'&&!auth.local()) { <button tuttiButton (click)="auth.logout()">Sign out</button> }
+    @if(workspace();as ws){
+      @if(ws.board()&&!ws.review.interval()){
+        <button class="btn btn--ghost btn--sm" (click)="ws.open('Machines');ws.refresh()">Machines</button>
+      }
+    }
+    <button tuttiButton class="btn--ghost btn--icon" (click)="toggle()" aria-label="Switch theme">{{theme()==='dark'?'☀':'☾'}}</button>
+    @if (auth.state()==='owner'&&!auth.local()) { <button tuttiButton class="btn--ghost btn--sm" (click)="auth.logout()">Sign out</button> }
+    @if(workspace();as ws){
+      @if(ws.board()&&!ws.review.interval()){
+        <button class="btn btn--primary" [disabled]="ws.blocked()" (click)="ws.open('New job')">New job</button>
+      }
+    }
   </header>
   <a class="skip-link" href="#content">Skip to content</a>
   <main id="content" [class.welcome]="auth.state()!=='owner'">
     @switch(auth.state()){
-      @case('owner'){ <app-workspace/> }
+      @case('owner'){ <app-workspace (themeChange)="toggle()"/> }
       @case('denied'){ <h1>Access denied</h1> }
       @case('error'){ <h1>Connection failed</h1><button tuttiButton (click)="auth.check()">Retry</button> }
       @case('login'){

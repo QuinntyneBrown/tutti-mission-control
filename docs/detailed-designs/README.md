@@ -11,19 +11,16 @@ Each C# or frontend type has its own source file, including generated contracts.
 
 | Path | Responsibility |
 | --- | --- |
-| `frontend/src/app/` | Angular standalone components, signal state, forms and a typed `HttpClient` service for the same-origin JSON API. |
+| `frontend/src/app/` | Angular standalone components, signal state, forms and a fetch wrapper for the same-origin JSON API. |
 | `backend/MissionControl.Api/` | ASP.NET Core endpoints, owner and machine authorization, and SQLite transactions. The host serves the compiled Angular files alongside `/api`. |
 | `backend/MissionControl.Gateway/` | .NET routing handler for the shared HTTPS listener. It validates the client address and both site names before proxying to the API. |
-| `backend/MissionControl.Domain/` | C# status, assignment and workflow rules shared by the API and connector. |
+| `backend/Messages/` | Generated C# contracts and serializers shared by the API and connector. |
 | `backend/MissionControl.Connector/` | .NET worker with an outbound board client, a local Tutti client and a private SQLite journal. |
 
 ## Implementation status
 
-[Issue 014](../issues/014-remove-implementation.md) removed the earlier application.
-[027](../issues/027-job-receipts.md) implements the SQLite job store in MissionControl.Api
-and generated messages in backend/Messages and frontend/messages. The HTTP host,
-Angular screens and worker remain planned. The [operations guide](../operations.md)
-and [verification record](../verification.md) describe the previous implementation.
+[Epic 026](../issues/026-mission-control.md) tracks the Angular and .NET implementation.
+See the [operations guide](../operations.md) and [verification record](../verification.md).
 
 The [historical overview](dispatch/board/README.md) and
 [JavaScript sources at fa62097](https://github.com/QuinntyneBrown/tutti-mission-control/tree/fa620970c1f12c71efd8d98b95c02fbab652c23e)

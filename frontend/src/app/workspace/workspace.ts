@@ -1,3 +1,4 @@
+import {NgTemplateOutlet} from '@angular/common';
 import {Review} from '../dashboard/review';
 import {Dashboard} from '../dashboard/dashboard';
 import {Sample} from '../dashboard/sample';
@@ -7,16 +8,17 @@ import {Session} from "../session";
 import {serializeSubmitWorkflow,serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
 import {Item} from './item';
 import {Board} from './board';
-import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
+import { Component, inject,output,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
 
 @Component({
   selector: "app-workspace",
-  imports: [Dashboard],
+  imports: [Dashboard,NgTemplateOutlet],
   providers:[Review],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  themeChange=output<void>();
   dashboard=viewChild(Dashboard);
   review=inject(Review);
   intervalMachine=signal('');

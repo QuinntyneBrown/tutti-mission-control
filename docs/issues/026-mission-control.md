@@ -1,6 +1,6 @@
 # 026 — Build Mission Control with Angular and .NET
 
-**Status:** Open · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 61 days
+**Status:** Completed · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 61 days
 
 ## Goal
 
@@ -39,4 +39,4 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [047 Add registered tile instances](047-registry.md)
 - [x] [048 Configure metrics independently](048-metrics.md)
 - [x] [049 Serve a trusted local owner](049-local-owner.md)
-- [ ] [050 Verify installation and recovery](050-delivery.md)
+- [x] [050 Verify installation and recovery](050-delivery.md)

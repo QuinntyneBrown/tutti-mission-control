@@ -14,7 +14,7 @@ test('Any eligible job survives concurrent retries and restart', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'job-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const db = join(dir, 'board.db')
-  const { serializeSubmitJob, deserializeJobReceipt } = await import('tutti-missioncontrol-messages')
+  const { serializeSubmitJob, deserializeJobReceipt } = await import('../frontend/messages/dist/index.js')
   const send = async (json, board = 'one') => (await promisify(execFile)('dotnet',
     ['backend/ReceiptProbe/bin/Release/net10.0/ReceiptProbe.dll', db, board, json])).stdout.trim()
   const job = { submissionId: 'retry', prompt: '  Build 🎻\nsecond line' }

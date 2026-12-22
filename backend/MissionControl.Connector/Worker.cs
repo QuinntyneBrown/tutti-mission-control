@@ -54,13 +54,22 @@ internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,s
         // Reconcile against the authoritative snapshot even on an empty or interrupted event read.
         try
         {
-            using var events=await local.GetAsync(path+"/events?include=status",HttpCompletionOption.ResponseHeadersRead);
-            if(events.IsSuccessStatusCode)
+            using var request = new HttpRequestMessage(HttpMethod.Get, path + "/events?include=status");
+            request.Headers.Accept.ParseAdd("text/event-stream");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            using var events = await local.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if (events.IsSuccessStatusCode && events.Content.Headers.ContentType?.MediaType == "text/event-stream")
             {
-                await using var stream=await events.Content.ReadAsStreamAsync();
-                using var reader=new StreamReader(stream);
-                using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                await reader.ReadLineAsync(timeout.Token);
+                await using var stream = await events.Content.ReadAsStreamAsync(timeout.Token);
+                using var reader = new StreamReader(stream);
+                // Use the first status notification as a wakeup. Ignore retry directives and keepalives.
+                var isStatus = false;
+                while (await reader.ReadLineAsync(timeout.Token) is string line)
+                {
+                    if (line.Length == 0) isStatus = false;
+                    if (line.StartsWith("event:")) isStatus = line[6..].Trim() == "status";
+                    if (isStatus && line.StartsWith("data:")) break;
+                }
             }
         }
         catch(Exception e) when(e is IOException or HttpRequestException or OperationCanceledException) { }

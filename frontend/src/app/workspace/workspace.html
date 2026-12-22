@@ -1,24 +1,24 @@
 @if(board(); as current){
-  <div class="console__header">
-    <h1 class="panel__title">{{current.name}}</h1>
-    <button class="btn" (click)="intervalDialog()">Review interval</button>
+  <ng-template #navigation>
     @if(review.interval()){
       <button class="btn" (click)="returnLive()">Return to live</button>
     }@else{
-    <button class="btn" (click)="open('Boards')">Boards</button>
-    <button class="btn btn--primary" [disabled]="blocked()" (click)="open('New job')">New job</button>
-    <button class="btn" (click)="open('Machines');refresh()">Machines</button>
-    <button class="btn" [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
-    @for(tab of ['Live','Board'];track tab){
-      <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
+      <div class="segmented">
+        @for(tab of ['Live','Board'];track tab){
+          <button class="segmented__option" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
+        }
+        <button class="segmented__option" aria-label="Review interval" (click)="intervalDialog()">Review</button>
+      </div>
     }
-    }
-  </div>
+    @if(review.interval()){<button class="btn" (click)="intervalDialog()">Review interval</button>}
+  </ng-template>
   @if(disconnected()){
     <div class="console__filters" role="alert"><span>{{review.interval()?'Refresh failed':'Reconnecting'}}</span><button class="btn" (click)="review.interval()?returnLive():refresh()">Retry</button></div>
   }
   @if(view()==='Board'){
-    <button class="btn" [disabled]="blocked()" (click)="open('New issue')">New issue</button>
+    <div class="console__filters"><ng-container *ngTemplateOutlet="navigation"/>
+      <button class="btn" [disabled]="blocked()" (click)="open('New issue')">New issue</button>
+    </div>
     <div class="console__board mission__lanes">
       @for(laneName of lanes;track laneName){
         <section class="panel"><div class="console__head"><h2 class="panel__title">{{laneName}}</h2></div>
@@ -31,14 +31,20 @@
   }@else{
     @for(id of [current.id];track id){
       <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [samples]="samples()" [updated]="updated()"
-        [(selected)]="selected" (inspect)="inspect($event)" (eventTime)="eventTime.set($event)"/>
+        [(selected)]="selected" (inspect)="inspect($event)" (eventTime)="eventTime.set($event)">
+        <ng-container *ngTemplateOutlet="navigation"/>
+        @if(!review.interval()){
+          <button class="btn btn--sm" workflow [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
+        }
+      </app-dashboard>
     }
   }
 }
 @if(error()&&!modal()){<p role="alert">{{error()}}</p><button class="btn" (click)="init()">Retry</button>}
-<dialog #dialog [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">
-  <section class="dialog__panel">
+<dialog #dialog [class.dialog--lg]="modal()==='New job'" [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">
+  <section class="dialog__panel" [class.dialog__panel--lg]="modal()==='New job'">
     <div class="dialog__header"><h2 id="title" class="dialog__title">{{modal()}}</h2>
+      <button class="btn btn--ghost btn--icon" aria-label="Switch theme" (click)="themeChange.emit()">◐</button>
       <button class="dialog__close" aria-label="Close" (click)="close()">×</button></div>
     <div class="dialog__body form">
       @if(modal()==='Boards'){

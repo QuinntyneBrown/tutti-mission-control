@@ -1,4 +1,5 @@
 <div class="console__filters">
+  <ng-content/>
   @if(review.interval();as scope){
     <strong>Review</strong><span>{{review.playing()?'Playing':'Paused'}}</span><time>{{review.iso(review.time())}}</time>
     <div class="console__play">
@@ -23,13 +24,11 @@
     @for(m of machines();track m.id){<option [value]="m.id">{{m.name}}</option>}
   </select>
   <select class="select" aria-label="Time range" #window [value]="range()" (change)="range.set(+window.value)">
-    @for(n of [5,15,30];track n){<option [value]="n">{{n}} minutes</option>}
+    @for(n of [5,15,30];track n){<option [selected]="range()===n" [value]="n">{{n}} min</option>}
   </select>
   @if(selected()){<button class="btn" (click)="selected.set('')">Clear run</button>}
-  <span class="mono">{{updated()?'Live':'Loading'}} · {{updated()}}</span>
+  <span class="console__meta mono">{{updated()?'Connected':'Loading'}} · {{updated().slice(11,19)}} UTC</span>
   }
-</div>
-<div class="console__filters">
   @if(editing()){
     <select class="select" aria-label="Tile type" #kind>
       @for(entry of registry.entries.values();track entry.key){<option [value]="entry.key">{{entry.label}}</option>}
@@ -39,7 +38,8 @@
     <button class="btn" (click)="cancel()">Cancel</button>
     <button class="btn btn--primary" (click)="save()" [disabled]="!tiles().length">Save layout</button>
   }@else{<button class="btn" [disabled]="!ready()" (click)="edit()">Edit layout</button>}
-  <span role="status">{{notice()}}</span>
+  <ng-content select="[workflow]"/>
+  @if(notice()){<span role="status">{{notice()}}</span>}
 </div>
 <div class="console__tiles">
   @for(tile of tiles();track tile.id;let i=$index){
@@ -81,7 +81,10 @@
     <div class="console__inset">
       @if(points().at(-1);as last){
         <p>{{reference()-last.time>120000?'Stale':'Current'}} · {{last.data.at}}</p>
-        <div class="console__filters"><strong>Active {{last.active}}</strong><strong>Waiting {{last.waiting}}</strong></div>
+        <div class="dashboard__legend">
+          <strong><span class="console__swatch"></span>Active {{last.active}}</strong>
+          <strong><span class="console__swatch console__swatch--wait"></span>Waiting {{last.waiting}}</strong>
+        </div>
         @if(table()){
           <div class="console__table" tabindex="0" role="region" aria-label="Job count history">
             <table class="table"><thead><tr><th>UTC</th><th>Machine</th><th>Active jobs</th><th>Waiting jobs</th><th>Wait</th></tr></thead>
@@ -91,13 +94,27 @@
             </table>
           </div>
         }@else{
-        <div class="dashboard__plot" aria-label="Job counts over time">
-          @for(p of visible();track p.sequence){
-            <div class="dashboard__sample" tabindex="0" [title]="p.data.at+' · '+p.data.source+' · '+p.active+' active jobs · '+p.waiting+' waiting jobs'">
-              <span [style.height.%]="100*p.active/peak()"></span>
-              <span [style.height.%]="100*p.waiting/peak()"></span>
-            </div>
-          }
+        <div class="console__chart">
+          <svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Job counts over time. Select Table for exact values.">
+            @for(y of [5,55,105,155];track y){
+              <line x1="0" x2="600" [attr.y1]="y" [attr.y2]="y" stroke="var(--color-border-default)"/>
+            }
+            @for(metric of metrics;track metric){
+              <path fill="none" [attr.d]="line(metric)" [attr.stroke]="color(metric)" stroke-width="2"
+                [attr.stroke-dasharray]="metric==='waiting'?'6 3':null" vector-effect="non-scaling-stroke"/>
+              @for(p of visible();track p.sequence){
+                <circle [attr.cx]="x(p.time)" [attr.cy]="y(p[metric])" r="3" [attr.fill]="color(metric)">
+                  <title>{{p.data.at}} · {{p.data.source}} · {{p[metric]}} {{metric}} jobs</title>
+                </circle>
+              }
+            }
+          </svg>
+          <span class="console__tick mono" style="top:3%">{{peak()}}</span>
+          <span class="console__tick mono" style="top:97%">0</span>
+        </div>
+        <div class="console__axis mono">
+          <time>{{review.iso(reference()-range()*60000).slice(11,19)}}</time>
+          <time>{{review.iso(reference()).slice(11,19)}} UTC</time>
         </div>
         }
       }@else{<p>{{updated()?'Missing':'Loading'}}</p>}
@@ -106,9 +123,15 @@
     @case('machines'){
     <div class="console__head"><h2 class="panel__title">{{review.interval()?'Machines now':'Machines'}}</h2></div>
     @for(m of machines();track m.id){
-      <button class="console__row" [attr.aria-label]="m.name" (click)="target.set(m);details.showModal()">
-        <span class="mono">{{m.name}}</span> {{m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}}
-      </button>
+      <div class="console__row dashboard__machine">
+        <div class="console__grow">
+          <button class="btn btn--ghost mono" (click)="target.set(m);details.showModal()">{{m.name}}</button>
+          <span class="console__block text-caption">{{m.jobs?'Prompts':'No prompts'}} · {{m.workflows.length}} workflows · {{claims(m.id)}} outstanding</span>
+        </div>
+        <div>{{m.online?(m.reachable===false?'API down':'Online'):'Offline'}}
+          <time class="console__block mono">{{m.contact?.slice(11,19)||'Unknown'}}</time>
+        </div>
+      </div>
     }@empty{<p class="empty">No machines</p>}
     }
     @case('runs'){

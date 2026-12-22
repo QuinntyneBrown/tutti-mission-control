@@ -19,6 +19,18 @@ import {Sample} from './sample';
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
+  metrics=['active','waiting'] as const;
+  color(metric:string){return metric==='active'?'var(--color-brand)':'var(--color-warning-icon)'}
+  x(time:number){return 600*(1-(this.reference()-time)/(this.range()*60000))}
+  y(count:number){return 155-150*count/this.peak()}
+  line(metric:'active'|'waiting'){
+    let previous=0;
+    return this.visible().map(p=>{
+      const point=(p.time-previous>120000?'M'+this.x(p.time)+' ':'H'+this.x(p.time)+'V')+this.y(p[metric]);
+      previous=p.time;
+      return point;
+    }).join(' ');
+  }
   configuring=signal('');
   draft=signal<string[]>([]);
   options=computed(()=>['active','waiting',...this.machines().flatMap(m=>['active:'+m.id,'waiting:'+m.id])]);

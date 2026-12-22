@@ -39,6 +39,7 @@ test('trusted local owner and two-name gateway',async t=>{
  assert.equal(session.status,200)
  assert.equal(JSON.parse(session.body).localOwner,true)
  assert.ok(!session.headers['set-cookie'])
+ for(const route of ["/api/login/","/api/logout/"])assert.equal((await get(name,name,route)).status,403)
  assert.equal((await get(name,'tutti.local')).status,421)
  assert.equal((await get('tutti.local',name)).status,421)
  assert.equal((await get('tutti.local','tutti.local')).body,'Tutti')

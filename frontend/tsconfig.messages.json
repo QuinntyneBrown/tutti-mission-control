@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "declaration": true,
+    "module": "nodenext",
+    "target": "ES2022",
+    "rootDir": "messages",
+    "outDir": "messages/dist"
+  },
+  "files": ["messages/index.ts"]
+}

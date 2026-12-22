@@ -30,6 +30,10 @@ A single installation has one owner. SQLite stores a stable ID and case-insensit
 
 Store only token digests. A replacement invalidates the previous ten-minute code. Redemption and revocation serialize with other machine writes. Scope each machine route by its bearer credential.
 
+### 050 · Verify installation and recovery
+
+Build all release artifacts from the lockfile. Verify a stopped database snapshot in a new API process, relying on synthetic identities and fixture outputs. Exercise keyboard focus, theme preservation and overflow at each required boundary.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) defines the acceptance criteria.

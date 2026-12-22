@@ -8,7 +8,7 @@ The operator hosts Mission Control alongside other HTTPS sites. A gateway select
 
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
-The [installation and recovery guide](../../../operations.md) and [verification guide](../../../verification.md) describe the earlier release. L2-007 retains the Node.js 24 checkout steps `npm ci`, `npx playwright install chromium` and `npm test`. These steps now exercise repository tooling. The target acceptance suite uses a Tutti test double and temporary storage. The target packages the Angular output with the ASP.NET Core host in `backend/MissionControl.Api/`. The .NET backend build and test commands are `<TO SUPPLY>`. The target build requires a .NET SDK in addition to the frontend toolchain.
+The [installation and recovery guide](../../../operations.md) and [verification guide](../../../verification.md) cover Node 24 and .NET 10. Run `npm ci`, `npx playwright install chromium` and `npm test`. The test command runs `npm run build` for Angular and .NET, then uses temporary storage and a loopback Tutti test double.
 
 `DispatchHost` applies `StartupPolicy` before listening on loopback. It carries forward `createDispatch` in [`server.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/server.mjs). Production requires an HTTPS origin. Password mode requires at least 20 characters. Only explicit [local owner access](../authorize-owner/README.md) permits passwordless startup.
 

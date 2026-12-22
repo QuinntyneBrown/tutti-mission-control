@@ -1,6 +1,6 @@
 # Tutti Mission Control
 
-Capture an idea on your phone, release it when you are ready and follow the result from the same board. The [target architecture](docs/detailed-designs/README.md) uses Angular in `frontend/` and .NET in `backend/`. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
+Capture an idea on your phone, release it when you are ready and follow the result from the same board. The [architecture](docs/detailed-designs/README.md) uses Angular in `frontend/` and .NET in `backend/`. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
 
 ![Mission Control showing a private board with a backlog, ready work, a running job and a result](docs/assets/board.png)
 
@@ -14,9 +14,9 @@ Choose **Any available machine** or reserve work for a named computer. Its stabl
 
 ## Implementation status
 
-[Issue 014](docs/issues/014-remove-implementation.md) removed the Node.js board, gateway and connector. [Epic 026](docs/issues/026-mission-control.md) tracks the [rebuild](docs/issues/implementation-plan.md). The .NET store accepts standalone jobs and returns durable receipts through generated Angular and C# codecs. The owner UI, HTTP host and connector are pending. The [Issues Viewer](#development) remains runnable.
+[Epic 026](docs/issues/026-mission-control.md) covers the Angular owner application, .NET API, connector, local HTTPS gateway and telemetry review. See [installation and recovery](docs/operations.md) for configuration and [verification](docs/verification.md) for coverage and limits.
 
-Use Node 24 and the .NET 10 SDK. Run `npm ci` and `npm test` from the root. The suite builds both message packages and runs the store against a temporary SQLite database.
+Use Node 24, the .NET 10 SDK and OpenSSL. Follow [Run the owner shell](#run-the-owner-shell) to build and test from the repository root.
 
 ### Update the message contract
 
@@ -96,7 +96,7 @@ From the repository root run `npm ci`, `npx playwright install chromium` and
 For development only, run the following and open http://127.0.0.1:4310.
 
 ```sh
-ASPNETCORE_ENVIRONMENT=Development DISPATCH_ORIGIN=http://127.0.0.1:4310 dotnet run --project backend/MissionControl.Api
+ASPNETCORE_ENVIRONMENT=Development DISPATCH_ORIGIN=http://127.0.0.1:4310 dotnet backend/MissionControl.Api/bin/Release/net10.0/MissionControl.Api.dll
 ```
 
 The API listens on numeric loopback. Production requires an HTTPS origin and

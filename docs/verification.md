@@ -1,6 +1,50 @@
 # Verification
 
-[027](issues/027-job-receipts.md) passed the [receipt acceptance test](../tests/job-receipts.test.mjs) with generated TypeScript and C# serializers. It exercises competing processes, restart, exact replay, conflict, malformed input and board isolation. The probe supplies a trusted board ID and does not test HTTP authentication.
+## Angular and .NET release
+
+Use the [clean installation steps](operations.md#install-and-start). Run `npm audit` to check the locked dependency tree. Run `npm run test:design` separately for the static mock gallery.
+
+| Evidence in tests/ | Scope |
+| --- | --- |
+| source-layout, job-receipts | One type per file, generated cross-language serialization, persistence and replay |
+| owner, boards, jobs, drafts, workflow | Authentication, board isolation, submission and release |
+| machines, targets, claim, progress | Enrollment, revocation, routing, races and history |
+| connector | Authenticated loopback Tutti fixture, status event request, interruption, result policy and restored work |
+| telemetry, live, archive, layout | Observation authorization, reconnect, historical review and dashboard configuration |
+| gateway | Temporary TLS certificate, routing by site name and local owner access |
+| delivery | Chromium keyboard paths, both themes, 13 viewport widths, selected axe checks and offline review |
+
+The tests use synthetic jobs and temporary databases. They do not install a system service, alter trust settings or execute a job against a live Tutti installation. Automated accessibility checks cover selected states and require complementary manual review. The connector samples status changes and reconciles snapshots, so short intermediate states may be missed. The board refreshes by polling. Workflow steps are ordered prompt templates.
+
+### Checkpoints preceding issue 050
+
+```text
+01d858a 027: Persist standalone jobs and recover receipts
+7b8730c 011: Match Tutti’s design system and mock styling
+60868ba 028: Authenticate remote owners
+ae52216 029: Open and create private boards
+4211c60 030: Run a job from the board
+af4089b 051: Keep each C# and frontend type in its own file
+e2ec876 031: Save and release a draft
+1f8a442 032: Pair and revoke a connector
+bcf5fdb 033: Advertise permissions and pin work
+ca460fd 034: Run an advertised workflow
+bde8313 035: Claim the oldest eligible item
+587602e 036: Follow claimant history
+e03dcf5 037: Submit approved work to local Tutti
+7445e16 038: Recover interrupted submissions
+9963de1 039: Archive authorized observations
+ffe2ff6 040: Show live counts and machines
+507c6b2 041: Trace delays and faults
+a097501 042: Resume bounded live reads
+5685af2 043: Load historical intervals
+0963b97 044: Synchronize playback and return to Live
+c41166f 045: Replay across windows in either direction
+30f9f64 046: Edit and restore board layouts
+f6de354 047: Add registered tile instances
+0003f39 048: Configure metrics independently
+dd05d0b 049: Serve a trusted local owner
+```
 
 ## Historical Node implementation
 
