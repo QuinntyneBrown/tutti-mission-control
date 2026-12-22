@@ -1,8 +1,9 @@
 {
   "name": "MissionControl",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "messages": {
     "SubmitJob": { "submissionId": "string", "prompt": "string" },
+    "SubmitWorkflow": { "submissionId": "string", "key": "string", "machine": "string", "inputs": "object" },
     "JobReceipt": { "itemId": "string", "status": "string", "createdAt": "string" }
   }
 }

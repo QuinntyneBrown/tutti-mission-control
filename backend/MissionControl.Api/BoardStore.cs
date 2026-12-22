@@ -81,6 +81,17 @@ public sealed class BoardStore(string path)
             INSERT OR IGNORE INTO boards VALUES('home','Home');
             """);
         Schema(db);
+        db.Column("jobs","workflow","TEXT");
+        app.MapPost("/api/boards/{id}/workflows", async (string id,HttpRequest request)=>{
+            using var reader=new StreamReader(request.Body);
+            try
+            {
+                var job=MessageJson.DeserializeSubmitWorkflow(await reader.ReadToEndAsync());
+                using var db=Open();
+                return db.Write(()=>WorkflowCommands.Submit(db,id,job));
+            }
+            catch(JsonException){return Results.BadRequest();}
+        });
         app.MapPost("/api/boards/{id}/jobs", async (string id, HttpRequest request) =>
         {
             using var db = Open();

@@ -15,7 +15,7 @@ try {
   ]) {
     mkdirSync(target, { recursive: true })
     const files = readdirSync(join(out, source))
-    if (!files.includes(source === 'angular' ? 'SubmitJobMessage.ts' : 'SubmitJobMessage.cs'))
+    if (!files.includes(source === 'angular' ? 'submit-job-message.ts' : 'SubmitJobMessage.cs'))
       throw Error('Expected one file per type. Check the tutti-protocol revision.')
     for (const old of readdirSync(target)) {
       if (/\.(cs|ts)$/.test(old) && !files.includes(old)) rmSync(join(target,old))

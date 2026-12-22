@@ -19,6 +19,20 @@ public sealed class MessageClient(HubConnection connection)
             handler(value);
         });
 
+    public Task SendSubmitWorkflowAsync(SubmitWorkflowMessage value, CancellationToken cancellationToken = default)
+    {
+        return connection.InvokeAsync("SubmitWorkflow", MessageJson.Validate(value), cancellationToken);
+    }
+
+    public IDisposable OnSubmitWorkflow(Action<SubmitWorkflowMessage> handler) =>
+        connection.On<JsonElement>("SubmitWorkflow", element =>
+        {
+            SubmitWorkflowMessage value;
+            try { value = MessageJson.DeserializeSubmitWorkflow(element.GetRawText()); }
+            catch (JsonException) { return; }
+            handler(value);
+        });
+
     public Task SendJobReceiptAsync(JobReceiptMessage value, CancellationToken cancellationToken = default)
     {
         return connection.InvokeAsync("JobReceipt", MessageJson.Validate(value), cancellationToken);

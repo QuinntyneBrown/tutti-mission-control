@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,11 +19,11 @@ internal sealed class MachineAccess(BoardStore store)
     }
 
     internal static object List(SqliteConnection db,string board) =>
-        db.Rows("SELECT id,name,jobs,contact,reachable FROM machines WHERE board=$0",
+        db.Rows("SELECT id,name,jobs,contact,reachable,catalog FROM machines WHERE board=$0",
             r=>new {id=r.GetString(0),name=r.GetString(1),jobs=r.GetBoolean(2),
                 contact=r.IsDBNull(3)?(DateTimeOffset?)null:DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(3)),
                 online=!r.IsDBNull(3)&&r.GetInt64(3)>=DateTimeOffset.UtcNow.ToUnixTimeSeconds()-60,
-                reachable=r.IsDBNull(4)?(bool?)null:r.GetBoolean(4)},board);
+                workflows=JsonSerializer.Deserialize<Workflow[]>(r.GetString(5)),reachable=r.IsDBNull(4)?(bool?)null:r.GetBoolean(4)},board);
 
     internal static bool Permits(SqliteConnection db,string board,string? target) =>
         target==null || db.Rows("SELECT jobs FROM machines WHERE board=$0 AND id=$1",r=>r.GetBoolean(0),board,target).SingleOrDefault();
@@ -37,13 +38,19 @@ internal sealed class MachineAccess(BoardStore store)
         db.Column("machines","jobs","INTEGER DEFAULT 0");
         db.Column("machines","contact","INTEGER");
         db.Column("machines","reachable","INTEGER");
+        db.Column("machines","catalog","TEXT DEFAULT '[]'");
         app.MapPost("/machine/advertise",(Advertisement ad,HttpRequest request)=>{
+            var catalog=ad.Workflows??[];
+            if(catalog.Any(w=>w==null||string.IsNullOrWhiteSpace(w.Key)||string.IsNullOrWhiteSpace(w.Title)
+                ||w.Inputs==null||w.Inputs.Any(i=>i==null||string.IsNullOrWhiteSpace(i.Name)||string.IsNullOrWhiteSpace(i.Label))
+                ||w.Inputs.DistinctBy(i=>i.Name).Count()!=w.Inputs.Length)
+                ||catalog.DistinctBy(w=>w.Key).Count()!=catalog.Length)return Results.BadRequest();
             if(string.IsNullOrWhiteSpace(ad.Name)||ad.Name.Length>100) return Results.BadRequest();
             using var db=store.Open();
             return db.Write(()=>{
                 if(Authenticate(db,request) is not Machine m)return Results.StatusCode(403);
-                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4 WHERE id=$0",
-                    m.Id,ad.Name.Trim(),ad.Jobs,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ad.Reachable);
+                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4,catalog=$5 WHERE id=$0",
+                    m.Id,ad.Name.Trim(),ad.Jobs,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ad.Reachable,JsonSerializer.Serialize(catalog));
                 return Results.NoContent();
             });
         });

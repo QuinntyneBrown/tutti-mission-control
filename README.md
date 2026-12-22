@@ -20,7 +20,7 @@ Use Node 24 and the .NET 10 SDK. Run `npm ci` and `npm test` from the root. The 
 
 ### Update the message contract
 
-Edit [the board contract](contracts/messages.json) and bump its version. Use [tutti-protocol at e9756f5](https://github.com/QuinntyneBrown/tutti-protocol/tree/e9756f5e675110e4d678b6034cab17438842e953) in a sibling checkout or set `TUTTI_PROTOCOL` to its directory. Run `npm run generate:messages`, `npm install` and `npm test`. Review both generated directories and the lockfile together. Normal builds use the checked-in outputs.
+Edit [the board contract](contracts/messages.json) and bump its version. Use [tutti-protocol at 1cb97d5](https://github.com/QuinntyneBrown/tutti-protocol/tree/1cb97d5c7d5d2a5aa7b99e595a259d4320d00adc) in a sibling checkout or set `TUTTI_PROTOCOL` to its directory. Run `npm run generate:messages`, `npm install` and `npm test`. Review both generated directories and the lockfile together. Normal builds use the checked-in outputs.
 
 <details>
 <summary>Historical Node.js setup and operation</summary>

@@ -4,6 +4,7 @@
     <button class="btn" (click)="open('Boards')">Boards</button>
     <button class="btn btn--primary" (click)="open('New job')">New job</button>
     <button class="btn" (click)="open('Machines');refresh()">Machines</button>
+    <button class="btn" (click)="open('Run workflow');refresh()">Run workflow</button>
     @for(tab of ['Live','Board'];track tab){
       <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
     }
@@ -34,11 +35,11 @@
         <label class="field">New private board<input #name class="input" maxlength="100"></label>
         <button class="btn btn--primary" (click)="create(name.value)">Create board</button>
       }
-      @if(['New job','New issue'].includes(modal())||(modal()==='Issue details'&&detail()?.status==='Backlog')){
-        <label class="field">Assignment<select class="select" #assignment (change)="pin.set(assignment.value)">
+      @if(['New job','New issue','Run workflow'].includes(modal())||(modal()==='Issue details'&&detail()?.status==='Backlog')){
+        <label class="field">Assignment<select class="select" #assignment (change)="pin.set(assignment.value);choose('')">
           <option value="">Any eligible</option>
           @for(m of machines();track m.id){
-            <option [value]="m.id" [selected]="pin()===m.id" [disabled]="!m.jobs">{{m.name}} · {{m.id}}</option>
+            <option [value]="m.id" [selected]="pin()===m.id" [disabled]="modal()==='Run workflow'?!m.workflows.length:!m.jobs">{{m.name}} · {{m.id}}</option>
           }
           @if(pin()&&!pinned()){<option selected [value]="pin()">Unavailable · {{pin()}}</option>}
         </select></label>
@@ -84,6 +85,18 @@
         <p>Revoke {{target()?.name}}? Assigned work stays pinned.</p>
         <button class="btn" (click)="modal.set('Machines')">Cancel</button>
         <button class="btn btn--danger" (click)="manage('revoke/'+target()?.id)">Confirm revocation</button>
+      }
+      @if(modal()==='Run workflow'){
+        <label class="field">Workflow version<select class="select" #version (change)="choose(version.value)" [value]="key()">
+          <option value="">Choose workflow</option>
+          @for(w of catalog();track w.key){<option [value]="w.key">{{w.title}} · {{w.key}}</option>}
+        </select></label>
+        @for(i of workflow()?.inputs;track i.name){
+          <label class="field">{{i.label}}<input class="input" [required]="i.required" #value [value]="values()[i.name]||''" (input)="field(i.name,value.value)"></label>
+        }
+        @if(stale()||(key()&&!workflow())){<button class="btn" (click)="reloadCatalog()">Refresh catalog</button>}
+        @if(conflict()){<button class="btn" (click)="follow('')">Inspect board</button>}
+        @else{<button class="btn btn--primary" [disabled]="!valid()||busy()||stale()" (click)="run('')">{{retry()?'Retry request':'Run'}}</button>}
       }
       @if(error()){<p role="alert">{{error()}}</p>}
     </div>

@@ -1,7 +1,8 @@
 import type { Provider } from '@angular/core';
 import type { HubConnection } from '@microsoft/signalr';
-import { type SubmitJobMessage, validateSubmitJob } from './SubmitJobMessage.js';
-import { type JobReceiptMessage, validateJobReceipt } from './JobReceiptMessage.js';
+import { type SubmitJobMessage, validateSubmitJob } from './submit-job-message.js';
+import { type SubmitWorkflowMessage, validateSubmitWorkflow } from './submit-workflow-message.js';
+import { type JobReceiptMessage, validateJobReceipt } from './job-receipt-message.js';
 
 export class MessageClient {
   constructor(private readonly connection: HubConnection) {}
@@ -18,6 +19,20 @@ export class MessageClient {
     };
     this.connection.on('SubmitJob', receive);
     return () => this.connection.off('SubmitJob', receive);
+  }
+
+  sendSubmitWorkflow(value: SubmitWorkflowMessage): Promise<void> {
+    return this.connection.invoke<void>('SubmitWorkflow', validateSubmitWorkflow(value));
+  }
+
+  onSubmitWorkflow(handler: (value: SubmitWorkflowMessage) => void): () => void {
+    const receive = (raw: unknown) => {
+      let value: SubmitWorkflowMessage;
+      try { value = validateSubmitWorkflow(raw); } catch { return; }
+      handler(value);
+    };
+    this.connection.on('SubmitWorkflow', receive);
+    return () => this.connection.off('SubmitWorkflow', receive);
   }
 
   sendJobReceipt(value: JobReceiptMessage): Promise<void> {

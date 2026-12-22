@@ -40,6 +40,10 @@ Save validates both draft fields and writes Backlog history. A conditional updat
 
 The machine advertises prompt permission, display name and optional local reachability over its authenticated channel. A stable ID identifies a pin. Check new pins inside the write transaction and allow an unchanged saved assignment to wait.
 
+### 034 · Run an advertised workflow
+
+Catalog entries carry an opaque versioned key, title and required input metadata. Match the current target on commit. Store the generated workflow request separately from display fields and preserve retries independently of catalog changes.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) defines the acceptance criteria.

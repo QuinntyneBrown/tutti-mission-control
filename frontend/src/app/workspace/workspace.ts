@@ -1,6 +1,6 @@
 import {Machine} from './machine';
 import {Session} from "../session";
-import {serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
+import {serializeSubmitWorkflow,serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
 import {Item} from './item';
 import {Board} from './board';
 import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
@@ -12,6 +12,18 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  key=signal('');
+  values=signal<Record<string,string>>({});
+  stale=signal(false);
+  catalog(){
+    const all=this.machines().filter(m=>!this.pin()||m.id===this.pin()).flatMap(m=>m.workflows);
+    return [...new Map(all.map(w=>[w.key,w])).values()];
+  }
+  workflow(){return this.catalog().find(w=>w.key===this.key());}
+  choose(key:string){this.key.set(key);this.values.set({});}
+  valid(){return this.workflow()?.inputs.every(i=>!i.required||this.values()[i.name]?.trim());}
+  field(name:string,value:string){this.values.update(values=>({...values,[name]:value}))}
+  async reloadCatalog(){await this.refresh();this.choose('');this.stale.set(false);this.error.set('');}
   pin=signal('');
   pinned(){return this.machines().find(m=>m.id===this.pin())}
   machines=signal<Machine[]>([]);
@@ -76,6 +88,7 @@ export class Workspace {
     }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
   }
   open(title:string){
+    this.choose('');this.stale.set(false);
     this.pin.set(title==='Issue details'?this.detail()?.machine??'':'');
     this.title.set('');this.description.set('');
     this.submissionId=crypto.randomUUID();
@@ -94,12 +107,16 @@ export class Workspace {
     }catch{this.error.set('Choose a unique board name')}
   }
   async run(prompt:string){
-    if(this.busy()||!prompt.trim())return;
+    const workflow=this.modal()==='Run workflow';
+    if(this.busy()||(workflow?!this.valid():!prompt.trim()))return;
     this.busy.set(true);
     this.error.set('');
     try{
-      const payload=serializeSubmitJob({submissionId:this.submissionId,prompt});
-      const response=await this.auth.request('boards/'+this.board()!.id+'/jobs'+(this.pin()?'?machine='+encodeURIComponent(this.pin()):''),payload);
+      const payload=workflow?serializeSubmitWorkflow({submissionId:this.submissionId,key:this.key(),
+        machine:this.pin(),inputs:this.values()}):serializeSubmitJob({submissionId:this.submissionId,prompt});
+      const path=workflow?'/workflows':'/jobs'+(this.pin()?'?machine='+encodeURIComponent(this.pin()):'');
+      const response=await this.auth.request('boards/'+this.board()!.id+path,payload);
+      if(response.status===412){this.stale.set(true);this.error.set('Version changed');return;}
       if(response.status===409){this.conflict.set(true);this.error.set('This request was already saved with different content.');return;}
       if(!response.ok)throw Error();
       this.receipt.set(deserializeJobReceipt(await response.text()));
