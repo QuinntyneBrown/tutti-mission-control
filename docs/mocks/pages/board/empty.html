@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>board · empty — Tutti Dispatch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="board">
+<meta name="mock:state" content="empty">
+<meta name="mock:requirements" content="L2-006 L2-004">
+<link rel="stylesheet" href="../../assets/tokens.css">
+<link rel="stylesheet" href="../../assets/ui.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="bar">
+<div class="layout bar__inner">
+<span class="brand">
+<svg class="brand__icon" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+<rect width="32" height="32" rx="9" fill="currentColor"/>
+<path d="m8 10 9 6-9 6m9-12 8 6-8 6" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>Tutti Dispatch</span>
+<div class="actions">
+<button data-act="boards" class="">Boards</button>
+<button data-act="machines" class="">Machines</button>
+<button data-act="theme" class="">Theme</button>
+<button data-act="login" class="">Sign out</button>
+</div>
+</div>
+</header>
+<main id="main" class="layout">
+<div class="tools">
+<div>
+<h1>Home lab</h1>
+<p>Private board · 2 machines</p>
+</div>
+<div class="actions">
+<button data-act="issue" class="button--primary">+ New Issue</button>
+<button data-act="job" class="">New Job</button>
+<button data-act="workflow" class="">Run Workflow</button>
+</div>
+</div>
+<p class="empty">No issues yet. Start with New Issue.</p>
+</main>
+<nav class="mock-bar" aria-label="Mock navigation">
+<a href="../../index.html">Gallery</a>
+<a href="default.html">default</a> <a href="loading.html">loading</a> <a href="error.html">error</a> <a href="empty.html">empty</a>
+<button data-theme-toggle>Theme</button>
+</nav>
+<script src="../../assets/mock.js">
+</script>
+</body>
+</html>

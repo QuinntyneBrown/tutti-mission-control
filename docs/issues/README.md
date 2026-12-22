@@ -1,0 +1,9 @@
+# Dispatch issues
+
+- [001 Authorize execution](001-release.md)
+- [002 Match a machine to Ready work](002-claim.md)
+- [003 Record legal transitions](003-progress.md)
+- [004 Store private boards](004-boards.md)
+- [005 Poll and submit to Tutti](005-connector.md)
+- [006 Use the board on a phone or desktop](006-web.md)
+- [007 Verify installation and operation](007-delivery.md)

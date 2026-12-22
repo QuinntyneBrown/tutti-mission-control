@@ -1,0 +1,20 @@
+@startuml
+actor Owner
+participant Dispatch
+participant Connector
+participant Tutti
+Owner -> Dispatch : Save idea
+Owner -> Dispatch : Release
+Connector -> Dispatch : Advertise allowed work
+Connector -> Dispatch : Claim next eligible issue
+Dispatch --> Connector : Commit and confirm claim
+Connector -> Connector : Record intent
+Connector -> Tutti : Submit locally
+Tutti --> Connector : Local ID
+Connector -> Dispatch : Running
+loop Until terminal
+  Connector -> Tutti : Read status
+end
+Connector -> Dispatch : Outcome and permitted result
+Owner -> Dispatch : Read history
+@enduml

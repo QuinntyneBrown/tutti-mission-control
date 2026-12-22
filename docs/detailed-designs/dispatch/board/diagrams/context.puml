@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+actor Owner
+rectangle "Dispatch host" {
+  component "Web and JSON API" as API
+  database SQLite
+  API --> SQLite
+}
+rectangle "Private home" {
+  component Connector
+  component Tutti
+  Connector --> Tutti : Local owner session
+}
+Owner --> API : HTTPS
+Connector --> API : Outbound HTTPS
+@enduml

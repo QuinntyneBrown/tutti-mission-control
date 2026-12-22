@@ -1,0 +1,11 @@
+@startuml
+class Board
+class Issue
+class Machine
+class Event
+Board "1" *-- "*" Issue
+Board "1" *-- "*" Machine
+Issue "1" *-- "*" Event
+Issue "*" --> "0..1" Machine : assigned
+Issue "*" --> "0..1" Machine : claimed
+@enduml

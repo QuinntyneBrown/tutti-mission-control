@@ -1,0 +1,184 @@
+{
+  "project": "Tutti Dispatch",
+  "screens": [
+    {
+      "id": "login",
+      "kind": "page",
+      "title": "Login",
+      "route": "/",
+      "requirements": [
+        "L2-006",
+        "L2-004"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "error"
+      ],
+      "not_applicable": {
+        "empty": "The sign-in form is always present."
+      }
+    },
+    {
+      "id": "board",
+      "kind": "page",
+      "title": "Board",
+      "route": "/",
+      "requirements": [
+        "L2-006",
+        "L2-004"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "error",
+        "empty"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "boards",
+      "kind": "dialog",
+      "title": "Boards",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "machines",
+      "kind": "dialog",
+      "title": "Machines",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "remove",
+      "kind": "dialog",
+      "title": "Remove",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "pair",
+      "kind": "dialog",
+      "title": "Pair",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "issue",
+      "kind": "dialog",
+      "title": "Issue",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "job",
+      "kind": "dialog",
+      "title": "Job",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "workflow",
+      "kind": "dialog",
+      "title": "Workflow",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "detail",
+      "kind": "dialog",
+      "title": "Detail",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "result",
+      "kind": "dialog",
+      "title": "Result",
+      "opens_from": "board",
+      "requirements": [
+        "L2-006",
+        "L2-001"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "invalid"
+      ],
+      "not_applicable": {}
+    }
+  ]
+}

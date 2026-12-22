@@ -1,0 +1,59 @@
+{
+  "pairs": [
+    {
+      "fg": "--ink",
+      "bg": "--paper",
+      "min": 4.5
+    },
+    {
+      "fg": "--ink",
+      "bg": "--surface",
+      "min": 4.5
+    },
+    {
+      "fg": "--muted",
+      "bg": "--paper",
+      "min": 4.5
+    },
+    {
+      "fg": "--muted",
+      "bg": "--surface",
+      "min": 4.5
+    },
+    {
+      "fg": "--brand",
+      "bg": "--paper",
+      "min": 4.5
+    },
+    {
+      "fg": "--brand",
+      "bg": "--surface",
+      "min": 4.5
+    },
+    {
+      "fg": "--brand",
+      "bg": "--wash",
+      "min": 4.5
+    },
+    {
+      "fg": "--green",
+      "bg": "--mint",
+      "min": 4.5
+    },
+    {
+      "fg": "--red",
+      "bg": "--surface",
+      "min": 4.5
+    },
+    {
+      "fg": "--red",
+      "bg": "--paper",
+      "min": 4.5
+    },
+    {
+      "fg": "--ink",
+      "bg": "--line",
+      "min": 4.5
+    }
+  ]
+}
