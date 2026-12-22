@@ -10,3 +10,4 @@
 - [008 Run Mission Control alongside Tutti on local HTTPS](008-local-https.md)
 - [009 Keep the local owner signed in](009-local-owner.md)
 - [010 Rename the board to Tutti Mission Control](010-mission-control.md)
+- [011 Match Tutti’s design system and mock styling](011-tutti-design-system.md)

@@ -1,29 +1,211 @@
-# Mission Control design system
+# Tutti design system
 
-Tutti Mission Control uses the Tutti design system. The CSS and JSON in
-[tokens](tokens/) come from Tutti’s `docs/design-system/tokens` directory.
-The CSS adds aliases at each theme boundary so the embedded board can switch
-themes independently. Keep the CSS identical in `public`, the [HTML mocks](../mocks/index.html)
-and the catalog. The [Magic Patterns design](../designs.md) uses the same tokens
-followed by `public/ui.css`. The Private board screen imports that stylesheet.
+Implements the Magic Patterns design **Tutti App** from the file *Tutti Peer Network Branding* (theme, `shared/tutti/ui.tsx` primitives, `shared/tutti/data.ts` copy, the Factory and Welcome screens, and the Tutti Logo sheet). Open [index.html](index.html) locally in a browser; every page works from `file://` (fonts load from Google Fonts and fall back to system fonts offline).
 
-Review the [catalog](index.html) and the contrast pairs for both themes. Run npm run test:design to check 360px and 1280px layouts.
+The specs decide behaviour; Magic Patterns decides look and layout. Colours: Night `#0E0D12`, Paper `#F6F3EE`, Ink `#16151A`, Stone `#6F6A62`, Signal `#E8432A`, Signal strong `#C9381F`. Type: Inter and JetBrains Mono. Dark is the default theme.
 
-- [Color](foundations/color.html)
-- [Typography](foundations/typography.html)
-- [Spacing](foundations/spacing.html)
-- [Layout](foundations/layout.html)
-- [Elevation](foundations/elevation.html)
-- [Shape](foundations/shape.html)
-- [Motion](foundations/motion.html)
-- [Iconography](foundations/iconography.html)
-- [Theming](foundations/theming.html)
-- [Responsive](foundations/responsive.html)
-- [Accessibility](foundations/accessibility.html)
-- [Content](foundations/content.html)
-- [Button](components/button.html)
-- [Ticket](components/ticket.html)
-- [Badge](components/badge.html)
-- [Field](components/field.html)
-- [Dialog](components/dialog.html)
-- [Authorization](patterns/authorization.html)
+## Foundations
+
+| Page | Covers |
+|---|---|
+| [Color](foundations/color.html) | Night, Paper, Ink, Signal; roles in both themes; status colours |
+| [Typography](foundations/typography.html) | Inter for words, JetBrains Mono for machine facts |
+| [Spacing](foundations/spacing.html) | The 4px scale and control heights |
+| [Layout](foundations/layout.html) | Breakpoints, the 5:7 factory grid, 1px panel lines |
+| [Elevation](foundations/elevation.html) | Flat surfaces, three shadows, z-order |
+| [Shape](foundations/shape.html) | Radii 4/6/8/12, control heights 28/32/36 |
+| [Motion](foundations/motion.html) | One ease, 150/200/220 ms, reduced motion |
+| [Iconography](foundations/iconography.html) | Lucide-style 2px stroke icons at 16px |
+| [Theming](foundations/theming.html) | Dark by default, light by OS or toggle |
+| [Responsive](foundations/responsive.html) | What changes at 576, 640, 768, 992 and 1200 px |
+| [Accessibility](foundations/accessibility.html) | The WCAG 2.2 AA commitments |
+| [Content](foundations/content.html) | Voice, casing, numbers, microcopy |
+
+## Components
+
+### Actions
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Button](components/button.html) | Buttons start an action | primary, secondary, ghost, danger, quiet danger, icon, pill, link; sm/md | hover, focus, active, disabled, busy |
+| [Button group](components/button-group.html) | Joined buttons for one choice among a few | joined group | off, hover, focus, on, disabled |
+| [Segmented control](components/segmented-control.html) | One-of-few choice: kind, priority, attempts, slots | text, mono | hover, focus, selected, disabled |
+| [Theme toggle](components/theme-toggle.html) | Sun/moon icon button that switches dark and light | dark, light | hover, focus |
+| [Link](components/link.html) | Inline links and text actions | inline, external, text action | hover, focus |
+| [Menu](components/menu.html) | A list of actions behind a button | icons, shortcut, divider, danger item | hover, disabled, open |
+
+### Inputs
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Suggestion field](components/suggestion-field.html) | Local choices | Suggestion field | free text, suggested |
+| [Local date and time](components/local-date-time.html) | Local choices | Local date and time | set, cleared |
+| [File field](components/file-field.html) | Local choices | File field | selected, empty |
+| [Destination picker](components/destination-picker.html) | Local choices | Destination picker | eligible, blocked |
+| [Range slider](components/range-slider.html) | Bounded numeric adjustment with reset | with bounds, unit, reset | modified, at default, focus, disabled |
+| [Swatch picker](components/swatch-picker.html) | Named constrained colour palette | fixed palette, with clear | selected, unselected, focus, disabled |
+| [Number field](components/number-field.html) | Optional numeric quantities | signed decimals | zero, empty, invalid, focus |
+| [Text field](components/text-field.html) | Single-line text, mono for machine values | text, mono, search 32px; sm/md | hover, focus, invalid, disabled |
+| [Textarea](components/textarea.html) | Multi-line text: the prompt and the join code | plain, mono, with counter | focus, invalid, disabled |
+| [Select](components/select.html) | Native select, used for the kind filter | default, sm mono | focus, invalid, disabled |
+| [Checkbox](components/checkbox.html) | Independent on/off choices in a list | single, group, with description | hover, focus, checked, indeterminate, invalid, disabled |
+| [Radio group](components/radio-group.html) | One choice among a few, stacked | vertical, horizontal | hover, focus, checked, invalid, disabled |
+| [Switch](components/switch.html) | An instant on/off setting | button role=switch, checkbox | off, on, focus, disabled |
+| [Form field](components/form-field.html) | Label, control, help or error | required, optional, with help, with error | default, invalid, disabled |
+| [Form layout](components/form-layout.html) | Fields in a dialog: rows, gaps, actions | one column, form rows | submitting, failed |
+| [Tag input](components/tag-input.html) | Capabilities and labels as removable mono tags | with help, with warning | empty, focus, disabled |
+| [SelectionInspector](components/inspector.html) | Inspect and annotate an item | [Workspace](patterns/navigation.html#inspector) | empty, reading, image, saving, rejected |
+| [SplitWorkspace and StatusStrip](components/workspace.html) | Size panes and read ordered entries | [Workspace](patterns/navigation.html#workspace) | wide, stacked, resized, empty |
+| [Dashboard canvas](components/dashboard-canvas.html) | Arrange embedded views | [Dashboard editing](patterns/navigation.html#dashboard-canvas) | saved, selected, draft, unavailable, empty |
+| [Object browser](components/object-browser.html) | Browse folders and preview a selection | [Folder layouts](patterns/navigation.html#object-browser) | cards, list, loading, empty, retry, preview, fallback |
+| [Object tree, Selectable and Splitter](components/object-tree.html) | Navigate paths and resize the pane | [Tree pane](patterns/navigation.html#object-tree) | selected, loading, empty, retry, actions, resizing |
+| [NotebookView](components/notebook-view.html) | Record notes and inspect snapshots. | [Capture](patterns/notebook.html) | See states in example |
+| [TimeConductor](components/time-conductor.html) | Choose a live reading or apply a fixed interval. | [Time](patterns/dashboard-time.html) | See states in example |
+| [ClockView](components/clock-view.html) | Show the same instant in two time zones. | [Time](patterns/dashboard-time.html) | See states in example |
+| [TimerView](components/timer-view.html) | Measure elapsed time or count down a duration. | [Time](patterns/dashboard-time.html) | See states in example |
+| [Workspace search](components/workspace-search.html) | Open one object or its annotation | [Search results](patterns/data-tables-and-lists.html#workspace-search) | empty, pending, active, failed, no matches, dismissed |
+| [Job picker](components/job-picker.html) | Pick the jobs a new job runs after, by title | open list, no matches | empty, picked, disabled |
+
+### Navigation
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Top bar](components/top-bar.html) | The factory header: lockup, factory, sync, actions | in sync, looking, isolated, welcome | responsive |
+| [Sync pill](components/sync-pill.html) | Multicast group and how many peers are in sync | in sync, looking, isolated | live pulse |
+| [Status tabs](components/status-tabs.html) | All · Blocked · Queued · Running · Done with counts | with counts, loading | hover, focus, selected |
+| [Sidebar navigation](components/sidebar-navigation.html) | Vertical navigation for docs and tools | grouped, icons | hover, focus, current |
+| [Tabs](components/tabs.html) | Underlined tabs for sections in a panel | underline | hover, focus, selected |
+| [Breadcrumb](components/breadcrumb.html) | Where a page sits in a hierarchy | full, collapsed | hover, focus, current |
+| [Pagination](components/pagination.html) | Pages and Show more | numbered, show more | focus, current, disabled |
+| [Skip link](components/skip-link.html) | Jump past the header | — | focused |
+
+### Containers and overlays
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Card](components/card.html) | A bordered surface that groups content | default, interactive, selected, flush, well | hover, selected |
+| [Dialog](components/dialog.html) | Centred modal over the scrim | sm, md, lg; form, confirm, consent | open, busy, invalid, failed |
+| [Drawer](components/drawer.html) | Panel from the right: job detail and settings | default, wide | open, busy, failed |
+| [Tooltip](components/tooltip.html) | A short label on hover or focus | text | visible |
+| [Divider](components/divider.html) | A 1px line between groups | horizontal | — |
+| [Layout primitives](components/layout.html) | App shell, factory grid, panels, stack, cluster | app, factory layout, panel, stack, cluster | — |
+
+### Data display
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Table](components/table.html) | Rows of facts with quiet heads and 1px lines | default, numeric | hover, selected |
+| [Streaming table](components/streaming-table.html) | Streaming telemetry rows around unchanged Table | live, paused, filtered, column order, datum detail | nominal, warning, critical, stale, missing |
+| [Latest values and autoflow](components/latest-values.html) | Single/grouped latest-value tables and flowing columns | LatestTable, LatestTableSet, AutoflowView | nominal, warning, critical, stale, missing |
+| [List](components/list.html) | Rows of items with a title and meta | two-line, interactive | hover, focus |
+| [Description list](components/description-list.html) | Facts: a subtle term and its value | default, narrow, mono values | — |
+| [Avatar](components/avatar.html) | Initials or an icon in a rounded tile | sm, md, lg | — |
+| [Badge](components/badge.html) | A small toned label | neutral, info, success, warning, danger, count | — |
+| [Chip](components/chip.html) | A small toggleable label | filter | hover, focus, selected |
+| [Kind tag](components/kind-tag.html) | The job's kind as a quiet mono tag | spec, design, implement, test, review, custom | — |
+| [Priority tag](components/priority-tag.html) | High or Low priority; hidden for normal | high, low | — |
+| [Status label](components/status-label.html) | A job's status in toned words | blocked, queued, running, succeeded, failed, cancelled, cancelling | — |
+| [Steps](components/steps.html) | Numbered steps for a task done once, with a note | with or without a note | — |
+| [Status track](components/status-track.html) | Four segments: Blocked, Queued, Running, Done | blocked, queued, running, succeeded, failed, cancelled; with or without dependencies | running sheen |
+| [Status dot](components/status-dot.html) | A computer's state as a 10px dot | running, idle, paused, offline, incompatible | — |
+| [Meter](components/meter.html) | CPU as a thin bar and a mono percentage | normal, hot, none | — |
+| [Slots](components/slots.html) | One pip per job slot, filled when busy | 1–8 slots | — |
+| [Latency](components/latency.html) | Three rising bars and the round trip in ms | 3, 2, 1 bars; local; none | — |
+| [Code block and output](components/code-block.html) | Inline code and preformatted output | inline, block, output, with Copy | — |
+
+### Feedback
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Toast](components/toast.html) | A short-lived update, bottom right | info, success, warning, danger; with action | stacked, leaving |
+| [Banner](components/banner.html) | Factory-wide news under the header | info, success, warning, danger; with action | persistent |
+| [Alert](components/alert.html) | A bordered message with a toned edge | info, success, warning, danger | — |
+| [Inline message](components/inline-message.html) | A message inside a dialog or panel | info, success, warning, danger | — |
+| [Progress bar](components/progress.html) | Determinate and indeterminate progress | determinate, indeterminate, success | — |
+| [Spinner](components/spinner.html) | A small busy indicator | sm, lg | — |
+| [Skeleton](components/skeleton.html) | Pulsing placeholders in the shape of the content | text, tag, track, ring | pulse |
+| [Empty state](components/empty-state.html) | No jobs yet, no jobs match, could not load | start-aligned in a panel, centred | — |
+| [Entry list](components/entry-list.html) | Values the owner adds and removes, one per row | with values, empty | — |
+| [Error page](components/error-page.html) | When a whole page cannot be shown | service unreachable | — |
+
+### Tutti
+
+| Component | What it is | Variants | States |
+|---|---|---|---|
+| [Brand lockup](components/brand-lockup.html) | The mark and wordmark, drawn in theme colours | lockup, mark; 24/64px | — |
+| [Network ring](components/network-ring.html) | The mark made live: computers around the running count | live, looking for peers, isolated, selected | link pulse, beacon |
+| [Computers table](components/computers-table.html) | One row per computer: status, slots, CPU, latency | self, running, idle, paused, offline, incompatible | hover, selected, loading |
+| [Job list](components/job-list.html) | One row per job: kind, title, computer, track, time | blocked, queued, running, succeeded, failed, cancelled | hover, focus, dimmed, loading |
+| [Job filters](components/toolbar.html) | Search and kind filter above the job list | search, kind select | filtered |
+| [Activity feed](components/activity-feed.html) | Newest factory events with a clock time | claim, pass, fail, leave, info, queue | loading |
+| [Output log](components/output-log.html) | Live agent output with clock times | live, finished, failed | streaming, scrolled up |
+| [Settings parts](components/settings-parts.html) | Setting row, toggle tags, agent check, join code | setting row, toggle tags, agent check, join code | on/off, masked/revealed |
+| [Settings layout](components/settings-layout.html) | The Settings page frame: back link, sections, heading | side nav, tabs | current section |
+| [Settings section](components/settings-section.html) | A part of a section: heading and hint beside the content | last | loading |
+| [Address field](components/address-field.html) | The address a client uses, in mono, with Copy | empty | copied |
+| [Access list](components/access-list.html) | Who may reach Tutti: a switch or a fixed answer | switch row, fixed row | off, on, busy, saved |
+| [Page layout](components/page-layout.html) | A page of its own under the factory: the Jobs link back and one column | — | back link hover |
+| [Schema check](components/schema-check.html) | Whether a job's JSON output matched the schema it asked for | — | no schema, not checked yet, matched, didn't match, not checked |
+| [Callback status](components/callback-status.html) | Where a job sends its signed callback, and whether the client heard | — | no callback, not sent yet, sent, failed, failed without sending |
+| [Copy button](components/copy-button.html) | Copies a text and says so for a moment | default, compact | copied |
+| [Token status](components/token-status.html) | A client token's status | active, never used, revoked | — |
+| [Consent list](components/consent-list.html) | What accepting jobs means, item by item | three items | — |
+| [Welcome parts](components/welcome-parts.html) | Choice cards and Factories on this network | choice cards, nearby list, empty | — |
+
+## Patterns
+
+| Pattern | Covers |
+|---|---|
+| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed |
+| [Feedback and loading](patterns/feedback-and-loading.html) | Which feedback for which event; skeletons in the shape of content |
+| [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
+| [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
+| [Dialogs and overlays](patterns/dialogs-and-overlays.html) | Dialog vs drawer; scrim, focus, Escape |
+| [Data tables and lists](patterns/data-tables-and-lists.html) | Computers table, job list, activity feed, [artifact downloads](patterns/data-tables-and-lists.html#artifacts), [workflow files](patterns/data-tables-and-lists.html#workflow-files), [workspace search](patterns/data-tables-and-lists.html#workspace-search) |
+| [Notifications](patterns/notifications.html) | Toast vs banner; tone, persistence, actions |
+| [Content and tone](patterns/content-and-tone.html) | Voice, verbs, numbers, the error formula |
+
+## Tokens
+
+- [`tokens/tokens.css`](tokens/tokens.css) — the source of truth: primitives, semantic tokens (`--color-*`, `--text-*`, `--radius-*`, `--shadow-*`, `--duration-*`, `--z-*`, `--layout-*`, `--control-height-*`), dark on `:root`, light via `[data-theme="light"]` or the OS, and reduced-motion, more-contrast and forced-colours overrides.
+- [`tokens/tokens.json`](tokens/tokens.json) — DTCG export generated by `tokens_to_json.py`. Do not edit by hand.
+- [`tokens/contrast-pairs.json`](tokens/contrast-pairs.json) — every foreground/background pair the components rely on, checked in both themes.
+- [`assets/components.css`](assets/components.css) — the product stylesheet: BEM, token-driven, no raw colours.
+- [`assets/ds.css`](assets/ds.css), [`assets/ds.js`](assets/ds.js) — documentation chrome only.
+
+## Deviations from Magic Patterns
+
+| Where | Magic Patterns | Here | Why |
+|---|---|---|---|
+| Light ok text | `#1F7F55` | `#1E7C53` | 4.49:1 on Paper; now 4.6:1 |
+| Light warn text | `#9A6512` | `#976311` | 4.47:1 on Paper; now 4.6:1 |
+| Dark subtle text | `#827C73` | `#8A847A` | 4.5:1 on the raised ground |
+| Breakpoints | 640 / 768 / 1024 / 1280 | 576 / 768 / 992 / 1200 for layout; 640 for padding | L2-055 |
+| CPU column | hidden under 640 px | hidden under 768 px | L2-055 AC5 |
+| Running job titles | rows only select | links to the job drawer | L2-039 AC2 |
+| High priority ground | Signal at 15% | `--color-accent-subtle` | keeps 11px text at 4.5:1 |
+
+## Verification
+
+Run on 2026-12-19:
+
+| Check | Result |
+|---|---|
+| `check_design_system.py docs/design-system` | 84 pages (12 foundations, 63 components, 8 patterns, index) |
+| `check_contrast.py tokens/tokens.css --theme dark` / `--theme light` | 78 passed, 0 failed, 0 unresolved in each theme |
+| `tokens_to_json.py tokens/tokens.css` | 262 tokens written to `tokens.json` |
+
+## Changelog
+
+- 2026-12-19: first extraction from the mocks.
+- 2026-12-19: merged with `main`; the Issues Viewer uses this system. Requirement IDs renumbered (L1 +1, L2 +3).
+- 2026-12-19: reworked to implement the Magic Patterns design "Tutti App": dark-first theme, Inter + JetBrains Mono, 1px panel lines, the factory page (network ring, computers table, job list with status tracks, activity feed), new drawers and dialogs. New pages: network ring, computers table, status track, status dot, meter, slots (replaces slot meter), latency, kind tag, priority tag, status label, sync pill, status tabs, segmented control, activity feed, banner, job list, output log, settings parts, consent list, theme toggle, welcome parts. Retired: job board, job card, peer card, node pill, slot meter. Light ok and warn text darkened slightly for contrast.
+- 2026-12-21 · Added the workflow card, connection ports, canvas, inspector and Workflows shortcut using existing tokens.
+- 2026-12-21 · Added the workflow template row, inline delete confirmation and save actions to cards and forms.
+- 2026-12-21 · Documented loop cards, interval feedback, repeat scope and the active schedule.
+- 2026-12-21 · Added task generation controls and review and result rows for workflow jobs.
+- 2026-12-21 · Added shared and job parameter fields, insert controls and a run dialog with a prompt preview. All use existing tokens.
+- 2026-12-21 · Added grouped artifact downloads to Data tables and lists for Job Detail and Workflows. Existing type, space, button, border and feedback tokens cover all states. Underline producer links to distinguish them without colour.
+- 2026-12-21 · [Description lists](components/description-list.html#variants) and job prompts wrap long values inside their columns, including file paths and JSON.
+- 2026-12-21 · Added upload and download icons and extended the workflow list pattern to cover file selection, template actions and draft review.
+- 2026-12-22 · Added workspace search, match highlighting and active options using existing tokens.

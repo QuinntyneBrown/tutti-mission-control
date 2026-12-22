@@ -458,24 +458,3 @@
     --color-border-strong: CanvasText;
   }
 }
-
-/* Resolve board aliases on each theme boundary, including the embedded screen. */
-:root, [data-theme] {
-  --paper: var(--color-bg-canvas);
-  --surface: var(--color-bg-surface);
-  --ink: var(--color-fg-default);
-  --muted: var(--color-fg-muted);
-  --line: var(--color-border-default);
-  --brand: var(--color-fg-accent);
-  --wash: var(--color-accent-subtle);
-  --green: var(--color-success-fg);
-  --mint: var(--color-success-bg);
-  --red: var(--color-danger-fg);
-  --overlay: var(--color-bg-backdrop);
-  --radius: var(--radius-lg);
-  --gap: var(--space-4);
-  --space: var(--space-6);
-  --speed: var(--duration-fast);
-  --shadow: var(--shadow-1);
-  --font: var(--font-family-sans);
-}

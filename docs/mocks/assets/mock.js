@@ -16,6 +16,12 @@
   }
   function applyTheme(theme, persist) {
     root.dataset.theme = theme;
+    document.querySelectorAll('.preview iframe').forEach(function (frame) {
+      var url = new URL(frame.src);
+      url.searchParams.set('theme', theme);
+      url.searchParams.set('chrome', '0');
+      frame.src = url.href;
+    });
     if (persist) store('mock-theme', theme);
     document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
       button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
@@ -44,6 +50,10 @@
   });
 
   document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && document.querySelector('.dialog')) {
+      document.querySelector('.dialog__header [data-act="board"]').click();
+      return;
+    }
     if (event.target.matches('input, textarea, select, [contenteditable]')) return;
     if (event.key === 't' && !event.metaKey && !event.ctrlKey && !event.altKey) applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
     if (event.key === 'Escape') {
@@ -53,7 +63,7 @@
   });
 
   // Carry the current theme across sibling-state links so a review stays consistent.
-  document.querySelectorAll('.mock-bar a[href]').forEach(function (link) {
+  document.querySelectorAll('.mock-bar a[href], .states a[href]').forEach(function (link) {
     link.addEventListener('click', function () {
       try {
         var url = new URL(link.href);
@@ -63,11 +73,19 @@
       } catch (e) { /* relative file URLs in some viewers */ }
     });
   });
+
+  document.addEventListener('click', function (event) {
+    var el = event.target.closest('[data-act]');
+    if (!el) return;
+    var id = el.textContent.includes('Succeeded') ? 'result' : el.dataset.act;
+    if (id === 'theme') {
+      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+      return;
+    }
+    var folder = ['login', 'board'].includes(id) ? 'pages' : 'dialogs';
+    var url = new URL('../../' + folder + '/' + id + '/default.html', location.href);
+    url.searchParams.set('theme', currentTheme());
+    if (root.dataset.chrome === 'off') url.searchParams.set('chrome', '0');
+    location.href = url.href;
+  });
 })();
-document.addEventListener('click', e=>{
-  const el=e.target.closest('[data-act]')
-  if(!el)return
-  const id=el.textContent.includes('Succeeded')?'result':el.dataset.act
-  if(id==='theme')return document.querySelector('[data-theme-toggle]').click()
-  location.href='../../'+(['login','board'].includes(id)?'pages':'dialogs')+'/'+id+'/default.html'
-})

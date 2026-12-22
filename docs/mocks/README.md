@@ -4,6 +4,17 @@ Static HTML mocks for every page, dialog and notification, in every state. Open 
 
 The [local state](pages/board/local.html) shows Home on first use. The local installation skips Login and omits Sign out on every board. Use `?theme=dark&chrome=0` to see the dark theme without gallery controls.
 
+## Shared styles
+
+The gallery and all 35 states load the [Tutti catalog](../design-system/index.html)
+fonts, tokens and component styles directly. The board layout and review
+controls live in `assets/mock.css`. The screens use fictional data. Run
+`npm run test:design` to check both themes at 360, 768 and 1280 px.
+
+The catalog mirrors [Tutti at ec917db](https://github.com/QuinntyneBrown/tutti/tree/ec917db5e6ee280346b61186eff65c70fddf024f/docs/design-system).
+Links outside that directory refer to the Tutti checkout, including its own
+mocks, issues, detailed designs and frontend sources.
+
 ## Coverage
 
 <!-- coverage:start -->
