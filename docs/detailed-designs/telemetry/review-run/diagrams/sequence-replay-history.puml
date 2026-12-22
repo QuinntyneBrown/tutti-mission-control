@@ -35,8 +35,8 @@ svc -> db : Read archive only
 db --> svc : Samples and events
 svc --> api : Bounded window
 api --> ui : History
-loop Until pause or end
- ui -> ui : Advance by elapsed time times speed, capped at end
+loop Until pause or directional boundary
+ ui -> ui : Apply signed elapsed time at selected rate [L2-019]
  ui -> ui : Recompute freshness at playhead [L2-012]
  ui -> ui : Clip series and align event state [L2-013]
 end

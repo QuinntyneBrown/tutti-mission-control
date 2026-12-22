@@ -50,6 +50,10 @@ parent. The numbered acceptance criteria remain in the specification.
 | L2-013 | [Review a recorded run](telemetry/review-run/README.md) | Telemetry |
 | L2-014 | [Resume live updates and bound history reads](telemetry/resume-dashboard/README.md) | Telemetry |
 | L2-015 | [Record Tutti observations](telemetry/record-observations/README.md) | Telemetry |
+| L2-016 | [Edit a dashboard layout](telemetry/edit-layout/README.md) | Telemetry |
+| L2-017 | [Register and configure telemetry tiles](telemetry/configure-tiles/README.md) | Telemetry |
+| L2-018 | [Register and configure telemetry tiles](telemetry/configure-tiles/README.md) | Telemetry |
+| L2-019 | [Review a recorded run](telemetry/review-run/README.md) | Telemetry |
 
 ## Magic Patterns view map
 
@@ -76,7 +80,7 @@ observations. The prototype simulates these operations.
 | **Stale** | Retain the last sample and its observation time beyond the freshness threshold. | [L2-012 AC4](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
 | **Chart table** | Inspect the chart values in a keyboard-accessible table. | [L2-011 AC3](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
 | **Faults** | Isolate failures and interruptions and locate an event on its timeline. | [L2-011 AC8](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
-| **Layout** | Choose visible tiles and save filters for this board. | [L2-011 AC7](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Layout** | Edit tile instances, order, sizes and settings. Save filters for this board. | [L2-011 AC7](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
 | **Machine details** | Inspect contact and Tutti separately, then filter by stable ID. | [L2-010 AC6](../specs/L2.md#l2-010-explain-machine-availability-and-job-counts) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
 | **Manage machines** | List paired machines on this board. | [L2-006 AC3](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
 | **Pair machine** | Issue a single-use code and await connector redemption. | [L2-004 AC11](../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) | [Protect boards and submissions](access/protect-boards/README.md) |
@@ -101,6 +105,16 @@ observations. The prototype simulates these operations.
 | **Local owner** | Enter Live without Sign out on a trusted installation. | [L2-008 AC1](../specs/L2.md#l2-008-keep-the-owner-signed-in-on-a-trusted-local-installation) | [Authorize the board owner](access/authorize-owner/README.md) |
 | **Boards** | Switch boards or create a private board. | [L2-006 AC19](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
 | **Empty board** | Show empty lanes and the New issue action. | [L2-006 AC19](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
+
+### Dashboard interactions
+
+| Control | Outcome | Acceptance criteria |
+| --- | --- | --- |
+| Edit layout | Change placement and size in Live or Review. Save or cancel the draft. | [L2-016](../specs/L2.md#l2-016-edit-and-restore-a-dashboard-grid) |
+| Add tile | Mount another registered type with an independent identity. | [L2-017](../specs/L2.md#l2-017-discover-and-host-registered-tile-types) |
+| Configure | Select metrics for a chart, table or list. | [L2-018](../specs/L2.md#l2-018-configure-telemetry-charts-and-tables-independently) |
+| Maximize and Restore | Inspect one tile without saving a layout change. | [L2-016 AC8](../specs/L2.md#l2-016-edit-and-restore-a-dashboard-grid) |
+| Backward and Continuous | Move through adjacent history while commands stay disabled. | [L2-019](../specs/L2.md#l2-019-replay-history-in-either-direction-across-windows) |
 
 ## Telemetry boundary
 

@@ -21,6 +21,19 @@ It sends no commands to Tutti. Use example values in the forms.
    Compare **Table** with the event history. Play, pause, change speed or
    type a time. **Return to live** refreshes targets before commands resume.
 
+## Compare tiles
+
+1. Open **Edit layout** in [Live or Review](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). Select **Telemetry chart** and **Add tile**. Choose **Active** under Metrics.
+2. Add a **Telemetry table** or **Telemetry list** and select **Waiting**. Use the settings button to rename either instance.
+3. Drag a tile by its heading or use the arrow controls. Choose **Full width**, **Tall** or both. **Save layout** keeps the arrangement for this board in the browser. **Cancel** discards the draft.
+4. Maximize a tile and press Escape to restore the grid. To reset the draft, select **Restore all tiles**.
+
+## Replay earlier and later observations
+
+Open **Review** and choose **Backward** before pressing **Play**. Pause, change the rate and switch to **Forward**. Select **Continuous** to load the next window in the chosen direction. The example archive uses local data from 10:00 to 10:15 UTC. An interval inside those bounds allows movement across either edge.
+
+Layout editing remains available during Review. **Return to live** restores the live selection and refreshes targets before submission resumes.
+
 ## Explore other states
 
 Use the Live screen’s state selector to inspect the command, machine, layout,

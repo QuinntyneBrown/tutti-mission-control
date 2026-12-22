@@ -1,0 +1,43 @@
+@startuml
+title Registered tile instances
+class TileRegistry {
+ +registerTile(definition: TileDefinition): Result
+ +resolve(key: string): TileDefinition
+}
+class TileDefinition {
+ +key: string
+ +label: string
+ +component: Type
+ +defaults: TileSettings
+ +validate(settings: TileSettings): Result
+}
+interface IDashboardTile<TSettings> {
+ +settings: TSettings
+ +context: TileContext
+}
+class TileContext {
+ +instanceId: Guid
+ +editing: Signal
+ +maximized: Signal
+ +focus(): void
+ +remove(): void
+ +maximize(): void
+ +restore(): void
+}
+class TileBindings {
+ +generation: long
+ +apply(keys: Interest[]): Result
+ +dispose(): void
+}
+class DashboardFeed {
+ +subscribe(key: Interest): Handle
+}
+TileRegistry "1" o-- "*" TileDefinition
+TileDefinition ..> IDashboardTile : constructs
+IDashboardTile *-- TileContext
+IDashboardTile *-- TileBindings
+TileBindings --> DashboardFeed : shares
+IDashboardTile <|.. TelemetryChart
+IDashboardTile <|.. TelemetryTable
+IDashboardTile <|.. TelemetryList
+@enduml

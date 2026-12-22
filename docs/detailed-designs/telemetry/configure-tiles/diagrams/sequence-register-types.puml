@@ -1,0 +1,50 @@
+@startuml
+title Register and restore tile types
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "TileHost" as ui
+participant "TileRegistry" as host
+end box
+box "Backend — ASP.NET Core" #D1FADF
+participant "LayoutEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "LayoutService" as svc
+end box
+box "Backend — SQLite" #FFF4E5
+database "LayoutStore" as db
+end box
+loop Installed plugin definitions
+ ui -> host : Register validated type [L2-017]
+ host --> ui : Accepted or diagnostic
+end
+ui -> api : Load board layout
+api -> svc : Authorize owner [L2-015]
+svc -> db : Read placements
+db --> svc : Type keys and settings
+svc --> api : Scoped layout
+api --> ui : Ordered instances
+loop Each placement
+ ui -> host : Resolve type and validate settings
+ alt Available
+  host --> ui : Component and typed settings
+  ui -> ui : Create instance context
+ else Missing or invalid
+  host --> ui : Show removable placeholder
+ end
+end
+@enduml

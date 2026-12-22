@@ -1,0 +1,48 @@
+@startuml
+title Change a tile configuration
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "TileHost" as ui
+participant "TileBindings" as host
+end box
+box "Backend — ASP.NET Core" #D1FADF
+participant "FeedEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "DeliveryService" as svc
+end box
+box "Backend — SQLite" #FFF4E5
+database "TelemetryStore" as db
+end box
+ui -> host : Apply metrics and resolution [L2-018]
+break Invalid type or over 500 distinct interests
+ host --> ui : Field error, keep active bindings
+end
+host -> api : Request authorized series
+api -> svc : Verify scope and catalog [L2-015]
+svc -> db : Read streamed or downsampled records
+db --> svc : Timestamped series
+svc --> api : Validated selection
+api --> host : Records and units
+host -> host : Ignore stale generations
+host --> ui : Commit new bindings and release removed keys
+ui -> host : Dispose tile
+opt Last consumer
+ host -> api : Close shared interest [L2-014]
+ api --> host : Released
+end
+@enduml

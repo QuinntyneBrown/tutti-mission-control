@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Configure telemetry tiles
+Person(owner,"Board owner")
+System_Boundary(mc,"Tutti Mission Control") {
+Container(ui,"Dashboard","Angular")
+Container(api,"Board API","ASP.NET Core")
+ContainerDb(db,"Board database","SQLite")
+}
+Rel(owner,ui,"Compare selected telemetry series")
+Rel(ui,api,"Validate configurations and read series","HTTPS")
+Rel(api,db,"Reads board metrics and samples")
+@enduml

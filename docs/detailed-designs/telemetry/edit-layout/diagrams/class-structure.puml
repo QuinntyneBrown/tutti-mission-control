@@ -1,0 +1,34 @@
+@startuml
+title Dashboard layout
+class DashboardGrid {
+ +maximizedId: Guid?
+ +restore(): void
+ +maximize(id: Guid): void
+}
+class LayoutEditor {
+ +draft: DashboardLayout
+ +move(id: Guid, index: int): void
+ +resize(id: Guid, size: Span): void
+ +cancel(): void
+}
+class DashboardLayout {
+ +boardId: Guid
+ +revision: long
+ +validate(): bool
+}
+class TileInstance {
+ +id: Guid
+ +typeKey: string
+ +position: int
+ +size: Span
+ +settings: TileSettings
+}
+class LayoutService {
+ +save(draft: DashboardLayout): Revision
+}
+DashboardGrid --> DashboardLayout : displays
+DashboardGrid --> LayoutEditor : opens
+LayoutEditor --> DashboardLayout : copies
+DashboardLayout "1" *-- "1..*" TileInstance
+LayoutEditor ..> LayoutService : via HTTPS
+@enduml

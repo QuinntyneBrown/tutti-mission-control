@@ -5,6 +5,9 @@ skinparam shadowing false
 class ReviewPanel {
   +playhead: Instant
   +speed: double
+  +direction: Direction
+  +continuous: bool
+  +pause(): void
   +seek(time: Instant): void
 }
 class HistoryEndpoints {
@@ -28,4 +31,12 @@ class TelemetryStore {
   +boardId: Guid
   +load(): Sample[]
 }
+class HistoryBuffer {
+ +generation: long
+ +adjacent: HistoryPage
+ +prefetch(direction: Direction): void
+ +invalidate(): void
+}
+ReviewPanel *-- HistoryBuffer
+HistoryBuffer ..> HistoryEndpoints : adjacent page
 @enduml

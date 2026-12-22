@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Configure telemetry tiles
+Container_Boundary(shell,"Angular dashboard") {
+Component(reg,"TileRegistry","TypeScript","Validates installed definitions")
+Component(host,"TileHost","Angular","Creates scoped tile contexts")
+Component(tile,"TelemetryChart / Table / List","Angular")
+Component(bind,"TileBindings","Angular signals")
+Component(feed,"DashboardFeed","Angular")
+}
+Container(api,"FeedEndpoints","ASP.NET Core")
+Rel(host,reg,"Resolves a type key")
+Rel(host,tile,"Mounts a configured instance")
+Rel(tile,bind,"Selects metric keys")
+Rel(bind,feed,"Shares authorized interests")
+Rel(feed,api,"Loads scoped values","HTTPS")
+@enduml

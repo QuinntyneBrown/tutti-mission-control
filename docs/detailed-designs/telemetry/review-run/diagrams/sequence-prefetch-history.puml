@@ -1,0 +1,49 @@
+@startuml
+title Prefetch adjacent history
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide footbox
+box "Frontend — Angular dashboard" #E0F2FE
+participant "ReviewPanel" as ui
+participant "HistoryBuffer" as host
+end box
+box "Backend — ASP.NET Core" #D1FADF
+participant "HistoryEndpoints" as api
+end box
+box "Backend — Domain" #ECFDF3
+participant "HistoryQuery" as svc
+end box
+box "Backend — SQLite" #FFF4E5
+database "TelemetryStore" as db
+end box
+ui -> host : Set direction and generation [L2-019]
+host -> api : Fetch one adjacent interval
+api -> svc : Verify board and requested bounds [L2-015]
+svc -> db : Seek by time and sequence
+db --> svc : Scoped records and baseline
+svc --> api : Archive page
+api --> host : Segment or failure
+alt Obsolete generation
+ host -> host : Discard response
+else Fetch failed
+ host --> ui : Pause at edge and offer Retry
+else Valid segment
+ host -> host : Exclude duplicate boundary records
+ host --> ui : Ready, keep future samples hidden
+ ui -> host : Cross boundary
+ host -> host : Promote segment and release expired pages
+ host --> ui : Render through playhead only [L2-013]
+end
+@enduml

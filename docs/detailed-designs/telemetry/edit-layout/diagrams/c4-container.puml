@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Edit a dashboard layout
+Person(owner,"Board owner")
+System_Boundary(mc,"Tutti Mission Control") {
+Container(ui,"Dashboard","Angular")
+Container(api,"Board API","ASP.NET Core")
+ContainerDb(db,"Board database","SQLite")
+}
+Rel(owner,ui,"Arrange and focus dashboard tiles")
+Rel(ui,api,"Save and restore tile placements","HTTPS")
+Rel(api,db,"Stores authorized revisions")
+@enduml

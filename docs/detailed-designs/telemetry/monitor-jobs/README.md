@@ -18,7 +18,7 @@ A run filter narrows charts and events together. Clearing it restores the board 
 
 The **Job counts** tile switches between Chart and Table with a common sample set. Both identify active and waiting jobs, source and UTC observation time. A 5, 15 or 30 minute range applies to counts and events. The **Events** tile switches between All and Faults without changing counts. Selecting a row focuses that run and timeline entry. Clearing the run restores the prior scope. A new machine selection discards the previous run and event focus.
 
-**Dashboard layout** edits Job counts, Machines, Runs and Events in a draft. Save layout needs at least one visible tile. Restore all tiles selects all four in the draft. Cancel discards edits. The authorized board stores tile visibility, machine ID, trailing range, Chart or Table and All or Faults. It excludes open dialogs, credentials and samples. Reopening a layout fetches current data through the [live delivery service](../resume-dashboard/README.md).
+**Edit layout** opens a [grid draft](../edit-layout/README.md) with the four defaults or the saved [tile instances](../configure-tiles/README.md). Save layout needs at least one visible tile. Restore all tiles selects all four in the draft. Cancel discards edits. The authorized board stores tile visibility, machine ID, trailing range, Chart or Table and All or Faults. It excludes open dialogs, credentials and samples. Reopening a layout fetches current data through the [live delivery service](../resume-dashboard/README.md).
 
 ## Requirements
 

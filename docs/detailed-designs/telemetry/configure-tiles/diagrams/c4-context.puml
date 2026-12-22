@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Configure telemetry tiles
+Person(owner,"Board owner")
+System(mc,"Tutti Mission Control")
+Rel(owner,mc,"Compare selected telemetry series")
+@enduml

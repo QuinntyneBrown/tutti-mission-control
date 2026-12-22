@@ -27,7 +27,7 @@ end box
 box "Backend — Storage" #FFF4E5
 database "TelemetryStore" as db
 end box
-ui -> ui : Edit tile visibility in a draft
+ui -> ui : Edit instances, sizes and positions [L2-016]
 break Cancel or no tiles selected
  ui -> ui : Discard on Cancel or disable Save layout
 end

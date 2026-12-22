@@ -16,7 +16,8 @@ class Selection {
   +faultsOnly: bool
 }
 class DashboardLayout {
-  +tiles: TileKind[]
+  +tiles: TileInstance[]
+  +revision: long
   +tableView: bool
   +save(): void
 }
