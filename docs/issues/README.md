@@ -14,3 +14,4 @@
 - [012 Align Mission Control requirements with the engineering requirements format](012-requirements.md)
 - [013 Design the Angular frontend and .NET backend](013-detailed-designs.md)
 - [014 Remove frontend and backend code implementation](014-remove-implementation.md)
+- [021 Design the Mission Control owner flows in Magic Patterns](021-magic-patterns.md)
