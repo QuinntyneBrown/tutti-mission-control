@@ -14,7 +14,13 @@ Choose **Any available machine** or reserve work for a named computer. Its stabl
 
 ## Implementation status
 
-[Issue 014](docs/issues/014-remove-implementation.md) removed the Node.js board, gateway and connector. The Angular and .NET applications are design targets. The [Issues Viewer](#development) remains runnable.
+[Issue 014](docs/issues/014-remove-implementation.md) removed the Node.js board, gateway and connector. [Epic 026](docs/issues/026-mission-control.md) tracks the [rebuild](docs/issues/implementation-plan.md). The .NET store accepts standalone jobs and returns durable receipts through generated Angular and C# codecs. The owner UI, HTTP host and connector are pending. The [Issues Viewer](#development) remains runnable.
+
+Use Node 24 and the .NET 10 SDK. Run `npm ci` and `npm test` from the root. The suite builds both message packages and runs the store against a temporary SQLite database.
+
+### Update the message contract
+
+Edit [the board contract](contracts/messages.json) and bump its version. Use [tutti-protocol at f43efe0](https://github.com/QuinntyneBrown/tutti-protocol/tree/f43efe0ef94227a74f7568471fe98fb362a208c4) in a sibling checkout or set `TUTTI_PROTOCOL` to its directory. Run `npm run generate:messages`, `npm install` and `npm test`. Review both generated directories and the lockfile together. Normal builds use the checked-in outputs.
 
 <details>
 <summary>Historical Node.js setup and operation</summary>

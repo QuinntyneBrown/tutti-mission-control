@@ -8,3 +8,7 @@ data/
 *.key
 .DS_Store
 test-results/
+
+backend/**/bin/
+backend/**/obj/
+frontend/messages/dist/

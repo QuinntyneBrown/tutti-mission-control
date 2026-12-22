@@ -16,7 +16,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 
 ## Slices
 
-- [ ] [027 Persist standalone jobs and recover receipts](027-job-receipts.md)
+- [x] [027 Persist standalone jobs and recover receipts](027-job-receipts.md)
 - [ ] [028 Authenticate remote owners](028-owner-session.md)
 - [ ] [029 Open and create private boards](029-boards.md)
 - [ ] [030 Run a job from the board](030-run-job.md)

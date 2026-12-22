@@ -2,7 +2,7 @@
 
 | Rank | Area | Journey | Owner action and outcome | Completion % | Effort (days) | Requirements |
 | ---: | --- | --- | --- | ---: | ---: | --- |
-| 1 | J01 · Dispatch | Run a new job | Submit a standalone prompt directly to Ready and recover the same receipt after a lost response. | 0% | 1.5 | L2-001, L2-004, L2-006 |
+| 1 | J01 · Dispatch | Run a new job | Submit a standalone prompt directly to Ready and recover the same receipt after a lost response. | 50% | 4 | L2-001, L2-004, L2-006 |
 | 2 | J01 · Dispatch | Run a workflow | Check the target’s advertised version, refresh changed choices and supply required inputs before running. | 0% | 2 | L2-001, L2-005 |
 | 3 | J01 · Dispatch | Run work through local Tutti | Have the claiming connector poll outbound and submit approved jobs to its own `https://tutti.local` instance. | 0% | 3 | L2-002, L2-005 |
 | 4 | J02 · Monitoring and review | Follow a command | Select Follow run on the receipt. Distinguish the claim, queued jobs, execution machine and final outcome. | 0% | 2 | L2-001, L2-003, L2-005, L2-011 |

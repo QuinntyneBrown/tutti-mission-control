@@ -22,6 +22,12 @@ In `backend/`, `WorkEndpoints` accepts the historical JSON contracts from `compo
 
 In Live, `ComposeDialog` shows the target, advertised version and required inputs. Missing required values disable Run. During [historical review](../../telemetry/review-run/README.md), the dashboard disables both Run and Release until the live target refresh succeeds.
 
+### Standalone jobs for Any eligible
+
+[027](../../../issues/027-job-receipts.md) starts inside the service boundary. The future endpoint supplies the authorized board ID separately. The generated SubmitJob reader accepts only submissionId and prompt. The service rejects blank values and derives the title from the first nonblank line. This path always leaves the machine unassigned.
+
+A SQLite write transaction serializes competing submissions. A unique board and submission pair identifies the original request. Compare the complete prompt ordinally before returning a stored ID. A mismatch raises a conflict. A new item and its timestamped Ready event commit together. JobReceipt carries the immutable item ID, initial status and event time. Follow run will query subsequent history separately.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) defines the acceptance criteria.
@@ -29,6 +35,7 @@ The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) def
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | `L2-001` | `L1-001` | The owner must control when written issues become eligible for execution. Running a job or workflow authorizes it immediately. |
+| `L2-004` | `L1-003` | The service must separate owner and machine access, validate writes and preserve board data across restarts. Concurrent claims and repeated submissions must have a single effect. |
 
 ## Diagrams
 

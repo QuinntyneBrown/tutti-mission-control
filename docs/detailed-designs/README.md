@@ -18,8 +18,9 @@ network boundary. The board stores work while the worker is offline.
 ## Implementation status
 
 [Issue 014](../issues/014-remove-implementation.md) removed the earlier application.
-The paths above describe proposed projects. The repository currently tests
-the Issues Viewer and checks numbered issues. The [operations guide](../operations.md)
+[027](../issues/027-job-receipts.md) implements the SQLite job store in MissionControl.Api
+and generated messages in backend/Messages and frontend/messages. The HTTP host,
+Angular screens and worker remain planned. The [operations guide](../operations.md)
 and [verification record](../verification.md) describe the previous implementation.
 
 The [historical overview](dispatch/board/README.md) and

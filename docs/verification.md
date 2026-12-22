@@ -1,5 +1,9 @@
 # Verification
 
+[027](issues/027-job-receipts.md) passed the [receipt acceptance test](../tests/job-receipts.test.mjs) with generated TypeScript and C# serializers. It exercises competing processes, restart, exact replay, conflict, malformed input and board isolation. The probe supplies a trusted board ID and does not test HTTP authentication.
+
+## Historical Node implementation
+
 Run `npm ci`, install Chromium using `npx playwright install chromium`, then run `npm test` and `npm run test:design`.
 
 | Check | Evidence |

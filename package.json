@@ -7,11 +7,15 @@
   },
   "scripts": {
     "issues": "node tools/issues-viewer/server.mjs",
-    "test": "node tools/verify-issues.mjs && node --test",
-    "test:design": "node tools/design-check.mjs"
+    "test": "npm run build --workspace frontend/messages && node tools/verify-issues.mjs && node --test",
+    "test:design": "node tools/design-check.mjs",
+    "generate:messages": "node tools/generate-messages.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "playwright": "1.66.1"
-  }
+  },
+  "workspaces": [
+    "frontend/messages"
+  ]
 }
