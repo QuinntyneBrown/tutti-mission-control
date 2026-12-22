@@ -8,3 +8,4 @@
 - [006 Use the board on a phone or desktop](006-web.md)
 - [007 Verify installation and operation](007-delivery.md)
 - [008 Run Dispatch alongside Tutti on local HTTPS](008-local-https.md)
+- [009 Keep the local owner signed in](009-local-owner.md)

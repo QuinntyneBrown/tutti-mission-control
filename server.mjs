@@ -27,14 +27,17 @@ async function readBody(req) {
   return data
 }
 
-export function createDispatch({ password, database = ':memory:', origin }) {
-  if (typeof password !== 'string' || password.length < 20)
+export function createDispatch({ password, database = ':memory:', origin, localOwner = false }) {
+  if (typeof localOwner !== 'boolean') throw Error('localOwner must be a boolean')
+  if (localOwner && origin !== 'https://tutti-dispatch.local')
+    throw Error('Local owner access requires https://tutti-dispatch.local')
+  if (!localOwner && (typeof password !== 'string' || password.length < 20))
     throw Error('Set DISPATCH_PASSWORD to a random secret of at least 20 characters')
   if (origin && (!origin.startsWith('https://') || new URL(origin).origin !== origin))
     throw Error('Set an HTTPS origin without a path')
   const store = openStore(database)
   const sessions = new Map()
-  const secret = hash(password)
+  const secret = localOwner ? null : hash(password)
   const cookieName = origin ? '__Host-dispatch' : 'dispatch'
   let failures = []
   const server = createServer(async (req, res) => {
@@ -52,6 +55,12 @@ export function createDispatch({ password, database = ':memory:', origin }) {
     try {
       const base = origin || 'http://127.0.0.1:' + server.address().port
       if (req.headers.host !== new URL(base).host) throw { status: 421 }
+      if (localOwner) {
+        // The HTTPS gateway checks the client peer and connects over IPv4 loopback.
+        if (req.socket.remoteAddress !== '127.0.0.1') throw { status: 421 }
+        if (req.headers.origin !== undefined && req.headers.origin !== base) throw { status: 403 }
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+      }
       const url = new URL(req.url, base)
       if (url.origin !== base) throw { status: 403 }
       const path = url.pathname
@@ -69,42 +78,49 @@ export function createDispatch({ password, database = ':memory:', origin }) {
         const bearer = req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1]
         return send(200, store.agent(path.slice(5), body, bearer))
       }
-      const now = Date.now()
-      for (const [id, expires] of sessions) if (now >= expires) sessions.delete(id)
-      const cookie = req.headers.cookie
-        ?.split(/; */)
-        .find((c) => c.startsWith(cookieName + '='))
-        ?.split('=')[1]
-      const setCookie = (value, age) =>
-        res.setHeader(
-          'Set-Cookie',
-          cookieName +
-            '=' +
-            value +
-            '; HttpOnly; Path=/; SameSite=Strict; Max-Age=' +
-            age +
-            (origin ? '; Secure' : ''),
-        )
-      if (write && path === '/api/login') {
-        failures = failures.filter((at) => at > now - 60000)
-        if (failures.length >= 10) throw { status: 429 }
-        if (typeof body.password !== 'string' || !timingSafeEqual(hash(body.password), secret)) {
-          failures.push(now)
-          throw { status: 401 }
+      if (req.headers.authorization !== undefined) throw { status: 401 }
+      if (localOwner) {
+        if (path === '/api/login' || path === '/api/logout') throw { status: 404 }
+      } else {
+        const now = Date.now()
+        for (const [id, expires] of sessions) if (now >= expires) sessions.delete(id)
+        const cookie = req.headers.cookie
+          ?.split(/; */)
+          .find((c) => c.startsWith(cookieName + '='))
+          ?.split('=')[1]
+        const setCookie = (value, age) =>
+          res.setHeader(
+            'Set-Cookie',
+            cookieName +
+              '=' +
+              value +
+              '; HttpOnly; Path=/; SameSite=Strict; Max-Age=' +
+              age +
+              (origin ? '; Secure' : ''),
+          )
+        if (write && path === '/api/login') {
+          failures = failures.filter((at) => at > now - 60000)
+          if (failures.length >= 10) throw { status: 429 }
+          if (typeof body.password !== 'string' || !timingSafeEqual(hash(body.password), secret)) {
+            failures.push(now)
+            throw { status: 401 }
+          }
+          const id = token()
+          sessions.set(id, now + 43200000)
+          setCookie(id, 43200)
+          return send(200, { ok: true })
         }
-        const id = token()
-        sessions.set(id, now + 43200000)
-        setCookie(id, 43200)
-        return send(200, { ok: true })
+        if (!sessions.has(cookie)) return send(401, { error: 'Sign in again.', loginRequired: true })
+        if (write && path === '/api/logout') {
+          sessions.delete(cookie)
+          setCookie('', 0)
+          return send(200, { ok: true })
+        }
       }
-      if (!sessions.has(cookie) || req.headers.authorization) throw { status: 401 }
-      if (write && path === '/api/logout') {
-        sessions.delete(cookie)
-        setCookie('', 0)
-        return send(200, { ok: true })
+      if (req.method === 'GET' && path === '/api/board') {
+        const board = store.board(Number(url.searchParams.get('id') || 1))
+        return send(200, { ...board, localOwner })
       }
-      if (req.method === 'GET' && path === '/api/board')
-        return send(200, store.board(Number(url.searchParams.get('id') || 1)))
       if (write && path.startsWith('/api/')) return send(200, store.owner(path.slice(5), body))
       throw { status: 404 }
     } catch (e) {
@@ -114,7 +130,7 @@ export function createDispatch({ password, database = ':memory:', origin }) {
         error:
           e.publicMessage ||
           {
-            401: 'Sign in again.',
+            401: 'Access denied.',
             403: 'Access denied.',
             409: 'The issue changed. Refresh and try again.',
             429: 'Too many attempts. Wait a minute.',
@@ -133,7 +149,12 @@ if (import.meta.main) {
   const origin = process.env.DISPATCH_ORIGIN
   if (!origin && process.env.NODE_ENV === 'production') throw Error('Set DISPATCH_ORIGIN')
   mkdirSync(dirname(database), { recursive: true })
-  const server = createDispatch({ database, origin, password: process.env.DISPATCH_PASSWORD })
+  const server = createDispatch({
+    database,
+    origin,
+    password: process.env.DISPATCH_PASSWORD,
+    localOwner: process.env.DISPATCH_LOCAL_OWNER === '1',
+  })
   server.listen(Number(process.env.PORT || 4310), '127.0.0.1', () =>
     console.log('Dispatch listening on loopback port', server.address().port),
   )

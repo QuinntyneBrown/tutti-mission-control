@@ -1,0 +1,31 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Frontend — Dispatch" #E0F2FE
+  participant Browser
+end box
+box "Backend — HTTPS" #D1FADF
+  participant Gateway
+  participant Dispatch
+end box
+box "Backend — Storage" #FFF4E5
+  database SQLite
+end box
+Browser -> Gateway : Open or refresh board
+Gateway -> Dispatch : GET /api/board after routing checks (L2-007)
+alt Invalid host, origin or peer
+  Dispatch --> Gateway : Deny access
+  Gateway --> Browser : Error
+else Password mode without a valid session
+  Dispatch --> Gateway : 401 (L2-004)
+  Gateway --> Browser : Prompt for password
+else Valid session or trusted local owner
+  Dispatch -> SQLite : Read selected board
+  SQLite --> Dispatch : Board data
+  Dispatch --> Gateway : Board with owner mode (L2-008)
+  Gateway --> Browser : Render Sign out only for password sessions
+end
+@enduml

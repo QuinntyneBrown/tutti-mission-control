@@ -14,7 +14,8 @@
 | Limit machine permissions | Set local allowlists to control which work the connector accepts. | 100% | 1 |
 | Browse workflows | Choose from the last advertised catalog without exporting workflow definitions. | 100% | 1.5 |
 | Run claimed work | Let Tutti’s factory schedule jobs independently of the claimant. | 100% | 1.5 |
-| Sign in as owner | Authenticate to access only your own private boards. | 100% | 2 |
+| Sign in as owner | Sign in with a password on hosted boards and sign out when done. | 100% | 2 |
+| Stay signed in locally | Open the private local HTTPS board without a password, including after restart. | 100% | 1 |
 | Create a private board | Group issues, jobs, and workflow runs on an owner-only board. | 100% | 1 |
 | Review run history | Trace past runs, claiming machines, and outcomes. | 100% | 1 |
 | Recover after interruption | Resume tracking known runs without automatically requeuing interrupted work. | 100% | 1.5 |

@@ -26,13 +26,15 @@
       "route": "/",
       "requirements": [
         "L2-006",
-        "L2-004"
+        "L2-004",
+        "L2-008"
       ],
       "states": [
         "default",
         "loading",
         "error",
-        "empty"
+        "empty",
+        "local"
       ],
       "not_applicable": {}
     },

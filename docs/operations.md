@@ -10,11 +10,12 @@ dispatch.example.org {
 }
 ```
 
-Set the origin to match the external URL exactly. The service checks Host, JSON content type, browser origin and the session cookie. The owner session expires after 12 hours or on restart. Failed logins are limited to ten per minute per service. Restrict access at the proxy as appropriate for your host. There is one shared owner identity and no registration or team access.
+Set the origin to match the external URL exactly. The service checks Host, JSON content type, browser origin and the session cookie. Password sessions expire after 12 hours or on restart. Failed logins are limited to ten per minute per service. Restrict access at the proxy as appropriate for your host. There is one shared owner identity and no registration or team access.
 
 | Setting | Meaning |
 |---|---|
-| DISPATCH_PASSWORD | Required random secret with at least 20 characters. Restart with a new secret to rotate it. |
+| DISPATCH_PASSWORD | Random secret with at least 20 characters. Required unless local owner access is enabled. Restart with a new secret to rotate it. |
+| DISPATCH_LOCAL_OWNER | Set to `1` only behind the private loopback gateway for `https://tutti-dispatch.local`. Defaults to off. Any other origin with this option enabled prevents startup. |
 | DISPATCH_ORIGIN | External HTTPS origin. Required in production. With no origin, only the local HTTP address is supported. |
 | PORT | Loopback listener, default 4310 |
 | DISPATCH_DB | Board database, default data/dispatch.sqlite |
@@ -46,7 +47,9 @@ If a Run response is lost, resubmit from the same open form without editing it. 
 
 ## Share a local HTTPS listener with Tutti
 
-For a private installation on the same Mac, use `https://tutti-dispatch.local` for both `DISPATCH_ORIGIN` and `DISPATCH_URL`. Keep `TUTTI_URL=https://tutti.local`. The two origins have separate cookies. Use the standard production server on `127.0.0.1:4310`.
+For a private installation on the same Mac, use `https://tutti-dispatch.local` for both `DISPATCH_ORIGIN` and `DISPATCH_URL`. Keep `TUTTI_URL=https://tutti.local`. Use the production server on `127.0.0.1:4310`.
+
+**Anyone with local access can read the board, pair machines and release work in local owner mode.** Use this mode only on a trusted single-user computer. Keep the gateway's loopback peer, TLS name and Host checks in place. Never expose this mode through a tunnel, network listener or another reverse proxy. A proxy on the same computer can appear local to Dispatch.
 
 1. Register the Dispatch name on loopback. On macOS, a login service can keep `dns-sd -P "Tutti Dispatch" _https._tcp local 443 tutti-dispatch.local 127.0.0.1` running.
 2. Issue a dedicated certificate for `tutti-dispatch.local` from the locally trusted CA. Keep the key outside the document root. Leave the existing certificates and trust settings intact.
@@ -62,8 +65,11 @@ httpsServer.on('request', (req, res) => {
 })
 ```
 
-4. Start the server and connector as separate services with automatic restart. Store the owner password, SQLite database and connector journal outside the checkout in a private directory. Pair once as described in [Connect a home machine](../README.md#connect-a-home-machine). Keep the journal and remove the pairing code from future launches.
-5. Verify `curl -fsS https://tutti-dispatch.local/ -o /dev/null` and the existing sites. The board API returns 401 before sign-in. Check **Machines** after restarting both processes.
+4. Set `NODE_ENV=production` and `DISPATCH_LOCAL_OWNER=1` in the server service. A launcher that calls `createDispatch` directly passes `localOwner: true` and the exact origin instead. Omit the password. Keep the SQLite database and connector journal in their existing private directory outside the checkout.
+5. Start the server and connector as separate services with automatic restart. For a new installation, pair once as described in [Connect a home machine](../README.md#connect-a-home-machine). Keep the journal and remove the pairing code from future launches.
+6. Verify `curl -fsS https://tutti-dispatch.local/api/board -o /dev/null` and the existing sites. Open the board in a private window. Check **Machines** after restarting the service. The board opens directly without a session cookie, password prompt or Sign out action. Lock the Mac when stepping away.
+
+To restore password sessions, remove the local owner setting, supply an owner password and restart the server. Reload the page. The board API then returns 401 until sign-in. The connector keeps its existing pairing in either mode.
 
 Create workflow templates in [Tutti](https://tutti.local/workflows/new). Save the template, review its permissions and add its ID to the connector's `DISPATCH_WORKFLOWS` list. Restart the idle connector with its original journal. **Run Workflow** now offers the template on the paired board. **New Job** accepts a standalone prompt when `DISPATCH_JOBS=1`. An explicit answer file lets Dispatch display the answer when `DISPATCH_RESULTS=1`. A run with only a process transcript shows the reference and status.
 

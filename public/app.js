@@ -54,7 +54,7 @@ async function api(path, body) {
   })
   const data = await res.json()
   if (!res.ok) {
-    if (res.status === 401 && path !== 'login') signIn()
+    if (res.status === 401 && data.loginRequired) signIn()
     throw Error(data.error)
   }
   return data
@@ -173,6 +173,7 @@ function card(issue) {
 }
 function render() {
   const focused = document.activeElement?.dataset.id
+  signOut.hidden = state.localOwner
   bar.hidden = false
   const n = state.machines.length
   const heading = el(
@@ -438,19 +439,20 @@ function machines() {
   )
 }
 
+const signOut = button('Sign out', async () => {
+  try {
+    await api('logout', {})
+    signIn()
+  } catch {
+    if (state) $('#connection').textContent = 'Could not sign out. Try again.'
+  }
+})
 $('.bar__inner').prepend(brand())
 $('.bar .actions').append(
   button('Boards', boards),
   button('Machines', machines),
   button('Theme', toggleTheme),
-  button('Sign out', async () => {
-    try {
-      await api('logout', {})
-      signIn()
-    } catch {
-      if (state) $('#connection').textContent = 'Could not sign out. Try again.'
-    }
-  }),
+  signOut,
 )
 await load()
 setInterval(() => {

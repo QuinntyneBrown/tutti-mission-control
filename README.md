@@ -25,7 +25,9 @@ npm test
 npm run test:design
 ```
 
-Set `DISPATCH_PASSWORD` to a unique, randomly generated owner password of at least 20 characters. Keep it in a password manager. For example, in Bash or Zsh, read it without saving the value in your shell history.
+The [private local HTTPS installation](docs/operations.md#share-a-local-https-listener-with-tutti) opens [Home](https://tutti-dispatch.local) directly, even after a restart. It trusts everyone on that computer. Use it only on a trusted, single-user Mac.
+
+For the standalone development server, set `DISPATCH_PASSWORD` to a unique, randomly generated owner password of at least 20 characters. Keep it in a password manager. For example, in Bash or Zsh, read it without saving the value in your shell history.
 
 ```sh
 read -rs DISPATCH_PASSWORD
@@ -34,8 +36,6 @@ npm start
 ```
 
 Open [the local board](http://127.0.0.1:4310). Use the numeric loopback address. Sign in, open **Boards** to create another board, or use **Home**. You can save and release work before connecting any machines.
-
-For a trusted HTTPS address on a Mac with Tutti installed, see [Share a local HTTPS listener with Tutti](docs/operations.md#share-a-local-https-listener-with-tutti).
 
 ## Connect a home machine
 
@@ -61,7 +61,7 @@ The connector polls every ten seconds. After pairing, unset `DISPATCH_PAIR_CODE`
 
 ## Host a remote board
 
-Run the app on a trusted public server with persistent storage behind an HTTPS reverse proxy. Set `NODE_ENV=production` and `DISPATCH_ORIGIN` to its exact HTTPS origin, without a trailing slash. Forward the original Host header to the loopback listener. Point each connector at that HTTPS origin. Keep the home Tutti API private. No inbound home port or VPN is required.
+Run the app on a trusted public server with persistent storage behind an HTTPS reverse proxy. Set `DISPATCH_PASSWORD`, leave `DISPATCH_LOCAL_OWNER` unset and use `NODE_ENV=production`. Set `DISPATCH_ORIGIN` to the exact HTTPS origin without a trailing slash. Forward the original Host header to the loopback listener. Point each connector at that HTTPS origin. Keep the home Tutti API private. No inbound home port or VPN is required.
 
 ## Development
 

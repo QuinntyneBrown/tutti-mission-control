@@ -2,6 +2,8 @@
 
 Static HTML mocks for every page, dialog and notification, in every state. Open [index.html](index.html) locally to browse them.
 
+The [local state](pages/board/local.html) shows Home on first use. The local installation skips Login and omits Sign out on every board. Use `?theme=dark&chrome=0` to see the dark theme without gallery controls.
+
 ## Coverage
 
 <!-- coverage:start -->
@@ -10,10 +12,10 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ### Pages
 
-| Screen | default | loading | empty | error | Requirements |
-|---|---|---|---|---|---|
-| Login (`login`) | [✅](pages/login/default.html) | [✅](pages/login/loading.html) | ➖ | [✅](pages/login/error.html) | `L2-006`, `L2-004` |
-| Board (`board`) | [✅](pages/board/default.html) | [✅](pages/board/loading.html) | [✅](pages/board/empty.html) | [✅](pages/board/error.html) | `L2-006`, `L2-004` |
+| Screen | default | loading | empty | error | local | Requirements |
+|---|---|---|---|---|---|---|
+| Login (`login`) | [✅](pages/login/default.html) | [✅](pages/login/loading.html) | ➖ | [✅](pages/login/error.html) |  | `L2-006`, `L2-004` |
+| Board (`board`) | [✅](pages/board/default.html) | [✅](pages/board/loading.html) | [✅](pages/board/empty.html) | [✅](pages/board/error.html) | [✅](pages/board/local.html) | `L2-006`, `L2-004`, `L2-008` |
 
 ### Dialogs
 

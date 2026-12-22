@@ -10,7 +10,7 @@ Run `npm ci`, install Chromium using `npx playwright install chromium`, then run
 | Owner journeys at phone and desktop widths in Chromium | tests/web.test.mjs |
 | Keyboard navigation, focus return and axe checks in two themes | tests/accessibility.test.mjs |
 | HTTPS configuration, session cookie and issue viewer | tests/operation.test.mjs |
-| Local routing, owner sign-in, connector enrollment, host isolation and upstream failure | tests/local-gateway.test.mjs |
+| Local routing, password sessions, local owner access, connector enrollment, host isolation and upstream failure | tests/local-gateway.test.mjs |
 | Navigation and layout for mock and component pages | tools/design-check.mjs |
 
 The automated suite uses isolated temporary databases. It does not require a running Tutti installation, production credentials or internet access once dependencies and the browser are installed.
@@ -30,3 +30,9 @@ The saved template remained unchanged. The run used isolated artifact jobs with 
 ## Shared local HTTPS
 
 A separate browser check used the installed sites with normal certificate verification. The owner signed in, submitted a prompt and used the answer as input to a two-step workflow. Both steps succeeded in Tutti. The output on the Home board matched the final step's explicit answer. A restart retained the pairing, workflow catalog, history and results. The original gateway sites still answered successfully. The recording and all local state stay on the owner's computer.
+
+## Local owner access
+
+For [009](issues/009-local-owner.md), the gateway tests advanced the server clock by 13 hours in local owner mode. Password mode still expired at 12 hours. The browser saved a draft on an isolated board, reloaded and reopened the draft in a fresh browser context after a service restart. The tests rejected foreign origins, non-local peers and machine credentials on owner routes.
+
+The installed HTTPS board opened in fresh desktop and phone browser contexts with certificate verification enabled. Neither browser sent a login request or received a session cookie. An open desktop tab continued polling after the server restarted. The board ID, issue count and machine pairings were unchanged. The connector advertised again after restart.
