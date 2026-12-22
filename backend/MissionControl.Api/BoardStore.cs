@@ -87,6 +87,34 @@ public sealed class BoardStore(string path)
             catch (SubmissionConflictException) { return Results.Conflict(); }
             catch (Exception e) when (e is ArgumentException or JsonException) { return Results.BadRequest(); }
         });
+        app.MapPost("/api/boards/{id}/drafts", (string id, Draft draft) =>
+        {
+            if (string.IsNullOrWhiteSpace(draft.Title) || string.IsNullOrWhiteSpace(draft.Description))
+                return Results.BadRequest();
+            using var db = Open();
+            if (!Exists(db,id)) return Results.StatusCode(403);
+            var job = Guid.NewGuid().ToString();
+            var now = DateTime.UtcNow.ToString("O");
+            return db.Write(() =>
+            {
+                db.Run("INSERT INTO jobs(id,board,submission,title,prompt,status,created) VALUES($0,$1,$0,$2,$3,'Backlog',$4)",
+                    job,id,draft.Title.Trim(),draft.Description,now);
+                db.Run("INSERT INTO history(job,status,at) VALUES($0,'Backlog',$1)",job,now);
+                return Results.Ok(new {id=job});
+            });
+        });
+        app.MapPost("/api/boards/{id}/release/{job}", (string id,string job) =>
+        {
+            using var db = Open();
+            return db.Write(() =>
+            {
+                if(db.Run("UPDATE jobs SET status='Ready' WHERE board=$0 AND id=$1 AND status='Backlog'",id,job)!=1)
+                    return Results.Conflict();
+                var now = DateTime.UtcNow.ToString("O");
+                db.Run("INSERT INTO history(job,status,at) VALUES($0,'Ready',$1)",job,now);
+                return Results.Ok(new JobReceiptMessage(job,"Ready",now));
+            });
+        });
         app.MapGet("/api/boards", () =>
         {
             using var db = Open();
@@ -105,8 +133,8 @@ public sealed class BoardStore(string path)
             using var db = Open();
             if (!Exists(db,id)) return Results.StatusCode(403);
             return Results.Ok(new { id, items = db.Rows(
-                "SELECT id,title,status,created FROM jobs WHERE board=$0 ORDER BY rowid DESC",
-                r=>new {id=r.GetString(0),title=r.GetString(1),status=r.GetString(2),created=r.GetString(3)},id) });
+                "SELECT id,title,status,created,prompt FROM jobs WHERE board=$0 ORDER BY rowid DESC",
+                r=>new {id=r.GetString(0),title=r.GetString(1),status=r.GetString(2),created=r.GetString(3),prompt=r.GetString(4)},id) });
         });
     }
 

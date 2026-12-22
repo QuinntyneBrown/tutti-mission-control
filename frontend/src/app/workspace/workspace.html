@@ -8,11 +8,12 @@
     }
   </div>
   @if(view()==='Board'){
+    <button class="btn" (click)="open('New issue')">New issue</button>
     <div class="console__board mission__lanes">
       @for(laneName of lanes;track laneName){
         <section class="panel"><div class="console__head"><h2 class="panel__title">{{laneName}}</h2></div>
           <div class="panel__scroll">@for(item of lane(laneName);track item.id){
-            <article class="console__inset">{{item.title}} · {{item.status}}</article>
+            <button class="console__row" (click)="detail.set(item);open('Issue details')">{{item.title}} · {{item.status}}</button>
           }@empty{<p class="empty">No items</p>}</div>
         </section>
       }
@@ -40,6 +41,19 @@
       @if(receipt();as saved){
         <p class="mono">{{saved.itemId}}</p><p>{{saved.createdAt}} · {{saved.status}}</p>
         <button class="btn btn--primary" (click)="follow(saved.itemId)">Follow run</button>
+      }
+      @if(modal()==='New issue'){
+        <label class="field">Title<input class="input" #heading (input)="title.set(heading.value)" required></label>
+        @if(title()&&!title().trim()){<p role="alert">Enter a title</p>}
+        <label class="field">Description<textarea #body class="textarea" (input)="description.set(body.value)" required></textarea></label>
+        @if(description()&&!description().trim()){<p role="alert">Enter a description</p>}
+        <button class="btn btn--primary" [disabled]="busy()||!title().trim()||!description().trim()" (click)="saveDraft()">Save to Backlog</button>
+      }
+      @if(modal()==='Issue details'){
+        <h3>{{detail()?.title}}</h3><p>{{detail()?.prompt}}</p>
+        @if(detail()?.status==='Backlog'){
+          <button class="btn btn--primary" [disabled]="busy()" (click)="saveDraft(true)">Move to Ready</button>
+        }
       }
       @if(error()){<p role="alert">{{error()}}</p>}
     </div>

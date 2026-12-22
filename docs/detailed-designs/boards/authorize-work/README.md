@@ -32,6 +32,10 @@ A SQLite write transaction serializes competing submissions. A unique board and 
 
 The browser creates one UUID per dialog. Retrying uses the same generated SubmitJob message. A changed prompt conflicts after commit. The receipt links to the saved board item.
 
+### 031 · Save and release a draft
+
+Save validates both draft fields and writes Backlog history. A conditional update and event insert in one transaction authorize the stored description once.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) defines the acceptance criteria.

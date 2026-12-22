@@ -26,4 +26,16 @@ static class Sql
         while(rows.Read()) list.Add(read(rows));
         return list;
     }
+
+    public static IResult Write(this SqliteConnection db, Func<IResult> action)
+    {
+        db.Run("BEGIN IMMEDIATE");
+        try
+        {
+            var result = action();
+            db.Run(result is IStatusCodeHttpResult { StatusCode: >= 400 } ? "ROLLBACK" : "COMMIT");
+            return result;
+        }
+        catch { db.Run("ROLLBACK"); throw; }
+    }
 }

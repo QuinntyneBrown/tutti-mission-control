@@ -11,6 +11,9 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  detail=signal<Item|null>(null);
+  title=signal('');
+  description=signal('');
   items=signal<Item[]>([]);
   busy=signal(false);
   receipt=signal<JobReceiptMessage|null>(null);
@@ -65,6 +68,7 @@ export class Workspace {
     }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
   }
   open(title:string){
+    this.title.set('');this.description.set('');
     this.submissionId=crypto.randomUUID();
     this.retry.set(false);this.conflict.set(false);this.receipt.set(null);
     this.error.set(''); this.modal.set(title);
@@ -97,5 +101,21 @@ export class Workspace {
   }
   follow(id:string){
     this.selected.set(id);this.view.set(id?'Live':'Board');this.close();void this.refresh();
+  }
+  async saveDraft(release=false){
+    if(this.busy())return;
+    this.busy.set(true);
+    try{
+      const path=release?'release/'+this.detail()!.id:'drafts';
+      const data=release?{}:{title:this.title(),description:this.description()};
+      const response=await this.auth.request('boards/'+this.board()!.id+'/'+path,data);
+      if(!response.ok)throw Error();
+      if(release){
+        this.receipt.set(deserializeJobReceipt(await response.text()));
+        this.modal.set('Submission receipt');
+      }else this.close();
+      await this.refresh();
+    }catch{this.error.set('Could not save. Check the issue and try again.')}
+    finally{this.busy.set(false)}
   }
 }
