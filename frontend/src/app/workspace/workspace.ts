@@ -15,6 +15,7 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  eventTime=signal('');
   samples=signal<Sample[]>([]);
   updated=signal('');
   share=signal(false);
@@ -179,6 +180,7 @@ export class Workspace {
     finally{this.busy.set(false)}
   }
   async inspect(item:Item){
+    this.eventTime.set('');
     this.history.set([]);
     this.detail.set(item);
     this.open(item.status==='Backlog'?'Issue details':'Run details');

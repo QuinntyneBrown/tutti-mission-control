@@ -20,6 +20,10 @@ The **Job counts** tile switches between Chart and Table with a common sample se
 
 **Edit layout** opens a [grid draft](../edit-layout/README.md) with the four defaults or the saved [tile instances](../configure-tiles/README.md). Save layout needs at least one visible tile. Restore all tiles selects all four in the draft. Cancel discards edits. The authorized board stores tile visibility, machine ID, trailing range, Chart or Table and All or Faults. It excludes open dialogs, credentials and samples. Reopening a layout fetches current data through the [live delivery service](../resume-dashboard/README.md).
 
+### 041 · Trace delays and faults
+
+A fault predicate filters the event list only. Observation times determine queue duration and event selection opens the matching command at that UTC time. The chart and table share a point set.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.

@@ -30,7 +30,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [038 Recover interrupted submissions](038-recovery.md)
 - [x] [039 Archive authorized observations](039-observations.md)
 - [x] [040 Show live counts and machines](040-live.md)
-- [ ] [041 Trace delays and faults](041-events.md)
+- [x] [041 Trace delays and faults](041-events.md)
 - [ ] [042 Resume bounded live reads](042-resume.md)
 - [ ] [043 Load historical intervals](043-interval.md)
 - [ ] [044 Synchronize playback and return to Live](044-playhead.md)

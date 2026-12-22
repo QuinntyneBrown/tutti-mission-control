@@ -28,3 +28,18 @@ test('live tiles and stable machine filter',async t=>{
  assert.ok(await page.getByLabel('Machine filter').inputValue())
  assert.deepEqual(await page.locator('.console__tile h2').allTextContents(),['Job counts','Machines','Runs','Events'])
 })
+
+// L2-010, L2-011
+test('inspect delays and faults without changing counts',async t=>{
+ const {page,click}=await live(t)
+ await click('Table')
+ await page.getByText('180 s').waitFor()
+ await click('Faults')
+ await page.getByRole("button",{name:"All",exact:true}).waitFor()
+ assert.equal(await page.locator('.dashboard__event').count(),1)
+ await page.getByText('Waiting 2',{exact:true}).waitFor()
+ await page.locator('.dashboard__event').click()
+ await page.getByText(/Event at/).waitFor()
+ await click('Close')
+ await click('Clear run')
+})

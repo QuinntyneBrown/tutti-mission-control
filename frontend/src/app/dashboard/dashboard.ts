@@ -9,6 +9,15 @@ import {Sample} from './sample';
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
+  eventTime=output<string>();
+  table=signal(false);
+  faults=signal(false);
+  isFault(s:Sample){return ['Failed','Interrupted','Cancelled'].includes(String(s.data.value['status']))}
+  events=computed(()=>this.visible().filter(e=>e.data.key==='state'&&(!this.faults()||this.isFault(e))));
+  locate(e:Sample){
+    const item=this.items().find(i=>i.id===e.data.run);
+    if(item){this.selected.set(item.id);this.inspect.emit(item);this.eventTime.emit(e.data.at)}
+  }
   items=input.required<Item[]>();
   machines=input.required<Machine[]>();
   samples=input.required<Sample[]>();
@@ -26,6 +35,7 @@ export class Dashboard {
   points=computed(()=>{
     const jobs=new Map<string,string>();
     const counts=new Map<string,number>();
+    const queued=new Map<string,number>();
     return this.scoped().map(s=>{
       const {source,job,key,value}=s.data;
       if(key==='state')jobs.set(source+':'+job,String(value['status']));
@@ -35,7 +45,11 @@ export class Dashboard {
           id.startsWith(source+':')&&(metric==='active'?state==='Running':['Queued','Blocked'].includes(state))).length);
       }
       const total=(metric:string)=>[...counts].reduce((n,[k,v])=>n+(k.endsWith(':'+metric)?v:0),0);
-      return {...s,active:total('active'),waiting:total('waiting')};
+      const id=source+':'+job;
+      if(['Queued','Blocked'].includes(String(value['status']))&&!queued.has(id))queued.set(id,s.time);
+      const wait=value['status']==='Running'&&queued.has(id)?(s.time-queued.get(id)!)/1000+' s':'Unknown';
+      if(value['status']==='Running')queued.delete(id);
+      return {...s,wait,active:total('active'),waiting:total('waiting')};
     });
   });
   visible=computed(()=>this.points().filter(p=>p.time>=this.reference()-this.range()*60000));

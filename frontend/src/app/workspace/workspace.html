@@ -23,7 +23,7 @@
   }@else{
     @for(id of [current.id];track id){
       <app-dashboard [items]="items()" [machines]="machines()" [samples]="samples()" [updated]="updated()"
-        [(selected)]="selected" (inspect)="inspect($event)"/>
+        [(selected)]="selected" (inspect)="inspect($event)" (eventTime)="eventTime.set($event)"/>
     }
   }
 }
@@ -106,6 +106,7 @@
       }
       @if(modal()==='Run details'){
         <h3>{{detail()?.title}}</h3><p class="mono">{{detail()?.id}}</p>
+        @if(eventTime()){<p>Event at {{eventTime()}}</p>}
         <p>Assignment · {{detail()?.machine||'Any eligible'}}</p>
         <p>Claimant · {{detail()?.claimant||'Unclaimed'}}</p>
         @if(!history().at(-1)?.report?.jobs?.length){<p>Acceptance unconfirmed</p>}

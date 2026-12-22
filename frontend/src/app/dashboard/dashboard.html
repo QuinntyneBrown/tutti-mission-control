@@ -11,18 +11,29 @@
 </div>
 <div class="console__tiles">
   <section class="console__tile">
-    <div class="console__head"><h2 class="panel__title">Job counts</h2></div>
+    <div class="console__head"><h2 class="panel__title">Job counts</h2>
+      <button class="btn" (click)="table.set(!table())">{{table()?'Chart':'Table'}}</button></div>
     <div class="console__inset">
       @if(points().at(-1);as last){
         <div class="console__filters"><strong>Active {{last.active}}</strong><strong>Waiting {{last.waiting}}</strong></div>
+        @if(table()){
+          <div class="console__table" tabindex="0" role="region" aria-label="Job count history">
+            <table class="table"><thead><tr><th>UTC</th><th>Machine</th><th>Active jobs</th><th>Waiting jobs</th><th>Wait</th></tr></thead>
+              <tbody>@for(p of visible();track p.sequence){
+                <tr><td>{{p.data.at}}</td><td>{{p.data.source}}</td><td>{{p.active}}</td><td>{{p.waiting}}</td><td>{{p.wait}}</td></tr>
+              }</tbody>
+            </table>
+          </div>
+        }@else{
         <div class="dashboard__plot" aria-label="Job counts over time">
           @for(p of visible();track p.sequence){
-            <div class="dashboard__sample" [title]="p.data.at">
+            <div class="dashboard__sample" tabindex="0" [title]="p.data.at+' · '+p.data.source+' · '+p.active+' active jobs · '+p.waiting+' waiting jobs'">
               <span [style.height.%]="100*p.active/peak()"></span>
               <span [style.height.%]="100*p.waiting/peak()"></span>
             </div>
           }
         </div>
+        }
       }@else{<p>{{updated()?'Missing':'Loading'}}</p>}
     </div>
   </section>
@@ -41,10 +52,11 @@
     }@empty{<p class="empty">No runs</p>}
   </section>
   <section class="console__tile">
-    <div class="console__head"><h2 class="panel__title">Events</h2></div>
-    @for(e of visible();track e.sequence){
-      @if(e.data.key==='state'){<p class="console__inset">{{e.data.at}} · {{e.data.job}} · {{e.data.value['status']}}</p>}
-    }@empty{<p class="empty">No events</p>}
+    <div class="console__head"><h2 class="panel__title">Events</h2>
+      <button class="btn" (click)="faults.set(!faults())">{{faults()?'All':'Faults'}}</button></div>
+    @for(e of events();track e.sequence){
+      <button class="console__row dashboard__event" (click)="locate(e)">{{e.data.at}} · {{e.data.job}} · {{e.data.value['status']}}</button>
+    }@empty{<p class="empty">{{faults()?'No faults':'No events'}}</p>}
   </section>
 </div>
 <dialog #details class="dashboard__details" aria-label="Machine details">
