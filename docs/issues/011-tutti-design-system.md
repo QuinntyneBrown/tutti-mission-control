@@ -1,6 +1,6 @@
 # 011 — Match Tutti’s design system and mock styling
 
-**Status:** Open · **Type:** Slice · **Journey:** J01
+**Status:** Completed · **Type:** Slice · **Journey:** J01
 
 ## Requirement and journey
 
@@ -27,3 +27,12 @@ The layout check fails on typography at 360 px (689 px wide). The job list
 also overflows at 1280 px (1285 px wide). At 768 px, job list, settings
 section and toast overflow in both themes. Keep the mirror exact pending
 resolution of the source layout issues.
+
+## Resolution
+
+[024](024-html-mocks.md) superseded the original snapshot with the verified
+Magic Patterns views and responsive catalog fixes. Rechecked the four previously
+overflowing examples at 360, 768 and 1280 CSS pixels in both themes with
+external font requests blocked. All 24 checks fit the viewport. The gallery
+continues to use the shared tokens and component stylesheet. This closes the
+design review only. Runtime accessibility verification remains in L2-006.
