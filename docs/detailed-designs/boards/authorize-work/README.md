@@ -36,6 +36,10 @@ The browser creates one UUID per dialog. Retrying uses the same generated Submit
 
 Save validates both draft fields and writes Backlog history. A conditional update and event insert in one transaction authorize the stored description once.
 
+### 033 · Advertise permissions and pin work
+
+The machine advertises prompt permission, display name and optional local reachability over its authenticated channel. A stable ID identifies a pin. Check new pins inside the write transaction and allow an unchanged saved assignment to wait.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) defines the acceptance criteria.

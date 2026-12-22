@@ -34,6 +34,16 @@
         <label class="field">New private board<input #name class="input" maxlength="100"></label>
         <button class="btn btn--primary" (click)="create(name.value)">Create board</button>
       }
+      @if(['New job','New issue'].includes(modal())||(modal()==='Issue details'&&detail()?.status==='Backlog')){
+        <label class="field">Assignment<select class="select" #assignment (change)="pin.set(assignment.value)">
+          <option value="">Any eligible</option>
+          @for(m of machines();track m.id){
+            <option [value]="m.id" [selected]="pin()===m.id" [disabled]="!m.jobs">{{m.name}} · {{m.id}}</option>
+          }
+          @if(pin()&&!pinned()){<option selected [value]="pin()">Unavailable · {{pin()}}</option>}
+        </select></label>
+        @if(pin()&&!pinned()?.online){<p role="status">Offline. This work will wait for the assigned machine.</p>}
+      }
       @if(modal()==='New job'){
         <label class="field">Prompt<textarea class="textarea" required #prompt></textarea></label>
         @if(conflict()){<button class="btn" (click)="follow('')">Inspect board</button>}
@@ -41,6 +51,7 @@
       }
       @if(receipt();as saved){
         <p class="mono">{{saved.itemId}}</p><p>{{saved.createdAt}} · {{saved.status}}</p>
+        <p>{{pin()||'Any eligible'}}</p>
         <button class="btn btn--primary" (click)="follow(saved.itemId)">Follow run</button>
       }
       @if(modal()==='New issue'){
@@ -59,6 +70,7 @@
       @if(modal()==='Machines'){
         @for(m of machines();track m.id){
           <p class="mono">{{m.name}} · {{m.id}}</p>
+          <p>{{m.online?'Online':'Offline'}} · {{m.contact||'No contact'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}} · Prompts {{m.jobs?'allowed':'disabled'}}</p>
           <button class="btn" (click)="target.set(m);modal.set('Revoke access')">Revoke access</button>
         }@empty{<p>No paired machines</p>}
         <button class="btn btn--primary" (click)="manage('pair')">Pair machine</button>

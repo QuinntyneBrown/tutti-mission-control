@@ -1,0 +1,3 @@
+namespace MissionControl.Api;
+
+internal record Advertisement(string Name,bool Jobs,bool? Reachable);

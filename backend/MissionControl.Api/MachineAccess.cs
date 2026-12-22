@@ -18,7 +18,14 @@ internal sealed class MachineAccess(BoardStore store)
     }
 
     internal static object List(SqliteConnection db,string board) =>
-        db.Rows("SELECT id,name FROM machines WHERE board=$0",r=>new {id=r.GetString(0),name=r.GetString(1)},board);
+        db.Rows("SELECT id,name,jobs,contact,reachable FROM machines WHERE board=$0",
+            r=>new {id=r.GetString(0),name=r.GetString(1),jobs=r.GetBoolean(2),
+                contact=r.IsDBNull(3)?(DateTimeOffset?)null:DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(3)),
+                online=!r.IsDBNull(3)&&r.GetInt64(3)>=DateTimeOffset.UtcNow.ToUnixTimeSeconds()-60,
+                reachable=r.IsDBNull(4)?(bool?)null:r.GetBoolean(4)},board);
+
+    internal static bool Permits(SqliteConnection db,string board,string? target) =>
+        target==null || db.Rows("SELECT jobs FROM machines WHERE board=$0 AND id=$1",r=>r.GetBoolean(0),board,target).SingleOrDefault();
 
     public void Map(WebApplication app)
     {
@@ -27,6 +34,19 @@ internal sealed class MachineAccess(BoardStore store)
             CREATE TABLE IF NOT EXISTS codes(board TEXT PRIMARY KEY REFERENCES boards(id),digest TEXT UNIQUE,expires INTEGER);
             CREATE TABLE IF NOT EXISTS machines(id TEXT PRIMARY KEY,board TEXT REFERENCES boards(id),name TEXT,digest TEXT UNIQUE);
             """);
+        db.Column("machines","jobs","INTEGER DEFAULT 0");
+        db.Column("machines","contact","INTEGER");
+        db.Column("machines","reachable","INTEGER");
+        app.MapPost("/machine/advertise",(Advertisement ad,HttpRequest request)=>{
+            if(string.IsNullOrWhiteSpace(ad.Name)||ad.Name.Length>100) return Results.BadRequest();
+            using var db=store.Open();
+            return db.Write(()=>{
+                if(Authenticate(db,request) is not Machine m)return Results.StatusCode(403);
+                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4 WHERE id=$0",
+                    m.Id,ad.Name.Trim(),ad.Jobs,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ad.Reachable);
+                return Results.NoContent();
+            });
+        });
         app.MapPost("/api/boards/{id}/pair",(string id)=>{
             using var db=store.Open();
             var code=Secret(8);

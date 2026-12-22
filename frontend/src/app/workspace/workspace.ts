@@ -12,6 +12,8 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  pin=signal('');
+  pinned(){return this.machines().find(m=>m.id===this.pin())}
   machines=signal<Machine[]>([]);
   target=signal<Machine|null>(null);
   code=signal('');
@@ -74,6 +76,7 @@ export class Workspace {
     }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
   }
   open(title:string){
+    this.pin.set(title==='Issue details'?this.detail()?.machine??'':'');
     this.title.set('');this.description.set('');
     this.submissionId=crypto.randomUUID();
     this.retry.set(false);this.conflict.set(false);this.receipt.set(null);
@@ -96,7 +99,7 @@ export class Workspace {
     this.error.set('');
     try{
       const payload=serializeSubmitJob({submissionId:this.submissionId,prompt});
-      const response=await this.auth.request('boards/'+this.board()!.id+'/jobs',payload);
+      const response=await this.auth.request('boards/'+this.board()!.id+'/jobs'+(this.pin()?'?machine='+encodeURIComponent(this.pin()):''),payload);
       if(response.status===409){this.conflict.set(true);this.error.set('This request was already saved with different content.');return;}
       if(!response.ok)throw Error();
       this.receipt.set(deserializeJobReceipt(await response.text()));
@@ -113,7 +116,7 @@ export class Workspace {
     this.busy.set(true);
     try{
       const path=release?'release/'+this.detail()!.id:'drafts';
-      const data=release?{}:{title:this.title(),description:this.description()};
+      const data=release?{machine:this.pin()}:{machine:this.pin()||null,title:this.title(),description:this.description()};
       const response=await this.auth.request('boards/'+this.board()!.id+'/'+path,data);
       if(!response.ok)throw Error();
       if(release){

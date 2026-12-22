@@ -38,4 +38,10 @@ static class Sql
         }
         catch { db.Run("ROLLBACK"); throw; }
     }
+
+    public static void Column(this SqliteConnection db,string table,string name,string definition)
+    {
+        if(!db.Rows($"PRAGMA table_info({table})",r=>r.GetString(1)).Contains(name))
+            db.Run($"ALTER TABLE {table} ADD COLUMN {name} {definition}");
+    }
 }
