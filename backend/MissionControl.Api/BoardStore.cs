@@ -6,7 +6,7 @@ namespace MissionControl.Api;
 
 public sealed class BoardStore(string path)
 {
-    public JobReceiptMessage Submit(string board, SubmitJobMessage job,string? machine=null)
+    public JobReceiptMessage Submit(string board, SubmitJobMessage job,string? machine=null,bool share=false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(board);
         ArgumentException.ThrowIfNullOrWhiteSpace(job.SubmissionId);
@@ -19,12 +19,12 @@ public sealed class BoardStore(string path)
         command.Transaction = transaction;
         command.Parameters.AddWithValue("$board", board);
         command.Parameters.AddWithValue("$submission", job.SubmissionId);
-        command.CommandText = "SELECT id, prompt, created,machine FROM jobs WHERE board=$board AND submission=$submission";
+        command.CommandText = "SELECT id, prompt, created,machine,share FROM jobs WHERE board=$board AND submission=$submission";
         using (var row = command.ExecuteReader())
         {
             if (row.Read())
             {
-                if (row.GetString(1) != job.Prompt || (row.IsDBNull(3)?null:row.GetString(3))!=machine) throw new SubmissionConflictException();
+                if (row.GetString(1) != job.Prompt || (row.IsDBNull(3)?null:row.GetString(3))!=machine || row.GetBoolean(4)!=share) throw new SubmissionConflictException();
                 return new(row.GetString(0), "Ready", row.GetString(2));
             }
         }
@@ -36,14 +36,15 @@ public sealed class BoardStore(string path)
             if(command.ExecuteScalar() is not 1L)throw new ArgumentException("Invalid assignment");
         }
         else command.Parameters.AddWithValue("$machine",DBNull.Value);
+        command.Parameters.AddWithValue("$share",share);
         var receipt = new JobReceiptMessage(Guid.NewGuid().ToString(), "Ready", DateTime.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$id", receipt.ItemId);
         command.Parameters.AddWithValue("$at", receipt.CreatedAt);
         command.Parameters.AddWithValue("$prompt", job.Prompt);
         command.Parameters.AddWithValue("$title", new StringReader(job.Prompt.Trim()).ReadLine()!.Trim());
         command.CommandText = """
-            INSERT INTO jobs (id, board, submission, title, prompt, status, created,machine)
-                VALUES ($id, $board, $submission, $title, $prompt, 'Ready', $at,$machine);
+            INSERT INTO jobs (id, board, submission, title, prompt, status, created,machine,share)
+                VALUES ($id, $board, $submission, $title, $prompt, 'Ready', $at,$machine,$share);
             INSERT INTO history (job, status, at) VALUES ($id, 'Ready', $at);
             """;
         command.ExecuteNonQuery();
@@ -56,7 +57,7 @@ public sealed class BoardStore(string path)
             CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY NOT NULL, board TEXT NOT NULL, submission TEXT NOT NULL,
                 title TEXT NOT NULL, prompt TEXT NOT NULL, machine TEXT, status TEXT NOT NULL,
-                created TEXT NOT NULL, UNIQUE(board, submission)
+                created TEXT NOT NULL, share INTEGER DEFAULT 0, UNIQUE(board, submission)
             );
             CREATE TABLE IF NOT EXISTS history (
                 id INTEGER PRIMARY KEY, job TEXT NOT NULL REFERENCES jobs(id),
@@ -81,6 +82,7 @@ public sealed class BoardStore(string path)
             INSERT OR IGNORE INTO boards VALUES('home','Home');
             """);
         Schema(db);
+        db.Column("jobs","share","INTEGER DEFAULT 0");
         db.Column("jobs","workflow","TEXT");
         app.MapPost("/api/boards/{id}/workflows", async (string id,HttpRequest request)=>{
             using var reader=new StreamReader(request.Body);
@@ -88,7 +90,7 @@ public sealed class BoardStore(string path)
             {
                 var job=MessageJson.DeserializeSubmitWorkflow(await reader.ReadToEndAsync());
                 using var db=Open();
-                return db.Write(()=>WorkflowCommands.Submit(db,id,job));
+                return db.Write(()=>WorkflowCommands.Submit(db,id,job,request.Query["share"]=="1"));
             }
             catch(JsonException){return Results.BadRequest();}
         });
@@ -100,7 +102,7 @@ public sealed class BoardStore(string path)
             {
                 using var reader = new StreamReader(request.Body);
                 var job = MessageJson.DeserializeSubmitJob(await reader.ReadToEndAsync());
-                return Results.Text(MessageJson.SerializeJobReceipt(Submit(id,job,request.Query["machine"].FirstOrDefault())), "application/json");
+                return Results.Text(MessageJson.SerializeJobReceipt(Submit(id,job,request.Query["machine"].FirstOrDefault(),request.Query["share"]=="1")), "application/json");
             }
             catch (SubmissionConflictException) { return Results.Conflict(); }
             catch (Exception e) when (e is ArgumentException or JsonException) { return Results.BadRequest(); }
@@ -131,7 +133,7 @@ public sealed class BoardStore(string path)
                     r=>r.IsDBNull(0)?null:r.GetString(0),job,id).SingleOrDefault();
                 var pin=input.Machine==""?null:input.Machine??saved;
                 if(pin!=saved&&!MachineAccess.Permits(db,id,pin))return Results.BadRequest();
-                if(db.Run("UPDATE jobs SET status='Ready',machine=$2 WHERE board=$0 AND id=$1 AND status='Backlog'",id,job,pin)!=1)
+                if(db.Run("UPDATE jobs SET status='Ready',machine=$2,share=$3 WHERE board=$0 AND id=$1 AND status='Backlog'",id,job,pin,input.Share)!=1)
                     return Results.Conflict();
                 var now = DateTime.UtcNow.ToString("O");
                 db.Run("INSERT INTO history(job,status,at) VALUES($0,'Ready',$1)",job,now);

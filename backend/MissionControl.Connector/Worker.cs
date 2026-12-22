@@ -1,0 +1,76 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using MissionControl.Api;
+
+internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,string name,bool jobs,bool results)
+{
+    void Save(Checkpoint? checkpoint)=>journal["state"]=checkpoint==null?null:JsonSerializer.Serialize(checkpoint);
+
+    public async Task Tick(Template[] templates)
+    {
+        bool reachable;
+        try { using var check=await local.GetAsync("/api/jobs?limit=1"); reachable=check.IsSuccessStatusCode; }
+        catch(HttpRequestException){reachable=false;}
+        using var ad=await board.PostAsJsonAsync("/machine/advertise",new {name,jobs,reachable,
+            workflows=templates.Select(w=>new {w.Key,w.Title,w.Inputs})});
+        ad.EnsureSuccessStatusCode();
+        if(!reachable)return;
+        var state=journal["state"] is string json?JsonSerializer.Deserialize<Checkpoint>(json)!
+            :new Checkpoint(Guid.NewGuid().ToString(),[]);
+        Save(state);
+        using var response=await board.PostAsJsonAsync("/machine/claim",new {state.RequestId});
+        if(response.StatusCode==HttpStatusCode.NoContent){Save(null);return;}
+        var work=(await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Work>())!;
+        if(work.Claimant!=journal["machine"])throw new InvalidOperationException("Wrong claimant.");
+        async Task Report(string status,string? result=null,string? execution=null,string? reason=null,string? jobState=null)
+        {
+            var refs=state.Jobs.Select((id,i)=>new JobReference(id,i<state.Step?"Succeeded":jobState??status,reason)).ToArray();
+            using var reply=await board.PostAsJsonAsync("/machine/report",new Report(work.Id,status,result,refs,execution));
+            reply.EnsureSuccessStatusCode();
+            if(status is "Failed" or "Succeeded")Save(null);
+        }
+        if(state.Submitting){await Report("Failed","Submission uncertain. Inspect Tutti before retrying.");return;}
+        var steps=work.Workflow is {} w?templates.SingleOrDefault(t=>t.Key==w.Key)?.Bind(w.Inputs)
+            :jobs?[work.Prompt]:null;
+        if(steps==null||steps.Length<=state.Step||steps.Any(string.IsNullOrWhiteSpace)){
+            await Report("Failed","Local permission or workflow version changed.");return;
+        }
+        if(state.Step==state.Jobs.Length)
+        {
+            Save(state with {Submitting=true});
+            var prompt=steps[state.Step];
+            var title=new StringReader(prompt.Trim()).ReadLine()!;
+            using var submit=await local.PostAsJsonAsync("/api/jobs",new {kind="custom",title=title[..Math.Min(200,title.Length)],
+                prompt,dedupKey=$"dispatch:{state.RequestId}:{state.Step}",maxAttempts=1});
+            var accepted=await submit.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+            var id=accepted.GetProperty("jobId").GetGuid().ToString();
+            state=state with {Jobs=[..state.Jobs,id]};
+            Save(state);
+        }
+        var path="/api/jobs/"+state.Jobs[^1];
+        var run=await local.GetFromJsonAsync<JsonElement>(path);
+        var status=run.GetProperty("status").GetString();
+        if(status is "Queued" or "Blocked")
+        {
+            var reason=run.TryGetProperty("waiting",out var waiting)&&waiting.ValueKind==JsonValueKind.Object
+                &&waiting.TryGetProperty("message",out var message)?message.GetString():null;
+            await Report(state.Step==0?"Claimed":"Running",reason:reason,jobState:status);
+            return;
+        }
+        if(status is "Failed" or "Cancelled"){await Report("Failed");return;}
+        var node=run.TryGetProperty("nodeName",out var n)?n.GetString():null;
+        await Report("Running",execution:node);
+        if(status!="Succeeded")return;
+        if(state.Step+1<steps.Length){Save(state with {Step=state.Step+1});return;}
+        string? answer=null;
+        if(results&&work.Share&&run.TryGetProperty("result",out var r)&&r.ValueKind==JsonValueKind.Object
+            &&r.TryGetProperty("outputFromSummary",out var source)&&source.ValueKind==JsonValueKind.False
+            &&r.TryGetProperty("output",out var output)&&output.ValueKind==JsonValueKind.String)
+        {
+            var text=output.GetString()!;
+            answer=text.Length<=4096?text:text[..4095]+"…";
+        }
+        await Report("Succeeded",answer,node);
+    }
+}

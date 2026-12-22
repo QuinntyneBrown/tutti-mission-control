@@ -4,9 +4,9 @@
 | ---: | --- | --- | --- | ---: | ---: | --- |
 | 1 | J01 · Dispatch | Run a new job | Submit a standalone prompt directly to Ready and recover the same receipt after a lost response. | 100% | 4 | L2-001, L2-004, L2-006 |
 | 2 | J01 · Dispatch | Run a workflow | Check the target’s advertised version, refresh changed choices and supply required inputs before running. | 100% | 2 | L2-001, L2-005 |
-| 3 | J01 · Dispatch | Run work through local Tutti | Have the claiming connector poll outbound and submit approved jobs to its own `https://tutti.local` instance. | 0% | 3 | L2-002, L2-005 |
+| 3 | J01 · Dispatch | Run work through local Tutti | Have the claiming connector poll outbound and submit approved jobs to its own `https://tutti.local` instance. | 90% | 3 | L2-002, L2-005 |
 | 4 | J02 · Monitoring and review | Follow a command | Select Follow run on the receipt. Distinguish the claim, queued jobs, execution machine and final outcome. | 85% | 2 | L2-001, L2-003, L2-005, L2-011 |
-| 5 | J01 · Dispatch | Check run results | Read the ordered run history, outcome and local references. Share answer text only when local policy permits it. | 70% | 2 | L2-003, L2-005, L2-015 |
+| 5 | J01 · Dispatch | Check run results | Read the ordered run history, outcome and local references. Share answer text only when local policy permits it. | 90% | 2 | L2-003, L2-005, L2-015 |
 | 6 | J02 · Monitoring and review | Track live job counts | Select a time range and compare active and waiting jobs. Late reports preserve the latest counts. | 0% | 3 | L2-009, L2-010, L2-015 |
 | 7 | J02 · Monitoring and review | Compare telemetry tiles | Choose metrics independently for each chart, table or list. Maximize one tile and restore the grid without losing filters. | 0% | 2 | L2-011, L2-016, L2-017, L2-018 |
 | 8 | J01 · Dispatch | Recover interrupted work | Recover a lost claim or resume a known job without submitting it twice. Inspect uncertain submissions before retrying. | 0% | 2.5 | L2-003, L2-005 |
@@ -21,7 +21,7 @@
 | 17 | J02 · Monitoring and review | Inspect historical values | Set the playhead to a UTC time. Compare chart and table values and distinguish stale samples, gaps and missing data from query errors. | 0% | 2.5 | L2-012, L2-013, L2-014, L2-018 |
 | 18 | J02 · Monitoring and review | Reconnect Live | Check the last update time and retry a lost connection. Resume without duplicate events or commands against stale targets. | 0% | 2.5 | L2-009, L2-014, L2-015 |
 | 19 | J01 · Dispatch | Pair a machine | Generate a one-time code, replace it if needed and confirm the machine appears after pairing. | 100% | 2 | L2-004 |
-| 20 | J01 · Dispatch | Limit machine permissions | Choose which prompts and workflows the connector advertises and accepts. | 65% | 2 | L2-002, L2-005 |
+| 20 | J01 · Dispatch | Limit machine permissions | Choose which prompts and workflows the connector advertises and accepts. | 100% | 2 | L2-002, L2-005 |
 | 21 | J02 · Monitoring and review | Replay events | Play in either direction, pause, change speed or jump between events and faults. Playback sends no commands. | 0% | 2.5 | L2-006, L2-013, L2-019 |
 | 22 | J02 · Monitoring and review | Follow a change across intervals | Choose Continuous to follow events across time windows in either direction. If loading fails, retry from the last visible instant. | 0% | 2 | L2-014, L2-019 |
 | 23 | J01 · Dispatch | Sign in remotely | Sign in, regain access after session expiry and sign out to clear private data. | 100% | 3 | L2-004, L2-008 |

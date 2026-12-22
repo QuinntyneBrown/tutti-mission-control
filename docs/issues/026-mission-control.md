@@ -26,7 +26,7 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [034 Run an advertised workflow](034-workflow.md)
 - [x] [035 Claim the oldest eligible item](035-claim.md)
 - [x] [036 Follow claimant history](036-progress.md)
-- [ ] [037 Submit approved work to local Tutti](037-connector.md)
+- [x] [037 Submit approved work to local Tutti](037-connector.md)
 - [ ] [038 Recover interrupted submissions](038-recovery.md)
 - [ ] [039 Archive authorized observations](039-observations.md)
 - [ ] [040 Show live counts and machines](040-live.md)

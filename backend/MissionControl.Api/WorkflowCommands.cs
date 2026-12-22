@@ -15,13 +15,13 @@ internal static class WorkflowCommands
                 && !string.IsNullOrWhiteSpace(value.GetString()));
     }
 
-    public static IResult Submit(SqliteConnection db,string board,SubmitWorkflowMessage job)
+    public static IResult Submit(SqliteConnection db,string board,SubmitWorkflowMessage job,bool share)
     {
         if(string.IsNullOrWhiteSpace(job.SubmissionId))return Results.BadRequest();
         var payload=MessageJson.SerializeSubmitWorkflow(job);
-        var existing=db.Rows("SELECT id,created,workflow FROM jobs WHERE board=$0 AND submission=$1",
-            r=>new {id=r.GetString(0),at=r.GetString(1),json=r.IsDBNull(2)?null:r.GetString(2)},board,job.SubmissionId).SingleOrDefault();
-        if(existing!=null)return existing.json==payload
+        var existing=db.Rows("SELECT id,created,workflow,share FROM jobs WHERE board=$0 AND submission=$1",
+            r=>new {id=r.GetString(0),at=r.GetString(1),share=r.GetBoolean(3),json=r.IsDBNull(2)?null:r.GetString(2)},board,job.SubmissionId).SingleOrDefault();
+        if(existing!=null)return existing.json==payload&&existing.share==share
             ? Results.Ok(new JobReceiptMessage(existing.id,"Ready",existing.at)) : Results.Conflict();
         var choices=db.Rows("SELECT catalog FROM machines WHERE board=$0 AND ($1='' OR id=$1)",
             r=>JsonSerializer.Deserialize<Workflow[]>(r.GetString(0))!,board,job.Machine)
@@ -31,9 +31,9 @@ internal static class WorkflowCommands
         var id=Guid.NewGuid().ToString();
         var now=DateTime.UtcNow.ToString("O");
         db.Run("""
-            INSERT INTO jobs(id,board,submission,title,prompt,status,created,machine,workflow)
-            VALUES($0,$1,$2,$3,'','Ready',$4,NULLIF($5,''),$6)
-            """,id,board,job.SubmissionId,choices[0].Title,now,job.Machine,payload);
+            INSERT INTO jobs(id,board,submission,title,prompt,status,created,machine,workflow,share)
+            VALUES($0,$1,$2,$3,'','Ready',$4,NULLIF($5,''),$6,$7)
+            """,id,board,job.SubmissionId,choices[0].Title,now,job.Machine,payload,share);
         db.Run("INSERT INTO history(job,status,at) VALUES($0,'Ready',$1)",id,now);
         return Results.Ok(new JobReceiptMessage(id,"Ready",now));
     }

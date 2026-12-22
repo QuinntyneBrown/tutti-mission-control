@@ -10,7 +10,7 @@
     "test": "npm run build && node tools/verify-issues.mjs && node --test",
     "test:design": "node tools/design-check.mjs",
     "generate:messages": "node tools/generate-messages.mjs",
-    "build": "npm run build --workspace frontend/messages && npm run build --workspace mission && dotnet build backend/ReceiptProbe -c Release"
+    "build": "npm run build --workspace frontend/messages && npm run build --workspace mission && dotnet build backend/ReceiptProbe -c Release && dotnet build backend/MissionControl.Connector -c Release"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

@@ -15,3 +15,5 @@ frontend/messages/dist/
 
 frontend/dist/
 frontend/.angular/
+
+*.journal*

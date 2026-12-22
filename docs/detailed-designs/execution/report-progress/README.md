@@ -24,6 +24,10 @@ A receipt identifies the saved command. A claim identifies the connector. A loca
 
 Store the latest full job list on each report. Identical replays are no-ops. An acceptance update may attach queued references while Claimed. The detail dialog reads the ordered history for the selected item only.
 
+### 037 · Submit approved work to local Tutti
+
+The connector uses separate nonredirecting HTTP clients and a local Tutti client token. A private SQLite journal stores the board identity, claim request, current step and local job IDs. Approved local templates contain a title, an immutable versioned key, required inputs and sequential job prompts. Only input metadata crosses the board boundary.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-003-record-progress-and-outcomes) defines the acceptance criteria.

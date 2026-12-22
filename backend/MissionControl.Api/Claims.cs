@@ -40,8 +40,8 @@ internal sealed class Claims(BoardStore store)
                 id,machine.Name,DateTime.UtcNow.ToString("O"));
         }
         var work=db.Rows("""
-            SELECT prompt,workflow FROM jobs WHERE id=$0 AND status IN ('Claimed','Running')
-            """,r=>new {id,claimant=machine.Id,prompt=r.GetString(0),
+            SELECT prompt,workflow,share FROM jobs WHERE id=$0 AND status IN ('Claimed','Running')
+            """,r=>new {id,claimant=machine.Id,prompt=r.GetString(0),share=r.GetBoolean(2),
                 workflow=r.IsDBNull(1)?null:MessageJson.DeserializeSubmitWorkflow(r.GetString(1))},id).SingleOrDefault();
         return work==null ? Results.NoContent() : Results.Ok(work);
     }
