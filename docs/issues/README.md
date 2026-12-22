@@ -13,3 +13,4 @@
 - [011 Match Tutti’s design system and mock styling](011-tutti-design-system.md)
 - [012 Align Mission Control requirements with the engineering requirements format](012-requirements.md)
 - [013 Design the Angular frontend and .NET backend](013-detailed-designs.md)
+- [014 Remove frontend and backend code implementation](014-remove-implementation.md)

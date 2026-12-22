@@ -6,8 +6,6 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server.mjs",
-    "connector": "node --use-system-ca connector.mjs",
     "issues": "node tools/issues-viewer/server.mjs",
     "test": "node tools/verify-issues.mjs && node --test",
     "test:design": "node tools/design-check.mjs"
