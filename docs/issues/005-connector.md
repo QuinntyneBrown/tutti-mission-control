@@ -34,3 +34,5 @@ See [acceptance tests](../verification.md), the [design](../designs.md), [mock g
 ## Notes
 
 Depends on 004.
+
+The live check found that a standalone Tutti job summary can include execution logs. Permit only explicit text output when the owner opts in. Discard summaries, known summary fallbacks and structured generator output.

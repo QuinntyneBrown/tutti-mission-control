@@ -95,6 +95,15 @@ function workflow(definition) {
   }
 }
 
+// Tutti can fill output with a process transcript if the answer file is missing.
+// A workflow step uses a mandatory answer file. Older standalone workers may
+// omit provenance, so treat identical output and summary as ambiguous there.
+export function permittedOutput(result, workflowStep = false) {
+  if (typeof result?.output !== 'string' || result.outputFromSummary) return ''
+  if (!workflowStep && result.outputFromSummary == null && result.output === result.summary) return ''
+  return result.output
+}
+
 export async function connect({
   url,
   local,
@@ -188,19 +197,20 @@ export async function connect({
       await report(work, 'Running', label + ' · ' + run.status)
       return
     }
-    let summary = ''
+    let output = ''
     if (results) {
-      if (!work.workflow) summary = run.result?.summary || ''
+      if (!work.workflow) output = permittedOutput(run.result)
       else {
         const steps = [...run.jobs, ...(run.taskLists || []).flatMap((b) => b.tasks || [])]
         const last = steps.filter((s) => s.jobId).at(-1)
-        if (last) summary = (await tutti('jobs/' + encodeURIComponent(last.jobId))).result?.summary || ''
+        if (last)
+          output = permittedOutput((await tutti('jobs/' + encodeURIComponent(last.jobId))).result, true)
       }
     }
     await report(
       work,
       run.status === 'Succeeded' ? 'Succeeded' : 'Failed',
-      label + ' · ' + run.status + (summary ? '\n' + summary : ''),
+      label + ' · ' + run.status + (output ? '\n' + output : ''),
     )
   }
 

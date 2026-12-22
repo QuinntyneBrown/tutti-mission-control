@@ -55,7 +55,7 @@ npm run connector
 
 For workflow-only use, omit `DISPATCH_JOBS` and set `DISPATCH_WORKFLOWS` to a comma-separated list of trusted template IDs. To allow both, set both variables. Review workflow permissions and parameter substitutions before enabling them. A trusted Dispatch host can send arbitrary prompts if prompt execution is enabled.
 
-The connector polls every ten seconds. After pairing, unset `DISPATCH_PAIR_CODE` before restarting. Reuse the same journal. Open an issue to see its claimant, timestamped history and outcome. Set `DISPATCH_RESULTS=1` only if the board may receive job summaries. Read [operation and recovery](docs/operations.md) before enabling a remote board.
+The connector polls every ten seconds. After pairing, unset `DISPATCH_PAIR_CODE` before restarting. Reuse the same journal. Open an issue to see its claimant, timestamped history and outcome. Set `DISPATCH_RESULTS=1` only if the board may receive explicit text results. Read [operation and recovery](docs/operations.md) before enabling a remote board.
 
 ## Host a remote board
 

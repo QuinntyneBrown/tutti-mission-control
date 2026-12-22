@@ -24,9 +24,9 @@ Set the origin to match the external URL exactly. The service checks Host, JSON 
 | DISPATCH_JOURNAL | One local credential and run journal per board. Defaults to data/connector.sqlite. Give each process a separate file. |
 | DISPATCH_JOBS | Set to 1 to allow free-form prompts and released descriptions. |
 | DISPATCH_WORKFLOWS | Comma-separated local template IDs. Empty means none. Repeating workflows are excluded. |
-| DISPATCH_RESULTS | Set to 1 to include the job summary or final workflow step summary. Defaults to status and local reference only. |
+| DISPATCH_RESULTS | Set to 1 to include explicit text output from the job or final workflow step. Defaults to status and local reference only. |
 
-Run each connector under the local owner account. Keep TLS verification enabled. The supplied connector command trusts system CAs for the local Tutti certificate. Names, stable IDs, approved workflow titles, input labels and required flags, definition fingerprints, local run IDs and outcomes cross the boundary. Definitions, configured defaults, logs and artifacts stay local. A summary may contain sensitive content. Each result is bounded to 4096 UTF-16 code units.
+Run each connector under the local owner account. Keep TLS verification enabled. The supplied connector command trusts system CAs for the local Tutti certificate. Names, stable IDs, approved workflow titles, input labels and required flags, definition fingerprints, local run IDs and outcomes cross the boundary. Definitions, configured defaults, logs and artifacts stay local. Explicit text results can contain sensitive content. Dispatch omits structured output and known transcript fallbacks. Each result is bounded to 4096 UTF-16 code units.
 
 ## Work and recovery
 

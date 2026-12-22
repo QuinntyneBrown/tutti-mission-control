@@ -11,6 +11,7 @@ async function setup(t) {
   const { dir, url, call, login } = await fixture(t)
   await login()
   const submissions = []
+  const result = { summary: 'Local execution details', output: 'Reviewed', outputFromSummary: false }
   const definition = {
     title: 'Build',
     parameters: [{ name: 'repo' }, { name: 'mode', defaultValue: 'secret-default' }],
@@ -45,7 +46,7 @@ async function setup(t) {
     }
     if (route.startsWith('workflows/'))
       return send({ status: 'Succeeded', jobs: [{ jobId: 'job-1', status: 'Succeeded' }] })
-    if (route === 'jobs/job-1') return send({ status: 'Succeeded', result: { summary: 'Reviewed' } })
+    if (route === 'jobs/job-1') return send({ status: 'Succeeded', result })
     res.writeHead(404)
     send({})
   })
@@ -63,7 +64,7 @@ async function setup(t) {
     results: true,
   }
   const board = () => call('board?id=1')
-  return { config, call, board, submissions, definition }
+  return { config, call, board, submissions, definition, result }
 }
 
 test('Only permitted metadata goes out. Workflow uses the local definition and card-scoped values', async (t) => {
@@ -158,4 +159,28 @@ test('A changed local definition cannot take old queued work, even if only the p
   await agent.tick()
   assert.equal(submissions.length, 0)
   assert.equal((await board()).issues[0].status, 'Ready')
+})
+
+test('Opt-in returns explicit text only, never a summary, generator tasks or log fallback', async (t) => {
+  const { config, call, board, result } = await setup(t)
+  const agent = await connect(config)
+  t.after(() => agent.close())
+  for (const [output, source, expected] of [
+    ['Reviewed', false, 'Reviewed'],
+    ['Local execution details', true, null],
+    ['Local execution details', undefined, null],
+    [undefined, false, null],
+    [{ tasks: [{ prompt: 'Local execution details' }] }, false, null],
+    ['x'.repeat(5200), false, '[truncated]'],
+  ]) {
+    result.output = output
+    result.outputFromSummary = source
+    await call('issues', { type: 'job', board: 1, prompt: 'Review' })
+    await agent.tick()
+    await agent.tick()
+    const [item] = (await board()).issues
+    assert.doesNotMatch(JSON.stringify(item), /Local execution details/)
+    if (expected) assert.ok(item.result.includes(expected))
+    assert.ok(item.result.length <= 4096)
+  }
 })
