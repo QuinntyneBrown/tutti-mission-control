@@ -4,7 +4,7 @@
 
 ## Goal
 
-Open the installed Dispatch board directly without entering a password. Keep owner access after a refresh, a long absence or a restart.
+Open the installed Mission Control board directly without entering a password. Keep owner access after a refresh, a long absence or a restart.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ Open the installed Dispatch board directly without entering a password. Keep own
 
 ## Design
 
-- [Dispatch board](../detailed-designs/dispatch/board/README.md)
+- [Mission Control board](../detailed-designs/dispatch/board/README.md)
 
 ## Definition of done
 

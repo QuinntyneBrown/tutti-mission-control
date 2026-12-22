@@ -1,8 +1,8 @@
-# Tutti Dispatch
+# Tutti Mission Control
 
-Capture an idea on your phone, release it when you are ready and follow the result from the same board. Dispatch is a standalone Node.js app for one owner. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
+Capture an idea on your phone, release it when you are ready and follow the result from the same board. Mission Control is a standalone Node.js app for one owner. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
 
-![Dispatch showing a private board with a backlog, ready work, a running job and a result](docs/assets/board.png)
+![Mission Control showing a private board with a backlog, ready work, a running job and a result](docs/assets/board.png)
 
 | Action | What happens |
 |---|---|
@@ -17,8 +17,8 @@ Choose **Any available machine** or reserve work for a named computer. Its stabl
 Use Node.js 24. The server and connector use built-in modules, including SQLite. Playwright is a development dependency.
 
 ```sh
-git clone https://github.com/QuinntyneBrown/tutti-dispatch.git
-cd tutti-dispatch
+git clone https://github.com/QuinntyneBrown/tutti-mission-control.git
+cd tutti-mission-control
 npm ci
 npx playwright install chromium
 npm test
@@ -55,7 +55,7 @@ export DISPATCH_PAIR_CODE
 npm run connector
 ```
 
-For workflow-only use, omit `DISPATCH_JOBS` and set `DISPATCH_WORKFLOWS` to a comma-separated list of trusted template IDs. To allow both, set both variables. Review workflow permissions and parameter substitutions before enabling them. A trusted Dispatch host can send arbitrary prompts if prompt execution is enabled.
+For workflow-only use, omit `DISPATCH_JOBS` and set `DISPATCH_WORKFLOWS` to a comma-separated list of trusted template IDs. To allow both, set both variables. Review workflow permissions and parameter substitutions before enabling them. A trusted Mission Control host can send arbitrary prompts if prompt execution is enabled.
 
 The connector polls every ten seconds. After pairing, unset `DISPATCH_PAIR_CODE` before restarting. Reuse the same journal. Open an issue to see its claimant, timestamped history and outcome. Set `DISPATCH_RESULTS=1` only if the board may receive explicit text results. Read [operation and recovery](docs/operations.md) before enabling a remote board.
 
@@ -70,6 +70,6 @@ Run the app on a trusted public server with persistent storage behind an HTTPS r
 - [Markdown issues](docs/issues/README.md) and the read-only viewer via `npm run issues` on [port 4321](http://127.0.0.1:4321)
 - [Operations](docs/operations.md) and [verification](docs/verification.md)
 
-Create numbered Markdown issues from the [template](docs/issues/TEMPLATE.md). Write a failing acceptance test for the requirement before implementation. Run `npm test` before pushing to main. Dispatch board data is independent of these repository issues.
+Create numbered Markdown issues from the [template](docs/issues/TEMPLATE.md). Write a failing acceptance test for the requirement before implementation. Run `npm test` before pushing to main. Mission Control board data is independent of these repository issues.
 
 [MIT license](LICENSE)

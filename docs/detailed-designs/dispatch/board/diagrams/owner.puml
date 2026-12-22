@@ -4,12 +4,12 @@ skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-box "Frontend — Dispatch" #E0F2FE
+box "Frontend — Mission Control" #E0F2FE
   participant Browser
 end box
 box "Backend — HTTPS" #D1FADF
   participant Gateway
-  participant Dispatch
+  participant "Mission Control" as Dispatch
 end box
 box "Backend — Storage" #FFF4E5
   database SQLite

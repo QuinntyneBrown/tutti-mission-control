@@ -1,4 +1,4 @@
-# Tutti Dispatch implementation plan
+# Tutti Mission Control implementation plan
 
 The three independent rules live in `core/` alongside their tests. The numbered issue files track the acceptance criteria and delivery status.
 

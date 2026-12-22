@@ -125,7 +125,7 @@ export function createDispatch({ password, database = ':memory:', origin, localO
       throw { status: 404 }
     } catch (e) {
       const status = e.status || (e instanceof SyntaxError ? 400 : 500)
-      if (status === 500) console.error('Dispatch request failed', e.code || e.name)
+      if (status === 500) console.error('Mission Control request failed', e.code || e.name)
       send(status, {
         error:
           e.publicMessage ||
@@ -156,6 +156,6 @@ if (import.meta.main) {
     localOwner: process.env.DISPATCH_LOCAL_OWNER === '1',
   })
   server.listen(Number(process.env.PORT || 4310), '127.0.0.1', () =>
-    console.log('Dispatch listening on loopback port', server.address().port),
+    console.log('Mission Control listening on loopback port', server.address().port),
   )
 }

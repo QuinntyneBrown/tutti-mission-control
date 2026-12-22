@@ -1,4 +1,4 @@
-# Tutti Dispatch mocks
+# Tutti Mission Control mocks
 
 Static HTML mocks for every page, dialog and notification, in every state. Open [index.html](index.html) locally to browse them.
 

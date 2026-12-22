@@ -1,4 +1,4 @@
-# 008 — Run Dispatch alongside Tutti on local HTTPS
+# 008 — Run Mission Control alongside Tutti on local HTTPS
 
 **Status:** Completed · **Type:** Slice · **Journey:** J01 · **Effort:** 1 day
 

@@ -1,7 +1,7 @@
 @startuml
 left to right direction
 actor Owner
-rectangle "Dispatch host" {
+rectangle "Mission Control host" {
   component "Web and JSON API" as API
   database SQLite
   API --> SQLite

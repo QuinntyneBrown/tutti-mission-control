@@ -28,6 +28,12 @@ for (const [width, colorScheme] of [
     const fits = async () =>
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     await page.goto(url)
+    assert.equal(await page.title(), 'Tutti Mission Control')
+    await page.locator('.brand:visible').filter({ hasText: 'Tutti Mission Control' }).waitFor()
+    assert.equal(
+      await page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor),
+      colorScheme === 'dark' ? 'rgb(14, 13, 18)' : 'rgb(246, 243, 238)',
+    )
     await fill('Owner password', password)
     await page.keyboard.press('Enter')
     await expect('Home')

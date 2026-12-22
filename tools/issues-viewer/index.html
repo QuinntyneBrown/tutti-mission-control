@@ -5,11 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <title>Tutti Dispatch Issues</title>
+  <title>Tutti Mission Control Issues</title>
   <!-- Relative paths work both over HTTP (served at "/") and from disk (local folder mode). -->
   <!-- Tutti (Magic Patterns) design system: tokens only; the viewer's components are its own BEM blocks below. -->
   <link rel="stylesheet" href="../../docs/design-system/tokens/tokens.css">
-  <link rel="stylesheet" href="../../docs/design-system/assets/viewer.css">
   <script>
     // Apply a saved theme before first paint. With none saved, tokens.css follows the OS (dark by default).
     try {
@@ -903,7 +902,7 @@
       pathLabel = state.issuesDir + '/' + issue.filename;
     }
     $('doc-path').textContent = pathLabel;
-    document.title = (title ? title + ' · ' : '') + 'Tutti Dispatch Issues';
+    document.title = (title ? title + ' · ' : '') + 'Tutti Mission Control Issues';
     viewer.innerHTML = state.showRaw
       ? '<pre class="raw">' + escapeHtml(content) + '</pre>'
       : '<article class="markdown">' + renderMarkdown(content, baseDir) + '</article>';

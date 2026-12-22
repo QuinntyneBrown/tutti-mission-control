@@ -1,4 +1,4 @@
-# Dispatch board
+# Mission Control board
 
 ## Overview
 
@@ -8,7 +8,7 @@ A single owner manages independent boards. The private local installation opens 
 
 The Node service binds to loopback behind an HTTPS proxy. It checks the configured origin, accepts JSON writes and defaults to an expiring, HTTP-only owner session. A one-use pairing code enrolls one Tutti node on one board. SQLite stores credential digests, board membership, versioned workflow metadata and issue history. A write transaction selects one eligible issue and records its claimant. Reporting checks the same board, machine and claim identifier. Revocation ends access without releasing work.
 
-The connector presents its local allowlist. A digest of the local definition identifies the workflow version. Only parameter names and required flags accompany the advertised title. The connector keeps a local journal, obtains a claim and calls the local owner API. It resumes observation by local identifier. An uncertain submission stops for inspection. It never accepts an API address or a workflow definition from Dispatch. Named assignment restricts the claiming installation. Tutti retains internal scheduling.
+The connector presents its local allowlist. A digest of the local definition identifies the workflow version. Only parameter names and required flags accompany the advertised title. The connector keeps a local journal, obtains a claim and calls the local owner API. It resumes observation by local identifier. An uncertain submission stops for inspection. It never accepts an API address or a workflow definition from Mission Control. Named assignment restricts the claiming installation. Tutti retains internal scheduling.
 
 The browser renders user content as text and refreshes the selected board periodically. Tests exercise the HTTP boundary, a competing claim, local API requests, interruption and responsive interactions.
 
@@ -16,11 +16,11 @@ The release dialog starts from the saved assignment. The owner can change it bef
 
 The browser assigns each creation form a random submission identifier. The same transaction saves the payload fingerprint and issue ID. The API returns the stored issue on a matching replay and rejects changed content under that identifier.
 
-The optional `routeDispatch` handler runs first on the shared HTTPS listener. The listener selects a dedicated certificate by TLS server name. The handler checks that name, the Host header and the socket peer before forwarding to the fixed loopback service. Other sites retain their handlers. The proxy passes the origin, session cookie, bearer credential and JSON content type. Dispatch checks the original origin and authenticates the request. A failed upstream connection ends the request with 502.
+The optional `routeDispatch` handler runs first on the shared HTTPS listener. The listener selects a dedicated certificate by TLS server name. The handler checks that name, the Host header and the socket peer before forwarding to the fixed loopback service. Other sites retain their handlers. The proxy passes the origin, session cookie, bearer credential and JSON content type. Mission Control checks the original origin and authenticates the request. A failed upstream connection ends the request with 502.
 
 The local service manager starts the hostname registration, server and connector on login. A private directory holds the board and journal across restarts. The connector reuses the pairing and advertises the permitted templates.
 
-`createDispatch` accepts `localOwner: true` only with the configured origin `https://tutti-dispatch.local`. The command line maps `DISPATCH_LOCAL_OWNER=1` to this option. The gateway enforces the client loopback check before forwarding to `127.0.0.1`. Dispatch checks the socket peer, Host and request URL. It rejects foreign origins and requires the exact origin on owner writes.
+`createDispatch` accepts `localOwner: true` only with the configured origin `https://tutti-dispatch.local`. The command line maps `DISPATCH_LOCAL_OWNER=1` to this option. The gateway enforces the client loopback check before forwarding to `127.0.0.1`. Mission Control checks the socket peer, Host and request URL. It rejects foreign origins and requires the exact origin on owner writes.
 
 In this mode, local access grants owner rights on each request. Every account and process on the computer shares that trust. Machine requests still go through `store.agent`. The owner API rejects Authorization headers and disables login and logout. The board response includes `localOwner` so the browser hides Sign out. Refreshes, polls and restarts use the same checks without storing a session or a password in the browser.
 
@@ -37,7 +37,7 @@ Only a missing or expired password session produces a 401 response with `loginRe
 | L2-005 | L1-002 | Given an authorized machine, use outbound polling to send only its identity, permitted workflow catalog, progress and bounded results. Execute approved prompts or stored definitions via local Tutti. Resume monitoring after disconnection without a second submission. Refuse insecure remote URLs, unsupported workflows and unapproved inputs. |
 | L2-006 | L1-001 | Given an owner on a 360px phone or desktop, select and create boards, pair or revoke a machine, create each type and inspect assignment, progress, history and results. Offer sign-in and sign-out for password sessions only. Support keyboard navigation and both color schemes. Show errors and empty states in context. |
 | L2-007 | L1-003 | Given a clean checkout, install and test from the lockfile. Document HTTPS hosting, data retention, limitations, recovery and verification. Production mode requires an HTTPS origin. Reject startup without a password unless the operator enables local owner access under L2-008. |
-| L2-007 | L1-003 | The local gateway shall serve Dispatch on its own loopback HTTPS origin while preserving other sites. |
+| L2-007 | L1-003 | The local gateway shall serve Mission Control on its own loopback HTTPS origin while preserving other sites. |
 | L2-008 | L1-003 | The private local HTTPS installation shall keep the owner signed in without a password. |
 
 ## Diagrams
@@ -58,7 +58,7 @@ The gateway component view shows how the local installation shares one HTTPS lis
 
 ![Local HTTPS components](diagrams/https.png)
 
-Every request takes one route. Only a local request with matching names reaches Dispatch.
+Every request takes one route. Only a local request with matching names reaches Mission Control.
 
 ![HTTPS request handling](diagrams/routing.png)
 

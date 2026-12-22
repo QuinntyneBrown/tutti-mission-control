@@ -4,7 +4,7 @@ const host = 'tutti-dispatch.local'
 const local = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
 // Call before the other sites on the shared HTTPS listener. Return false only
-// when neither the TLS name nor the HTTP Host identifies Dispatch.
+// when neither the TLS name nor the HTTP Host identifies Mission Control.
 export function routeDispatch(req, res, port = 4310) {
   const sni = (req.socket.servername || '').toLowerCase() === host
   const authority = req.headers.host?.toLowerCase()

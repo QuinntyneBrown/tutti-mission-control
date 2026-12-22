@@ -1,6 +1,6 @@
-# Tutti Dispatch
+# Tutti Mission Control
 
-The [canonical repository](https://github.com/QuinntyneBrown/tutti-dispatch) is public and uses `main`. Dispatch boards are private.
+The [canonical repository](https://github.com/QuinntyneBrown/tutti-mission-control) is public and uses `main`. Mission Control boards are private.
 
 ## Goals
 
@@ -10,7 +10,7 @@ The [canonical repository](https://github.com/QuinntyneBrown/tutti-dispatch) is 
 
 ## How work reaches home
 
-Each machine’s connector polls Dispatch over outbound HTTPS using a revocable machine token. It advertises a stable ID, editable display name, workflow names and required inputs. Local allowlists govern what it advertises and executes. Workflow definitions never leave home.
+Each machine’s connector polls Mission Control over outbound HTTPS using a revocable machine token. It advertises a stable ID, editable display name, workflow names and required inputs. Local allowlists govern what it advertises and executes. Workflow definitions never leave home.
 
 **Ready** means authorized and awaiting a claim, even when every machine is offline. Assignment determines who may claim an issue. Tutti’s factory schedules individual jobs, even for a named assignment.
 
@@ -25,16 +25,16 @@ The connector waits for claim confirmation before passing a prompt or workflow i
 | Enter a standalone prompt in **New Job** and tap **Run**. | A Job issue enters **Ready** immediately without a workflow, prior issue or second approval. |
 | Open **Run Workflow** while all machines are offline. | The last advertised catalog shows required inputs. Missing values block submission. With all inputs supplied, **Run** immediately creates a **Ready** Workflow issue. |
 | Assign a workflow to a sleeping machine by name. Rename it before it polls again. | The issue waits for that stable machine ID. Only that machine can claim it and start the workflow from its local definition. |
-| Three machines race to claim a workflow under the default **Any eligible** assignment. Only two have it. | Dispatch rejects the machine lacking the workflow and atomically confirms exactly one eligible claim. Only the winner submits the work. |
-| Revoke a machine token or request work outside a local allowlist. | Dispatch rejects the revoked token. The connector refuses disallowed work. |
-| A machine disconnects after claiming an issue. | The claim stays recorded. Dispatch never automatically requeues the work. |
+| Three machines race to claim a workflow under the default **Any eligible** assignment. Only two have it. | Mission Control rejects the machine lacking the workflow and atomically confirms exactly one eligible claim. Only the winner submits the work. |
+| Revoke a machine token or request work outside a local allowlist. | Mission Control rejects the revoked token. The connector refuses disallowed work. |
+| A machine disconnects after claiming an issue. | The claim stays recorded. Mission Control never automatically requeues the work. |
 | Revisit the board after a run. | All three issue types share one board. Open the original issue to see assignment, claimant, status, history, outcome and bounded results. |
 
 ## Open choices
 
-- How should Dispatch handle changed or missing workflows and input requirements on reconnect?
+- How should Mission Control handle changed or missing workflows and input requirements on reconnect?
 - Which states follow Ready? Should runs support live progress, detailed logs, agent questions, approvals or cancellation?
 - How can the owner recover interrupted work or retry failures without duplicating actions?
 - Should issues stay independent, link to Markdown issues or synchronize with a repository?
 - How should the owner sign in, enroll or remove machines and set local allowlists?
-- Which logs, files and results may leave home, what size limits apply and how long should Dispatch retain them?
+- Which logs, files and results may leave home, what size limits apply and how long should Mission Control retain them?

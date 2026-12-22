@@ -6,7 +6,7 @@ end box
 box "Backend" #ECFDF5
 participant "Local gateway" as Gate
 participant "Existing sites" as Other
-participant Dispatch
+participant "Mission Control" as Dispatch
 end box
 Client -> Gate: HTTPS request (L2-007)
 alt Neither name matches

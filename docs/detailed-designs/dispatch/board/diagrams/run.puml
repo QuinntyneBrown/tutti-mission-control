@@ -1,6 +1,6 @@
 @startuml
 actor Owner
-participant Dispatch
+participant "Mission Control" as Dispatch
 participant Connector
 participant Tutti
 Owner -> Dispatch : Save idea

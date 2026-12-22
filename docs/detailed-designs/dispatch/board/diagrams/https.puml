@@ -6,7 +6,7 @@ Container_Boundary(host, "Local HTTPS gateway") {
   Component(router, "routeDispatch", "Node.js", "Checks TLS name, Host and peer")
   Component(sites, "Existing site handlers", "Node.js", "Serve other origins")
 }
-Container(api, "Dispatch", "Node.js", "Validates sessions, origin and machine credentials")
+Container(api, "Mission Control", "Node.js", "Validates sessions, origin and machine credentials")
 Rel(owner, router, "Opens the board", "HTTPS")
 Rel(conn, router, "Polls the board", "HTTPS")
 Rel(router, sites, "Defers unrelated requests")

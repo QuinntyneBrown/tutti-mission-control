@@ -20,7 +20,7 @@ function endpoint(input, local = false) {
     url.search ||
     url.hash
   )
-    throw Error('Use a Dispatch HTTPS origin and a local Tutti origin')
+    throw Error('Use a Mission Control HTTPS origin and a local Tutti origin')
   return url.origin
 }
 async function request(base, path, headers = {}, data) {
@@ -311,7 +311,7 @@ if (import.meta.main) {
         .map((s) => s.trim())
         .filter(Boolean),
     })
-    console.log('Connected. Polling Dispatch.')
+    console.log('Connected. Polling Mission Control.')
     while (true) {
       try {
         await agent.tick()

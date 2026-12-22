@@ -1,4 +1,4 @@
-// L2-004, L2-006, L2-007, L2-008. Exercise the local HTTPS routing handler with a real Dispatch server.
+// L2-004, L2-006, L2-007, L2-008. Exercise the local HTTPS routing handler with a real Mission Control server.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, request } from 'node:http'
@@ -61,7 +61,7 @@ async function localSite(t, options) {
   return { board, tls, send, url }
 }
 
-test('Only matching local Dispatch requests reach the board on a shared gateway', async (t) => {
+test('Only matching local Mission Control requests reach the board on a shared gateway', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
   const password = randomUUID()
   const { board, tls, send } = await localSite(t, { password })
