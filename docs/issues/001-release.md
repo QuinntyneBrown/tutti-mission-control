@@ -1,6 +1,6 @@
 # 001 — Authorize execution
 
-**Status:** Open · **Type:** Slice · **Journey:** J01 · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** J01 · **Effort:** 1 day
 
 ## Goal
 
@@ -25,7 +25,7 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
 - [x] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Verification
 
@@ -34,3 +34,5 @@ See [acceptance tests](../verification.md), the [design](../designs.md), [mock g
 ## Notes
 
 Independent core rule.
+
+The Software Development workflow produced the [implementation](../../core/release.mjs) and its [tests](../../core/release.test.mjs).

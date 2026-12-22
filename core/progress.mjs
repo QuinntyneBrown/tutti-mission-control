@@ -1,5 +1,11 @@
 export function transition(current, next) {
-  if (current === 'Claimed' && ['Running', 'Failed'].includes(next)) return next
-  if (current === 'Running' && ['Running', 'Succeeded', 'Failed'].includes(next)) return next
-  throw Error('Invalid transition')
+  if (current === 'Claimed' && (next === 'Running' || next === 'Failed')) {
+    return next
+  }
+
+  if (current === 'Running' && (next === 'Running' || next === 'Succeeded' || next === 'Failed')) {
+    return next
+  }
+
+  throw new Error('Invalid progress transition')
 }

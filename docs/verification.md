@@ -19,3 +19,9 @@ The browser exercises 320px and 360px phone widths and a 1280px desktop, light a
 A separate loopback TLS check used a temporary HTTPS proxy with certificate validation, the production cookie configuration and an actual local Tutti node. It verified the Software Development template's required and optional inputs, refusal to claim a Backlog item, and credential revocation. This check used no public deployment.
 
 A second isolated board dispatched a temporary, parameterized workflow and a standalone job to a real Tutti factory through the connector. Both completed and the board recorded Succeeded. The temporary template was removed. The test exposed a difference between a process summary and an agent's explicit answer. After tightening the connector, replaying the two real results through the output filter returned only the expected text. The regression suite covers missing answers, transcript fallbacks, generator output and truncation.
+
+## Delivery workflow
+
+Tutti's Software Development template completed 12 planning and design jobs plus three generated implementation jobs. The [implementation plan](issues/implementation-plan.md) maps their rule modules to the application. The generated tests in `core/` cover initial release, machine eligibility and all 36 ordered status pairs. Run `node --test core/*.test.mjs` for those tests alone.
+
+The saved template remained unchanged. The run used isolated artifact jobs with repository publication, Magic Patterns, storage, the home connector, browser integration and verification handled in the main checkout. The application uses the Magic Patterns palette. The workflow's provisional release colors were discarded, and its assignment choice was integrated into the release dialog.
