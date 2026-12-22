@@ -12,3 +12,6 @@ test-results/
 backend/**/bin/
 backend/**/obj/
 frontend/messages/dist/
+
+frontend/dist/
+frontend/.angular/

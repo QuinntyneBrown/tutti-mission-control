@@ -88,3 +88,17 @@ Run the app on a trusted public server with persistent storage behind an HTTPS r
 Create numbered Markdown issues from the [template](docs/issues/TEMPLATE.md). Write a failing acceptance test for the requirement before implementation. Run `npm test` before pushing to main. Mission Control board data is independent of these repository issues.
 
 [MIT license](LICENSE)
+
+### Run the owner shell
+
+From the repository root run `npm ci`, `npx playwright install chromium` and
+`npm test`. Set `DISPATCH_PASSWORD` privately to at least 20 characters.
+For development only, run the following and open http://127.0.0.1:4310.
+
+```sh
+ASPNETCORE_ENVIRONMENT=Development DISPATCH_ORIGIN=http://127.0.0.1:4310 dotnet run --project backend/MissionControl.Api
+```
+
+The API listens on numeric loopback. Production requires an HTTPS origin and
+a reverse proxy preserving Host. Set `DISPATCH_WEB` to the compiled browser
+directory when starting from another directory.

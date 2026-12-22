@@ -1,0 +1,26 @@
+<div class="app console" [attr.data-theme]="theme()">
+  <header tuttiTopBar><svg class="lockup" viewBox="0 0 290 76" role="img" aria-label="Tutti"><svg x="0" y="2" width="72" height="72" viewBox="0 0 64 64"><circle class="lockup__ring" cx="32" cy="32" r="20"></circle><circle class="lockup__node" cx="32.0" cy="12.0" r="7.5"></circle><circle class="lockup__node" cx="51.02" cy="25.82" r="7.5"></circle><circle class="lockup__node" cx="43.76" cy="48.18" r="7.5"></circle><circle class="lockup__node" cx="20.24" cy="48.18" r="7.5"></circle><circle class="lockup__node" cx="12.98" cy="25.82" r="7.5"></circle></svg><svg x="96" y="0" width="194" height="76" viewBox="-4 12 186 76"><g class="lockup__letters"><path d="M10 22 V64 A16 16 0 0 0 26 80"></path><path d="M2 40 H26"></path><path d="M44 40 V60 A18 18 0 0 0 80 60"></path><path d="M80 40 V80"></path><path d="M102 22 V64 A16 16 0 0 0 118 80"></path><path d="M136 22 V64 A16 16 0 0 0 152 80"></path><path d="M94 40 H152"></path><path d="M172 40 V80"></path></g><circle class="lockup__dot" cx="172" cy="23" r="7"></circle></svg></svg>
+    <span class="topbar__spacer"></span>
+    <button tuttiButton (click)="toggle()" aria-label="Switch theme">{{theme()==='dark'?'☀':'☾'}}</button>
+    @if (auth.state()==='owner') { <button tuttiButton (click)="auth.logout()">Sign out</button> }
+  </header>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <main id="content" class="welcome">
+    @switch(auth.state()){
+      @case('owner'){ <h1 class="welcome__title">Mission Control</h1> }
+      @case('denied'){ <h1>Access denied</h1> }
+      @case('error'){ <h1>Connection failed</h1><button tuttiButton (click)="auth.check()">Retry</button> }
+      @case('login'){
+        <h1 class="welcome__title">Sign in to Mission Control</h1>
+        <form class="form mission__signin" (submit)="$event.preventDefault(); auth.login(password.value)">
+          @if(auth.message()){<p role="alert">{{auth.message()}}</p>}
+          <label class="field"><span class="field__label">Owner password</span>
+            <input class="input" #password type="password" required autocomplete="current-password">
+          </label>
+          <button tuttiButton class="btn--primary" [disabled]="auth.busy()">Sign in</button>
+        </form>
+      }
+      @default { <p role="status">Connecting…</p> }
+    }
+  </main>
+</div>

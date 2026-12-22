@@ -7,15 +7,17 @@
   },
   "scripts": {
     "issues": "node tools/issues-viewer/server.mjs",
-    "test": "npm run build --workspace frontend/messages && node tools/verify-issues.mjs && node --test",
+    "test": "npm run build && node tools/verify-issues.mjs && node --test",
     "test:design": "node tools/design-check.mjs",
-    "generate:messages": "node tools/generate-messages.mjs"
+    "generate:messages": "node tools/generate-messages.mjs",
+    "build": "npm run build --workspace frontend/messages && npm run build --workspace mission && dotnet build backend/ReceiptProbe -c Release"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "playwright": "1.66.1"
   },
   "workspaces": [
-    "frontend/messages"
+    "frontend/messages",
+    "frontend"
   ]
 }

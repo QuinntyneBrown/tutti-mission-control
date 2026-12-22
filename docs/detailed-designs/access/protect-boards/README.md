@@ -18,6 +18,10 @@ Angular `MachinesDialog` requests a code for the selected board. `AccessEndpoint
 
 `BoardStore` preserves the `boards`, `machines`, `codes`, `issues` and `submissions` tables in [`store.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/store.mjs). A single writer commits the submission fingerprint and item together. The API compares retries using the existing serialized JSON representation, including property order. The compatibility tests compare fingerprints for the same browser payload across runtimes. An unchanged retry returns the original item after restart. A conflicting retry leaves the item intact. The [claim design](../../execution/claim-work/README.md) covers competing writers.
 
+### 028 · Authenticate remote owners
+
+The browser checks the session on entry. A 401 clears the private component tree. The host binds to loopback and requires an explicit external origin. Development allows HTTP on numeric loopback only.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) defines the acceptance criteria.

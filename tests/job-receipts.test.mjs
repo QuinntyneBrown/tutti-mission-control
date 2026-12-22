@@ -3,7 +3,7 @@
 // Description: Round-trip generated jobs through separate .NET processes and a shared board.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -14,7 +14,6 @@ test('Any eligible job survives concurrent retries and restart', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'job-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const db = join(dir, 'board.db')
-  execFileSync('dotnet', ['build', 'backend/ReceiptProbe', '-c', 'Release'], { stdio: 'inherit' })
   const { serializeSubmitJob, deserializeJobReceipt } = await import('tutti-missioncontrol-messages')
   const send = async (json, board = 'one') => (await promisify(execFile)('dotnet',
     ['backend/ReceiptProbe/bin/Release/net10.0/ReceiptProbe.dll', db, board, json])).stdout.trim()

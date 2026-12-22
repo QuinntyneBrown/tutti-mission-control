@@ -24,7 +24,7 @@
 | 20 | J01 · Dispatch | Limit machine permissions | Choose which prompts and workflows the connector advertises and accepts. | 0% | 1.5 | L2-002, L2-005 |
 | 21 | J02 · Monitoring and review | Replay events | Play in either direction, pause, change speed or jump between events and faults. Playback sends no commands. | 0% | 2.5 | L2-006, L2-013, L2-019 |
 | 22 | J02 · Monitoring and review | Follow a change across intervals | Choose Continuous to follow events across time windows in either direction. If loading fails, retry from the last visible instant. | 0% | 2 | L2-014, L2-019 |
-| 23 | J01 · Dispatch | Sign in remotely | Sign in, regain access after session expiry and sign out to clear private data. | 0% | 2 | L2-004, L2-008 |
+| 23 | J01 · Dispatch | Sign in remotely | Sign in, regain access after session expiry and sign out to clear private data. | 100% | 3 | L2-004, L2-008 |
 | 24 | J01 · Dispatch | Revoke machine access | Confirm revocation to stop further claims and reports while preserving history and pinned assignments. | 0% | 1 | L2-004 |
 | 25 | J02 · Monitoring and review | Return to live | Restore the previous selection. Retry a failed refresh and wait for live updates and current targets before submitting work. | 0% | 1.5 | L2-013, L2-014 |
 | 26 | J02 · Monitoring and review | Choose a review interval | Select a machine or run and UTC start and end times. Keep the previous interval if validation fails. | 0% | 1.5 | L2-012, L2-014 |
