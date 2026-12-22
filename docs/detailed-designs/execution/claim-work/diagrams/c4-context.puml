@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Claim eligible work
+Person(user, "Owner")
+System(mc, "Mission Control", "Restrict who can claim work")
+Rel(user, mc, "Restrict who can claim work")
+System_Ext(local, "Local Tutti", "Runs work on the home network")
+Rel(mc, local, "Reads node and workflow metadata")
+@enduml

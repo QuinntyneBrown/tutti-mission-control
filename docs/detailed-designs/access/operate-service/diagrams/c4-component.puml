@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Operate the private service
+Container(client, "Angular board", "Angular")
+Container_Boundary(host, "ASP.NET Core API") {
+ Component(entry, "DispatchHost", "ASP.NET Core")
+ Component(rule, "StartupPolicy", "C#", "Validate production startup settings")
+ Component(repo, "BoardStore", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Board database", "SQLite")
+Container(gate, "DispatchGateway", ".NET")
+Rel(client, gate, "Request board state")
+Rel(entry, rule, "Invokes policy")
+Rel(entry, repo, "Opens after validation")
+Rel(repo, data, "Open persistent board database")
+Rel(gate, entry, "Forwards loopback traffic")
+@enduml

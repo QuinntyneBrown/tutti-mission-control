@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Report progress and outcomes
+Container(client, "ConnectorWorker", ".NET worker")
+Container_Boundary(host, "ASP.NET Core API") {
+ Component(entry, "ReportEndpoints", "ASP.NET Core")
+ Component(rule, "ProgressService", "C#", "Check holder and status transitions")
+ Component(repo, "BoardStore", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Board database", "SQLite")
+Rel(client, entry, "Report run status")
+Rel(entry, rule, "Invokes policy")
+Rel(rule, repo, "Append accepted progress")
+Rel(repo, data, "Append accepted progress")
+@enduml

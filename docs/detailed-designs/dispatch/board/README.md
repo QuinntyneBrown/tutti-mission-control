@@ -1,6 +1,10 @@
-# Mission Control board
+# Historical Mission Control board implementation
 
 ## Overview
+
+This reference describes the JavaScript client and Node.js service removed in [issue 014](../../../issues/014-remove-implementation.md).
+The [target designs](../../README.md) define the Angular frontend in `frontend/`
+and the .NET backend in `backend/`.
 
 A single owner manages independent boards. The private local installation opens directly. Hosted boards require sign-in. A release authorizes a written request for execution. A job or workflow includes that authorization at creation. The owner can submit work while every home computer is asleep.
 
@@ -29,16 +33,15 @@ Only a missing or expired password session produces a 401 response with `loginRe
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
-|---|---|---|
-| L2-001 | L1-001 | Given a board, saving a written issue leaves it in Backlog until the owner moves it to Ready. Run creates jobs and workflows in Ready immediately. Reject a second release and unknown types. |
-| L2-002 | L1-002 | Given Ready work, only a machine with a matching stable assignment or Any, and permission for prompts or the exact advertised workflow version, can claim it. Renames preserve identity. Offline and changed workflows wait. |
-| L2-003 | L1-002 | Given a claim, only its holder can report Running and a terminal result, or a start failure. Preserve ordered history. Never silently reassign or retry a claim. |
-| L2-004 | L1-003 | Given an unauthenticated request, deny board contents. Protect owner mutations against cross-site requests. Authenticate machines separately and revoke them immediately. Isolate board data and machine access. Validate payloads, persist across restart and award one claim when two pollers race. |
-| L2-005 | L1-002 | Given an authorized machine, use outbound polling to send only its identity, permitted workflow catalog, progress and bounded results. Execute approved prompts or stored definitions via local Tutti. Resume monitoring after disconnection without a second submission. Refuse insecure remote URLs, unsupported workflows and unapproved inputs. |
-| L2-006 | L1-001 | Given an owner on a 360px phone or desktop, select and create boards, pair or revoke a machine, create each type and inspect assignment, progress, history and results. Offer sign-in and sign-out for password sessions only. Support keyboard navigation and both color schemes. Show errors and empty states in context. |
-| L2-007 | L1-003 | Given a clean checkout, install and test from the lockfile. Document HTTPS hosting, data retention, limitations, recovery and verification. Production mode requires an HTTPS origin. Reject startup without a password unless the operator enables local owner access under L2-008. |
-| L2-007 | L1-003 | The local gateway shall serve Mission Control on its own loopback HTTPS origin while preserving other sites. |
-| L2-008 | L1-003 | The private local HTTPS installation shall keep the owner signed in without a password. |
+| --- | --- | --- |
+| `L2-001` | `L1-001` | The owner must control when written issues become eligible for execution. Running a job or workflow authorizes it immediately. |
+| `L2-002` | `L1-002` | A claim must match the board, stable machine identity and local permissions. Any allows every otherwise eligible machine on that board to compete. |
+| `L2-003` | `L1-002` | The board must accept progress only from the credential that claimed the item. The board must preserve an ordered history for inspection. |
+| `L2-004` | `L1-003` | The service must separate owner and machine access, validate writes and preserve board data across restarts. Concurrent claims and repeated submissions must have a single effect. |
+| `L2-005` | `L1-002` | The connector must poll outbound, execute approved work through local Tutti and keep private execution data at home. |
+| `L2-006` | `L1-001` | All owner flows must work in light and dark themes across XS (below 576 px), S (576–767 px), M (768–991 px), L (992–1199 px) and XL (1,200 px and above). Exercise the flows below at 320, 360, 575, 576, 767, 768, 991, 992, 1,199, 1,200 and 1,280 CSS pixels. |
+| `L2-007` | `L1-003` | Operators must be able to reproduce the installation, enforce secure startup and route a private HTTPS site alongside existing sites. |
+| `L2-008` | `L1-003` | Passwordless owner access must require explicit activation on the private local HTTPS installation. Machine authentication must remain independent. |
 
 ## Diagrams
 

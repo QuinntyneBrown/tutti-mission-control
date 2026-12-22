@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Protect boards and submissions
+Person(user, "Owner")
+System(mc, "Mission Control", "Grant and revoke board access")
+Rel(user, mc, "Grant and revoke board access")
+@enduml

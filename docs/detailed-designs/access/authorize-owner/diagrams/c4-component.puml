@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Authorize the board owner
+Container(client, "OwnerShell", "Angular")
+Container_Boundary(host, "ASP.NET Core API") {
+ Component(entry, "OwnerEndpoints", "ASP.NET Core")
+ Component(rule, "OwnerPolicy", "C#", "Evaluate local trust or session expiry")
+ Component(repo, "BoardStore", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Board database", "SQLite")
+Rel(client, entry, "Authenticate and open board")
+Rel(entry, rule, "Invokes policy")
+Rel(entry, repo, "Reads authorized board")
+Rel(repo, data, "Read authorized board data")
+@enduml

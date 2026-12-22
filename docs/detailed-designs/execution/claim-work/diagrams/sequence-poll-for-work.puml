@@ -1,0 +1,55 @@
+@startuml
+title Poll for work — L2-002
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — .NET home connector" #ECFDF3
+participant "ConnectorWorker" as agent
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "ClaimEndpoints" as api
+participant "BoardEndpoints" as reader
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "ClaimService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+agent -> api : POST /api/claim with bearer and request
+api -> svc : Resolve credential and scope [L2-002]
+svc -> db : BEGIN IMMEDIATE and find prior request
+db --> svc : Request history and machine
+alt Previous claim
+ svc -> db : End transaction
+ svc --> api : Active item or null after completion
+else Fresh request
+ svc -> db : Read Ready rows by board and ID
+ db --> svc : Ordered candidates
+ svc -> svc : Match pin and exact permissions [L2-002]
+ alt Match
+  svc -> db : Commit holder and Claimed history
+  db --> svc : Reserved item
+ else No match
+  svc -> db : End without a claim
+ end
+ svc --> api : One item or null
+end
+api --> agent : Claim response
+ui -> reader : Refresh selected board
+reader --> ui : Latest visible work state
+@enduml

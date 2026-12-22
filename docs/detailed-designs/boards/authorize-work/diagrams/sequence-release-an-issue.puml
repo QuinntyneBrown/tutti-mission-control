@@ -1,0 +1,45 @@
+@startuml
+title Release an issue — L2-001
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Owner" as user
+box "Frontend — Angular board" #E0F2FE
+participant "ComposeDialog / IssueDetails" as ui
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "WorkEndpoints" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "WorkService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> ui : Confirm saved or changed assignment
+ui -> api : POST /api/release
+api -> svc : Authorize release [L2-001]
+svc -> db : Lock writer and read issue and machines
+db --> svc : Current status and permissions
+alt Outside Backlog or invalid change
+ svc -> db : Roll back
+ svc --> api : Conflict or invalid target
+ api --> ui : 409 or 400
+else Valid release
+ svc -> db : Save assignment and Ready history together
+ db --> svc : Commit
+ svc --> api : Released issue
+ api --> ui : 200 and updated item
+end
+@enduml

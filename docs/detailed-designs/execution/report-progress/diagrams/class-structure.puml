@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Report progress and outcomes
+class ReportEndpoints {
+  +HandleAsync(): Task
+}
+class ProgressService {
+  +Apply(item: ClaimedItem, status: string, result: string): bool
+}
+class ClaimedItem {
+  +long Id
+  +string Holder
+  +string Status
+}
+class HistoryEntry {
+  +long At
+  +string Machine
+  +string Status
+  +string Result
+}
+ReportEndpoints ..> ProgressService : calls
+ProgressService ..> ClaimedItem : evaluates
+ClaimedItem "1" *-- "1..*" HistoryEntry
+@enduml

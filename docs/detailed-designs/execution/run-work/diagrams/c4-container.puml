@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Container — Run work through local Tutti
+Person(user, "Owner")
+System_Boundary(mc, "Mission Control") {
+ Container(ui, "Owner board", "Angular")
+ Container(api, "Board API", "ASP.NET Core")
+ ContainerDb(db, "Board database", "SQLite")
+ Container(worker, "Home connector", ".NET worker")
+ ContainerDb(journal, "Local journal", "SQLite")
+}
+Rel(user, ui, "Run approved work at home")
+Rel(ui, api, "Reads board state", "HTTPS")
+Rel(api, db, "Loads the board")
+Rel(worker, api, "Advertise, claim and report", "HTTPS")
+System_Ext(tutti, "Local Tutti")
+Rel(worker, journal, "Records submission phase")
+Rel(worker, tutti, "Starts and observes runs")
+@enduml

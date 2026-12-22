@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Run work through local Tutti
+class ConnectorWorker {
+  +HandleAsync(): Task
+}
+class ExecutionPolicy {
+  +Validate(run: RunState, work: WorkItem): bool
+}
+class RunState {
+  +Guid Request
+  +string Phase
+  +string? LocalId
+}
+class WorkItem {
+  +long Id
+  +string Type
+  +string? WorkflowKey
+}
+ConnectorWorker ..> ExecutionPolicy : calls
+ExecutionPolicy ..> RunState : evaluates
+RunState --> WorkItem
+@enduml

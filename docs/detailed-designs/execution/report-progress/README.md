@@ -1,0 +1,55 @@
+# Report progress and outcomes
+
+## Overview
+
+The owner follows a run from its first claim to its final result. The holder is the credential that won the claim. History records each accepted change in order so a restart leaves the last known state visible.
+
+## Description
+
+The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
+
+The .NET `ConnectorWorker` reads the local Tutti run and posts status and result. `ReportEndpoints` authenticates each report. `ProgressService` compares the board, machine ID and holder digest, including after a machine with the same ID pairs again. It rejects results longer than 4,096 UTF-16 code units.
+
+The rules follow `transition` in [`core/progress.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/core/progress.mjs) and `record` in [`store.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/store.mjs). Claimed accepts Running or Failed. Running accepts new Running progress, Succeeded or Failed. An identical latest status and result receive an acknowledgement even after completion. Other terminal changes fail. The 500-entry guard blocks further Running entries and leaves room for a terminal report.
+
+`BoardStore` writes the timestamp, claimant, result and new status in one transaction. A disconnect leaves ownership in place. Angular `IssueDetails` reads the saved order without sorting by the client clock.
+
+## Requirements
+
+The [specification](../../../specs/L2.md#l2-003-record-progress-and-outcomes) defines the acceptance criteria.
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| `L2-003` | `L1-002` | The board must accept progress only from the credential that claimed the item. The board must preserve an ordered history for inspection. |
+
+## Diagrams
+
+### System context
+
+The owner follows a run from its first claim to its final result.
+
+![System context — Report progress and outcomes](diagrams/c4-context.png)
+
+### Containers
+
+The home connector opens the connection to the API. Angular reads the resulting board state.
+
+![Containers — Report progress and outcomes](diagrams/c4-container.png)
+
+### Components
+
+ReportEndpoints delegates the decision to ProgressService.
+
+![Components — Report progress and outcomes](diagrams/c4-component.png)
+
+### Class structure
+
+ProgressService uses ClaimedItem to check holder and status transitions.
+
+![Class structure — Report progress and outcomes](diagrams/class-structure.png)
+
+### Record a report
+
+The service checks ownership before treating a repeated report as successful.
+
+![Record a report — Report progress and outcomes](diagrams/sequence-record-a-report.png)

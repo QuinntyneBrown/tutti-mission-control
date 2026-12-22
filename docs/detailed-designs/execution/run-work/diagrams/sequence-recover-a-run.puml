@@ -1,0 +1,45 @@
+@startuml
+title Recover a run — L2-005
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — .NET home connector" #ECFDF3
+participant "ConnectorWorker" as agent
+database "RunJournal" as log
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "MachineEndpoints" as api
+participant "BoardEndpoints" as reader
+end box
+agent -> log : Read journal after restart [L2-005]
+log --> agent : Request, phase and optional run ID
+alt Pending claim response
+ agent -> api : Replay same claim request
+ api --> agent : Previous active claim or no item
+else Submitting without local ID
+ agent -> api : Report Failed and request inspection
+else Known local ID
+ agent -> local : Poll existing run
+ local --> agent : Current status
+ agent -> api : Report progress or outcome
+end
+ui -> reader : Refresh selected board
+reader --> ui : Latest visible work state
+@enduml

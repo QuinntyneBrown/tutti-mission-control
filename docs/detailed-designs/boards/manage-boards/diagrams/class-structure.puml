@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Manage boards across devices
+class BoardEndpoints {
+  +HandleAsync(): Task
+}
+class BoardService {
+  +Read(id: long): BoardSnapshot
+}
+class BoardSnapshot {
+  +long Id
+  +bool LocalOwner
+}
+class WorkItem {
+  +long Id
+  +string Status
+  +string? ClaimedBy
+}
+BoardEndpoints ..> BoardService : calls
+BoardService ..> BoardSnapshot : evaluates
+BoardSnapshot "1" *-- "*" WorkItem
+@enduml

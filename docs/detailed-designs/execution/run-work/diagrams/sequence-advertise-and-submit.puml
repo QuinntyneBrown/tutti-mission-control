@@ -1,0 +1,55 @@
+@startuml
+title Advertise and submit — L2-005
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — .NET home connector" #ECFDF3
+participant "ConnectorWorker" as agent
+participant "ExecutionPolicy" as policy
+database "RunJournal" as log
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "MachineEndpoints" as api
+participant "BoardEndpoints" as reader
+end box
+agent -> agent : Validate destinations [L2-005]
+agent -> local : Read node and approved templates
+local --> agent : Local definitions
+agent -> policy : Filter repeating templates and private fields
+policy --> agent : Versioned catalog
+agent -> api : POST /api/advertise
+api --> agent : Accepted
+agent -> log : Save request ID
+agent -> api : POST /api/claim
+api --> agent : Claimed item
+agent -> policy : Recheck permission, version and inputs [L2-005]
+alt Denied
+ agent -> api : Report Failed without submission
+else Approved
+ agent -> log : Compare and set submitting
+ log --> agent : Reservation acquired
+ agent -> local : Submit prompt or bound workflow once
+ local --> agent : Local run ID
+ agent -> log : Save accepted and local ID
+ agent -> api : Report Running
+end
+ui -> reader : Refresh selected board
+reader --> ui : Latest visible work state
+@enduml

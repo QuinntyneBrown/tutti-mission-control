@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Claim eligible work
+class ClaimEndpoints {
+  +HandleAsync(): Task
+}
+class ClaimService {
+  +Eligible(item: Candidate, machine: Machine): bool
+}
+class Candidate {
+  +long Id
+  +string? AssignedTo
+  +string? WorkflowKey
+  +string Status
+}
+class Machine {
+  +string Id
+  +bool Jobs
+  +string[] WorkflowKeys
+}
+ClaimEndpoints ..> ClaimService : calls
+ClaimService ..> Candidate : evaluates
+Candidate ..> Machine
+@enduml

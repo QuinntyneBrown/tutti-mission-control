@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Operate the private service
+Person(user, "Operator")
+System(mc, "Mission Control", "Operate the private HTTPS site")
+Rel(user, mc, "Operate the private HTTPS site")
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Manage boards across devices
+Container(client, "BoardPage", "Angular")
+Container_Boundary(host, "ASP.NET Core API") {
+ Component(entry, "BoardEndpoints", "ASP.NET Core")
+ Component(rule, "BoardService", "C#", "Load the selected board")
+ Component(repo, "BoardStore", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Board database", "SQLite")
+Rel(client, entry, "Select or create board")
+Rel(entry, rule, "Invokes policy")
+Rel(rule, repo, "Read board and work history")
+Rel(repo, data, "Read board and work history")
+@enduml

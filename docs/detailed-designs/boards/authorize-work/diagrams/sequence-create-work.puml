@@ -1,0 +1,42 @@
+@startuml
+title Create work — L2-001
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Owner" as user
+box "Frontend — Angular board" #E0F2FE
+participant "ComposeDialog / IssueDetails" as ui
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "WorkEndpoints" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "WorkService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> ui : Save issue or run job or workflow
+ui -> api : POST /api/issues with submission ID
+api -> svc : Validate type, assignment and inputs [L2-001]
+alt Invalid payload
+ svc --> api : Reject before insertion
+ api --> ui : 400 and retained form
+else Valid work
+ svc -> db : Insert issue in Backlog or run in Ready
+ db --> svc : Committed ID and first history entry
+ svc --> api : Work item
+ api --> ui : 200 and item
+end
+@enduml

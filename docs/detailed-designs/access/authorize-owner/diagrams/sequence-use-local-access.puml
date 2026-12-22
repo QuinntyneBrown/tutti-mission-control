@@ -1,0 +1,51 @@
+@startuml
+title Use local access — L2-008
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Owner" as user
+box "Frontend — Angular board" #E0F2FE
+participant "OwnerShell" as ui
+end box
+box "Backend — Local HTTPS gateway" #FFF4E5
+participant "routeDispatch" as gate
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "OwnerEndpoints" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "OwnerPolicy" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> ui : Open board in fresh browser
+ui -> gate : GET /api/board
+gate -> api : Forward matching local request
+api -> svc : Check local mode, peer, host and origin [L2-008]
+alt Invalid boundary or Authorization header
+ svc --> api : Deny access
+ api --> gate : Denial
+else Trusted request
+ svc --> api : Local owner
+ api -> db : Load board
+ db --> api : Board state
+ api --> gate : localOwner true without session cookie
+end
+gate --> ui : Response
+ui --> user : Board without Sign out or access error
+@enduml

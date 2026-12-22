@@ -1,0 +1,38 @@
+@startuml
+title Refresh and inspect — L2-006
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Owner" as user
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "BoardEndpoints" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "BoardService" as svc
+end box
+user -> ui : Enter opens issue details
+loop Every five seconds while visible [L2-006]
+ ui -> api : GET /api/board
+ api -> svc : Load selected board
+ svc --> api : Current snapshot
+ api --> ui : Board and machine timestamps
+ ui -> ui : Ignore stale replies and update changed items
+ ui --> user : Show history, outcome and offline status
+end
+user -> ui : Escape
+ui --> user : Restore focus to invoking card
+@enduml

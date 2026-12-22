@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Authorize work
+Person(user, "Owner")
+System(mc, "Mission Control", "Choose when work enters Ready")
+Rel(user, mc, "Choose when work enters Ready")
+@enduml

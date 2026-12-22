@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Report progress and outcomes
+Person(user, "Owner")
+System(mc, "Mission Control", "Inspect progress and results")
+Rel(user, mc, "Inspect progress and results")
+System_Ext(local, "Local Tutti", "Runs work on the home network")
+Rel(mc, local, "Checks local run status")
+@enduml

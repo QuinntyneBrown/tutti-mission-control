@@ -1,0 +1,56 @@
+@startuml
+title Record a report — L2-003
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — .NET home connector" #ECFDF3
+participant "ConnectorWorker" as agent
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "ReportEndpoints" as api
+participant "BoardEndpoints" as reader
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "ProgressService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+agent -> local : Read run by local ID
+local --> agent : Progress or terminal outcome
+agent -> api : POST /api/report
+api -> svc : Authenticate and validate result
+svc -> db : Read current claim inside transaction
+db --> svc : Board, holder and latest entry
+alt Wrong holder
+ svc --> api : 403 without changes
+else Identical latest report
+ svc --> api : Acknowledge without append
+else Illegal transition
+ svc --> api : 409 without changes
+else Legal transition [L2-003]
+ svc -> db : Commit new status and history together
+ db --> svc : Saved
+ svc --> api : Acknowledge
+end
+api --> agent : Report response
+ui -> reader : Refresh selected board
+reader --> ui : Latest visible work state
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Authorize the board owner
+class OwnerEndpoints {
+  +HandleAsync(): Task
+}
+class OwnerPolicy {
+  +Authorize(request: OwnerRequest): bool
+}
+class OwnerRequest {
+  +string Host
+  +string Origin
+  +bool Loopback
+}
+class OwnerSession {
+  +string Id
+  +long Expires
+}
+OwnerEndpoints ..> OwnerPolicy : calls
+OwnerPolicy ..> OwnerRequest : evaluates
+OwnerRequest --> "0..1" OwnerSession
+@enduml

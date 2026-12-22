@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Protect boards and submissions
+Container(client, "MachinesDialog / ComposeDialog", "Angular")
+Container_Boundary(host, "ASP.NET Core API") {
+ Component(entry, "AccessEndpoints", "ASP.NET Core")
+ Component(rule, "AccessService", "C#", "Check board scope and replay identity")
+ Component(repo, "BoardStore", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Board database", "SQLite")
+Rel(client, entry, "Pair, revoke or retry")
+Rel(entry, rule, "Invokes policy")
+Rel(rule, repo, "Persist pairings and submissions")
+Rel(repo, data, "Persist pairings and submissions")
+Container(machine, "Home connector", ".NET")
+Rel(machine, entry, "Enrolls with code")
+@enduml

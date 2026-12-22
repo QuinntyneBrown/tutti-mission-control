@@ -1,0 +1,47 @@
+@startuml
+title Select or create a board — L2-006
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Owner" as user
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "BoardEndpoints" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "BoardService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> ui : Open board selector
+opt Create board
+ ui -> api : POST /api/boards
+ api -> svc : Validate name
+ svc -> db : Insert unique board
+ db --> svc : Board ID
+ svc --> api : Created
+ api --> ui : ID
+end
+ui -> ui : Remember selection [L2-006]
+ui -> api : GET /api/board?id=...
+api -> svc : Read authorized board
+svc -> db : Fetch selected snapshot
+db --> svc : Machines and items
+svc --> api : Snapshot
+api --> ui : Board state
+ui --> user : Show lanes or empty state
+@enduml

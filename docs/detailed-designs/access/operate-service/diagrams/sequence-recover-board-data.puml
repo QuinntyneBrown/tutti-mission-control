@@ -1,0 +1,44 @@
+@startuml
+title Recover board data — L2-007
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Operator" as user
+box "Frontend — Angular board" #E0F2FE
+participant "Angular board" as ui
+end box
+box "Backend — .NET home connector" #ECFDF3
+participant "ConnectorWorker" as agent
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "DispatchHost" as api
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> agent : Pause polling
+user -> api : Stop board service
+user -> db : Restore consistent database directory
+user -> local : Compare runs against restored Ready items [L2-007]
+local --> user : Known run IDs
+user -> api : Restart and reconcile revoked access
+api -> db : Open restored records
+db --> api : Pairings and work history
+user -> agent : Resume reconciled journal
+ui -> api : Read Home after restart
+api --> ui : Stored outcomes
+@enduml

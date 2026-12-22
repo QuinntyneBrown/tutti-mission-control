@@ -1,0 +1,45 @@
+@startuml
+title Share an outcome — L2-005
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Angular board" #E0F2FE
+participant "BoardPage" as ui
+end box
+box "Backend — .NET home connector" #ECFDF3
+participant "ConnectorWorker" as agent
+participant "ExecutionPolicy" as policy
+database "RunJournal" as log
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "MachineEndpoints" as api
+participant "BoardEndpoints" as reader
+end box
+agent -> local : Read completed run
+local --> agent : Status and local reference
+opt Sharing enabled for workflow
+ agent -> local : Read final job
+ local --> agent : Job result
+end
+agent -> policy : Apply sharing and provenance checks [L2-005]
+policy --> agent : Reference and optional bounded answer
+agent -> api : POST /api/report
+api --> agent : Acknowledged
+agent -> log : Clear completed work
+ui -> reader : Refresh details
+reader --> ui : Stored outcome
+@enduml

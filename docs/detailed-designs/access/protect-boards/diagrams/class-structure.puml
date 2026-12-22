@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Protect boards and submissions
+class AccessEndpoints {
+  +HandleAsync(): Task
+}
+class AccessService {
+  +Replay(request: Submission): WorkItem
+}
+class Submission {
+  +string Id
+  +string Fingerprint
+  +long IssueId
+}
+class WorkItem {
+  +long Id
+  +long Board
+  +string Status
+}
+AccessEndpoints ..> AccessService : calls
+AccessService ..> Submission : evaluates
+Submission "1" --> "1" WorkItem
+@enduml

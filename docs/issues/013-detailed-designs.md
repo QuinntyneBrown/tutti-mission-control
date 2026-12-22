@@ -1,6 +1,6 @@
 # 013 — Design the Angular frontend and .NET backend
 
-**Status:** Open · **Type:** Documentation · **Journey:** J01
+**Status:** Completed · **Type:** Documentation · **Journey:** J01
 
 ## Requirement and journey
 
@@ -10,6 +10,15 @@ The backend shall use .NET and live under the repository's `backend/` directory.
 
 ## Design
 
-The design index maps each capability to
-its contracts, diagrams and current implementation. This change documents
-the target architecture. It leaves application behavior and the specs intact.
+The [design index](../detailed-designs/README.md) maps each feature to
+its contracts and diagrams. Links to the implementation removed by
+[014](014-remove-implementation.md) use the historical revision.
+The change leaves application behavior and the specifications intact.
+
+## Verification
+
+The initial checkout lacked a feature index. Verified the four sections
+of each new feature, all eight L2 statements and their L1 parents, local
+links and pinned source paths. PlantUML rendered 47 new diagrams and six
+historical diagrams. Syntax checks passed and all PNGs resolve inline.
+The repository test command checks issue formatting and the Issues Viewer.

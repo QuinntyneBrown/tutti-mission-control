@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Container — Protect boards and submissions
+Person(user, "Owner")
+System_Boundary(mc, "Mission Control") {
+ Container(ui, "Owner board", "Angular")
+ Container(api, "Board API", "ASP.NET Core")
+ ContainerDb(db, "Board database", "SQLite")
+ Container(worker, "Home connector", ".NET worker")
+}
+Rel(user, ui, "Grant and revoke board access")
+Rel(ui, api, "Pair, revoke or retry", "HTTPS")
+Rel(api, db, "Persist pairings and submissions")
+Rel(worker, api, "Redeems pairing code", "HTTPS")
+@enduml

@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Container — Authorize work
+Person(user, "Owner")
+System_Boundary(mc, "Mission Control") {
+ Container(ui, "Owner board", "Angular")
+ Container(api, "Board API", "ASP.NET Core")
+ ContainerDb(db, "Board database", "SQLite")
+}
+Rel(user, ui, "Choose when work enters Ready")
+Rel(ui, api, "Create or release work", "HTTPS")
+Rel(api, db, "Save assignment and history")
+@enduml

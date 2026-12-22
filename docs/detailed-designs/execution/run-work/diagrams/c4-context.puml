@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Run work through local Tutti
+Person(user, "Owner")
+System(mc, "Mission Control", "Run approved work at home")
+Rel(user, mc, "Run approved work at home")
+System_Ext(local, "Local Tutti", "Runs work on the home network")
+Rel(mc, local, "Submits and monitors approved work")
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Operate the private service
+class DispatchHost {
+  +HandleAsync(): Task
+}
+class StartupPolicy {
+  +Validate(settings: HostSettings): void
+}
+class HostSettings {
+  +Uri Origin
+  +bool LocalOwner
+}
+class PasswordPolicy {
+  +int MinimumLength
+}
+DispatchHost ..> StartupPolicy : calls
+StartupPolicy ..> HostSettings : evaluates
+HostSettings --> PasswordPolicy
+@enduml

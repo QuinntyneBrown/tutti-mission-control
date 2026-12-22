@@ -1,0 +1,45 @@
+@startuml
+title Replay a submission — L2-004
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Owner" as user
+box "Frontend — Angular board" #E0F2FE
+participant "MachinesDialog / ComposeDialog" as ui
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "AccessEndpoints" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "AccessService" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> ui : Submit a Run form
+ui -> api : POST /api/issues with submission ID
+api -> svc : Check owner and JSON payload
+svc -> db : Begin write and look up ID [L2-004]
+db --> svc : Stored fingerprint and item or absent
+alt New ID
+ svc -> db : Commit validated item and fingerprint
+ svc --> api : Created item
+else Same content
+ svc --> api : Original item
+else Changed content
+ svc --> api : 409 and inspection message
+end
+api --> ui : Item or conflict
+ui --> user : Show board or retain input for review
+@enduml

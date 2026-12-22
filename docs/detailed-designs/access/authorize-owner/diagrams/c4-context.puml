@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Context — Authorize the board owner
+Person(user, "Owner")
+System(mc, "Mission Control", "Open the private board")
+Rel(user, mc, "Open the private board")
+@enduml

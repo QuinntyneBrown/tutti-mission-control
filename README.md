@@ -1,6 +1,6 @@
 # Tutti Mission Control
 
-Capture an idea on your phone, release it when you are ready and follow the result from the same board. Mission Control is a standalone Node.js app for one owner. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
+Capture an idea on your phone, release it when you are ready and follow the result from the same board. The [target architecture](docs/detailed-designs/README.md) uses Angular in `frontend/` and .NET in `backend/`. A connector on each trusted computer polls the board and calls [Tutti](https://github.com/QuinntyneBrown/tutti) locally.
 
 ![Mission Control showing a private board with a backlog, ready work, a running job and a result](docs/assets/board.png)
 
@@ -11,6 +11,13 @@ Capture an idea on your phone, release it when you are ready and follow the resu
 | **Run Workflow** | Choose an advertised workflow and supply its inputs. **Run** queues it against that exact version. |
 
 Choose **Any available machine** or reserve work for a named computer. Its stable ID survives a rename. An offline machine keeps its assignments. The claimant submits work into its home Tutti factory, which schedules individual jobs. A named assignment does not pin every step to that computer.
+
+## Implementation status
+
+[Issue 014](docs/issues/014-remove-implementation.md) removed the Node.js board, gateway and connector. The Angular and .NET applications are design targets. The [Issues Viewer](#development) remains runnable.
+
+<details>
+<summary>Historical Node.js setup and operation</summary>
 
 ## Run locally
 
@@ -63,9 +70,11 @@ The connector polls every ten seconds. After pairing, unset `DISPATCH_PAIR_CODE`
 
 Run the app on a trusted public server with persistent storage behind an HTTPS reverse proxy. Set `DISPATCH_PASSWORD`, leave `DISPATCH_LOCAL_OWNER` unset and use `NODE_ENV=production`. Set `DISPATCH_ORIGIN` to the exact HTTPS origin without a trailing slash. Forward the original Host header to the loopback listener. Point each connector at that HTTPS origin. Keep the home Tutti API private. No inbound home port or VPN is required.
 
+</details>
+
 ## Development
 
-- [Project brief](docs/project-brief.md), [requirements](docs/specs/L2.md), [journeys](docs/journeys.md) and [detailed design](docs/detailed-designs/dispatch/board/README.md)
+- [Project brief](docs/project-brief.md), [requirements](docs/specs/L2.md), [journeys](docs/journeys.md) and [detailed design](docs/detailed-designs/README.md)
 - [Magic Patterns](docs/designs.md), [HTML states](docs/mocks/index.html) and [design system](docs/design-system/index.html)
 - [Markdown issues](docs/issues/README.md) and the read-only viewer via `npm run issues` on [port 4321](http://127.0.0.1:4321)
 - [Operations](docs/operations.md) and [verification](docs/verification.md)

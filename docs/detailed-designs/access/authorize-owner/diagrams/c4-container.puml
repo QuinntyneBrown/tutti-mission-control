@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Container — Authorize the board owner
+Person(user, "Owner")
+System_Boundary(mc, "Mission Control") {
+ Container(ui, "Owner board", "Angular")
+ Container(api, "Board API", "ASP.NET Core")
+ ContainerDb(db, "Board database", "SQLite")
+}
+Rel(user, ui, "Open the private board")
+Rel(ui, api, "Authenticate and open board", "HTTPS")
+Rel(api, db, "Read authorized board data")
+@enduml

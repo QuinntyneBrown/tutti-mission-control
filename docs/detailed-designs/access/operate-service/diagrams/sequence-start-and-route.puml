@@ -1,0 +1,60 @@
+@startuml
+title Start and route — L2-007
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor "Operator" as user
+box "Frontend — Angular board" #E0F2FE
+participant "Angular board" as ui
+end box
+box "Backend — .NET HTTPS gateway" #FFF4E5
+participant "DispatchGateway" as gate
+end box
+box "Backend — Local Tutti" #FFF4E5
+participant "Tutti owner API" as local
+end box
+box "Backend — ASP.NET Core API" #D1FADF
+participant "DispatchHost" as api
+end box
+box "Backend — Mission Control domain" #ECFDF3
+participant "StartupPolicy" as svc
+end box
+box "Backend — Storage" #FFF4E5
+database "Board SQLite" as db
+end box
+user -> api : Start configured service
+api -> svc : Validate origin and password mode [L2-007]
+alt Invalid configuration
+ svc --> api : Refuse startup
+ api --> user : Configuration error
+else Valid configuration
+ svc --> api : Accepted
+ api -> db : Open persistent database
+ api --> user : Listening on loopback
+end
+ui -> gate : HTTPS request
+alt Both names unrelated
+ gate -> gate : Return false for next handler
+else Partial match or nonlocal peer
+ gate --> ui : 421
+else Both names match and peer is local
+ gate -> api : Forward to fixed loopback address
+ alt Service available
+  api --> gate : Response
+  gate --> ui : Relay response
+ else Connection failed
+  gate --> ui : 502
+ end
+end
+@enduml

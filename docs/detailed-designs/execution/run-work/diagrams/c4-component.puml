@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Run work through local Tutti
+Container(api, "Board API", "ASP.NET Core")
+Container_Boundary(worker, "Home connector") {
+ Component(entry, "ConnectorWorker", ".NET BackgroundService")
+ Component(rule, "ExecutionPolicy", "C#", "Check local permissions and inputs")
+ Component(repo, "RunJournal", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Private journal", "SQLite")
+System_Ext(local, "Tutti")
+Rel(entry, api, "Polls and reports")
+Rel(entry, rule, "Checks permission and binds inputs")
+Rel(entry, repo, "Reserves submission and saves run ID")
+Rel(repo, data, "Persist phase and local ID")
+Rel(entry, local, "Starts or observes the run")
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component — Claim eligible work
+Container(client, "ConnectorWorker", ".NET worker")
+Container_Boundary(host, "ASP.NET Core API") {
+ Component(entry, "ClaimEndpoints", "ASP.NET Core")
+ Component(rule, "ClaimService", "C#", "Select the oldest eligible item")
+ Component(repo, "BoardStore", "Microsoft.Data.Sqlite")
+}
+ContainerDb(data, "Board database", "SQLite")
+Rel(client, entry, "Claim with request ID")
+Rel(entry, rule, "Invokes policy")
+Rel(rule, repo, "Reserve one Ready row")
+Rel(repo, data, "Reserve one Ready row")
+@enduml
