@@ -1,40 +1,21 @@
-# Tutti Mission Control implementation plan
+# Mission Control implementation plan
 
-The three independent rules live in `core/` alongside their tests. The numbered issue files track the acceptance criteria and delivery status.
+[026 and its ordered checklist](026-mission-control.md) replace the Node plan retired by [014](014-remove-implementation.md). Estimates are engineering days. The order gives a serial path through the work. Independent tracks may start at the prerequisites below.
 
-Use Node 24 ES modules with no dependencies. Export pure named functions, leave inputs unchanged and compare values exactly. Write table-driven tests first with `node:test` and `node:assert/strict`. Run each suite with `node --test` followed by its test path.
+| Issues | Start after | Demonstration |
+| --- | --- | --- |
+| 027 | Protocol tool available locally | A TypeScript job round-trips through .NET and SQLite after restart. |
+| 028–031 | 027 | An authenticated owner can switch private boards, run a job, recover a receipt and release a draft. |
+| 032–038 | 031 | Two paired workers compete for authorized work. Follow the winner through local Tutti and recover after interruption. |
+| 039–042 | 036 | Collect private observations and follow counts, events and machines through a disconnect. |
+| 043–045 | 042 | Replay an offline run across windows, then refresh Live before dispatch resumes. |
+| 046–048 | 044 | Edit dashboard tiles in both modes and restore each board independently. |
+| 049–050 | 029 for local access, all tracks for release | Install behind local HTTPS and recover a private board from backup. |
 
-## 001 — Set initial status and release Backlog issues
+## Protocol ownership
 
-L2-001 · `docs/issues/001-release.md` · `core/release.mjs` · `core/release.test.mjs`
+Use [tutti-protocol](https://github.com/QuinntyneBrown/tutti-protocol) to generate C# and Angular messages, validation and serializers from the same versioned definition. Keep generated packages in source control until published packages are available. Regenerate both together, review the diff and verify interoperability on synthetic data. Never hand-edit generated files. Keep board-specific commands separate from Tutti wire packets. Bind the connector to upstream definitions as they become available.
 
-- `export function initialStatus(type)` returns `Backlog` for `issue` and `Ready` for `job` or `workflow`.
-- `export function release(status)` returns `Ready` only for `Backlog`. Each function throws `new Error(...)` on invalid input.
-- Test all three types, explicit release and repeat release. Assert throws for missing, unknown and wrong-case values and every non-Backlog status.
+## Delivery gate
 
-## 002 — Check machine eligibility for Ready work
-
-L2-002 · `docs/issues/002-claim.md` · `core/claim.mjs` · `core/claim.test.mjs`
-
-- `export function eligible(issue, machine)` returns a boolean. Return `false` for any failed check, including missing or malformed machine credentials and unknown types.
-- Require a stable nonempty string `machine.id`, boolean `machine.jobs` and a `machine.workflows` array whose entries each have a nonempty string `key`.
-- Require `issue.status === 'Ready'` and either `issue.assignedTo === null` (Any eligible) or `issue.assignedTo === machine.id`.
-- For `job` and released `issue`, require `machine.jobs === true`. For `workflow`, require a nonempty string `issue.workflowKey` equal to an advertised key. Treat the full versioned key as opaque.
-- Test all three types with Any, matching and mismatched pins. Accept a permitted job with an empty catalog and a matching workflow with jobs disabled.
-- Deny non-Ready work, omitted assignment, disabled jobs for either prompt type, stale versions, unknown types, missing fields, invalid field types and malformed catalog entries even alongside a match.
-
-## 003 — Validate progress and terminal transitions
-
-L2-003 · `docs/issues/003-progress.md` · `core/progress.mjs` · `core/progress.test.mjs`
-
-- `export function transition(current, next)` returns `next` only for `Claimed` → `Running` or `Failed`, and `Running` → `Running` (progress), `Succeeded` or `Failed`.
-- Throw `new Error(...)` otherwise. Test all 36 ordered pairs of the six statuses, with exactly five successes. Include missing and unknown values. Reject changes from terminal states, direct success from Claimed, retries and releases.
-
-## Coordinator integration
-
-- [004 · Private boards and transactional API](004-boards.md) Authenticate owners and scope access by board. Apply 001 on creation and explicit release as a prompt. Validate required workflow inputs against the last advertised catalog. Persist Any or a stable pin even offline.
-  - Leave pinned work Ready while its target is offline. On poll, verify token scope and revocation, recheck 002 and conditionally change `Ready` to `Claimed` for one claimant in a single SQLite transaction.
-  - Only the claimant may submit 003 updates. Record history and cap results. Never requeue interrupted claims automatically.
-- [005 · Outbound connector](005-connector.md) Poll 004 over HTTPS with a revocable machine token. Enforce local allowlists and advertise keys and input metadata only. Never export definitions. Keep the Tutti owner API local. Assignment pins the claimant and Tutti’s factory schedules jobs.
-- [006 · Responsive UI](006-web.md) Use 004 to save New Issue with title and description in Backlog and offer explicit release. Standalone New Job prompts and Run Workflow submissions enter Ready immediately. Show offline targets, history and results.
-- [007 · Deployment and integration tests](007-delivery.md) Run `node --test core/*.test.mjs`. Exercise 004–006 together for board isolation, offline targeting, required inputs, competing claims, revocation, interrupted runs and result limits.
+Start each slice with the linked requirements and an observable failure. Follow the [definition of done](../definition-of-done.md), including the [view matrix](../detailed-designs/README.md#magic-patterns-view-map) for Angular changes. Keep unfinished paths inaccessible. Run npm test and affected builds, then publish and verify one green commit before continuing. Revert a slice independently while retaining private data.

@@ -1,0 +1,42 @@
+# 026 — Build Mission Control with Angular and .NET
+
+**Status:** Open · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 61 days
+
+## Goal
+
+Dispatch work privately, follow execution live and review it offline. Deliver each numbered slice independently using the [implementation plan](implementation-plan.md).
+
+## Requirements
+
+[Dispatch, access, telemetry and review](../specs/L2.md)
+
+## Design
+
+[Feature and view map](../detailed-designs/README.md)
+
+## Slices
+
+- [ ] [027 Persist standalone jobs and recover receipts](027-job-receipts.md)
+- [ ] [028 Authenticate remote owners](028-owner-session.md)
+- [ ] [029 Open and create private boards](029-boards.md)
+- [ ] [030 Run a job from the board](030-run-job.md)
+- [ ] [031 Save and release a draft](031-drafts.md)
+- [ ] [032 Pair and revoke a connector](032-pairing.md)
+- [ ] [033 Advertise permissions and pin work](033-targets.md)
+- [ ] [034 Run an advertised workflow](034-workflow.md)
+- [ ] [035 Claim the oldest eligible item](035-claim.md)
+- [ ] [036 Follow claimant history](036-progress.md)
+- [ ] [037 Submit approved work to local Tutti](037-connector.md)
+- [ ] [038 Recover interrupted submissions](038-recovery.md)
+- [ ] [039 Archive authorized observations](039-observations.md)
+- [ ] [040 Show live counts and machines](040-live.md)
+- [ ] [041 Trace delays and faults](041-events.md)
+- [ ] [042 Resume bounded live reads](042-resume.md)
+- [ ] [043 Load historical intervals](043-interval.md)
+- [ ] [044 Synchronize playback and return to Live](044-playhead.md)
+- [ ] [045 Replay across windows in either direction](045-continuous.md)
+- [ ] [046 Edit and restore board layouts](046-layout.md)
+- [ ] [047 Add registered tile instances](047-registry.md)
+- [ ] [048 Configure metrics independently](048-metrics.md)
+- [ ] [049 Serve a trusted local owner](049-local-owner.md)
+- [ ] [050 Verify installation and recovery](050-delivery.md)
