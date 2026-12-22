@@ -32,4 +32,4 @@
 | 28 | J01 · Dispatch | Choose a board | Create or select a private board and open Live with only that board’s data. | 100% | 2 | L2-004, L2-006 |
 | 29 | J01 · Dispatch | Set up Mission Control | Start the private HTTPS site alongside local Tutti and recover saved boards after a restart. | 100% | 2 | L2-007 |
 | 30 | J02 · Monitoring and review | Arrange dashboard tiles | In Live or Review, add, move, resize or remove tiles. Save the layout and filters for this board or cancel the changes. | 100% | 3 | L2-006, L2-011, L2-016, L2-017 |
-| 31 | J01 · Dispatch | Stay signed in locally | Open the trusted local site without a password, including after a restart. | 100% | 1 | L2-008 |
+| 31 | J01 · Dispatch | Open Home locally | Open https://tutti-mission-control.local without a password, including after a restart. | 100% | 2 | L2-007, L2-008 |

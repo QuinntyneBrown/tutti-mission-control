@@ -16,7 +16,7 @@ Angular `OwnerShell` requests the board on startup. Only a 401 response with `lo
 
 In the ASP.NET Core API, `OwnerEndpoints` applies `OwnerPolicy` before accessing `BoardStore`. The policy follows `createDispatch` in [`server.mjs`](https://github.com/QuinntyneBrown/tutti-mission-control/blob/fa620970c1f12c71efd8d98b95c02fbab652c23e/server.mjs). Password mode limits failed logins to ten per minute and issues an HTTP-only, SameSite Strict cookie with Secure on HTTPS. The in-memory session ends on logout, after 12 hours or after a service restart.
 
-`DISPATCH_LOCAL_OWNER=1` requires exactly `https://tutti-dispatch.local` at startup. The gateway checks the original peer. The API checks loopback, Host, request origin and URL. Browser writes require the exact Origin and JSON. Each local request obtains access independently of cookies. Login and logout routes are disabled. All local accounts and processes share that trust.
+`DISPATCH_LOCAL_OWNER=1` requires an exact match for `https://tutti-mission-control.local` or the legacy `https://tutti-dispatch.local` at startup. Only the configured host can access that instance. The gateway checks the original peer. The API checks loopback, Host, request origin and URL. Browser writes require the exact Origin and JSON. Each local request obtains access independently of cookies. Login and logout routes are disabled. All local accounts and processes share that trust.
 
 Owner routes reject Authorization headers. Machine enrollment still needs a valid pairing code. Advertisement, polling and reporting require a current machine token in either owner mode.
 

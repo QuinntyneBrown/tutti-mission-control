@@ -20,7 +20,7 @@ app.Run(async context=>{
     var sni=context.Features.Get<ITlsHandshakeFeature>()?.HostName;
     var host=context.Request.Host.Value?.ToLowerInvariant();
     if(context.Connection.RemoteIpAddress is not {} peer||!IPAddress.IsLoopback(peer)
-        ||host is not ("tutti-dispatch.local" or "tutti.local")
+        ||host is not ("tutti-mission-control.local" or "tutti-dispatch.local" or "tutti.local")
         ||!string.Equals(host,sni,StringComparison.OrdinalIgnoreCase))
     {
         context.Response.StatusCode=421;

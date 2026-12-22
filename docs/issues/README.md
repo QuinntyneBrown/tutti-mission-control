@@ -46,3 +46,4 @@
 - [050 Verify installation and recovery](050-delivery.md)
 - [051 Keep each C# and frontend type in its own file](051-one-file-per-type.md)
 - [052 Remove the project brief and journeys heading](052-documentation.md)
+- [053 Open the local Mission Control board without sign-in](053-local-access.md)

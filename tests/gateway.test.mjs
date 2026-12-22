@@ -6,14 +6,18 @@ import {chromium} from 'playwright'
 import {createHash,X509Certificate} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {start} from './server.mjs'
-import {execFileSync,spawn} from 'node:child_process'
+import {execFileSync,spawn,spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {request} from 'node:https'
 import {createServer} from 'node:http'
 
-test('trusted local owner and two-name gateway',async t=>{
- const name='tutti-dispatch.local',origin='https://'+name
+for (const name of ['tutti-dispatch.local','tutti-mission-control.local']) {
+ test('trusted local owner at '+name,t=>verifyLocalOwner(t,name))
+}
+
+async function verifyLocalOwner(t,name) {
+ const origin='https://'+name
  const host=await start(t,{DISPATCH_LOCAL_OWNER:'1',DISPATCH_ORIGIN:origin,DISPATCH_PASSWORD:''})
  const key=host.db+'.key',cert=host.db+'.pem'
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN='+name,'-addext','subjectAltName=DNS:'+name+',DNS:tutti.local'],{stdio:'ignore'})
@@ -51,11 +55,25 @@ test('trusted local owner and two-name gateway',async t=>{
  t.after(()=>browser.close())
  const page=await browser.newPage({viewport:{width:360,height:800}})
  page.setDefaultTimeout(4000)
+ const requests=[]
+ page.on('request',request=>requests.push(new URL(request.url()).pathname))
  await page.goto(origin)
  await page.getByRole('heading',{name:'Home'}).waitFor()
+ assert.ok(!requests.includes('/api/login'))
+ assert.equal(await page.getByLabel('Owner password').count(),0)
  assert.equal(await page.getByText('Sign out').count(),0)
  assert.deepEqual(await page.context().cookies(),[])
  host.child.kill()
  await once(host.child,'exit')
  assert.equal((await get(name,name)).status,502)
+}
+
+test('local owner rejects a lookalike origin at startup',()=>{
+ const result=spawnSync('dotnet',['backend/MissionControl.Api/bin/Release/net10.0/MissionControl.Api.dll'],{
+  env:{...process.env,DISPATCH_PORT:'0',DISPATCH_LOCAL_OWNER:'1',DISPATCH_DB:':memory:',
+   DISPATCH_ORIGIN:'https://tutti-mission-control.local.example.invalid'},
+  encoding:'utf8',timeout:5000
+ })
+ assert.ifError(result.error)
+ assert.match(result.stderr,/Local access requires/)
 })

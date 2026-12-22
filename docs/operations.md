@@ -36,9 +36,9 @@ Open the configured origin, sign in and select a board. Use a separate supervise
 
 ## Share a local HTTPS listener with Tutti
 
-Map tutti.local and tutti-dispatch.local to loopback. Configure a trusted PEM certificate covering both DNS names and set GATEWAY_CERT and GATEWAY_KEY to its certificate and private key files. Set TUTTI_PORT to the private Tutti HTTP listener and DISPATCH_PORT to the API port. Run `dotnet backend/MissionControl.Gateway/bin/Release/net10.0/MissionControl.Gateway.dll`. GATEWAY_PORT defaults to 443. This gateway serves only these two names. If another proxy owns the port, preserve its routes and add the Mission Control upstream there with matching Host, TLS name and loopback restrictions.
+Map tutti.local and tutti-mission-control.local to loopback. Configure a trusted PEM certificate covering both DNS names and set GATEWAY_CERT and GATEWAY_KEY to its certificate and private key files. Set TUTTI_PORT to the private Tutti HTTP listener and DISPATCH_PORT to the API port. Run `dotnet backend/MissionControl.Gateway/bin/Release/net10.0/MissionControl.Gateway.dll`. GATEWAY_PORT defaults to 443. The gateway also recognizes the legacy board name tutti-dispatch.local. The API accepts only its configured host. If another proxy owns the port, preserve its routes and add the Mission Control upstream there with matching Host, TLS name and loopback restrictions.
 
-Set DISPATCH_ORIGIN to https://tutti-dispatch.local. To bypass login on a trusted single-user host only, also set DISPATCH_LOCAL_OWNER=1 on the API. **Every local process with access can then read boards, enroll machines and release work.** Verify both sites in a private window. To restore password access remove that setting, set the password and restart the API.
+Set DISPATCH_ORIGIN to https://tutti-mission-control.local (or https://tutti-dispatch.local for an existing installation). To bypass login on a trusted single-user host only, also set DISPATCH_LOCAL_OWNER=1 on the API. **Every local process with access can then read boards, enroll machines and release work.** Verify both sites in a private window. To restore password access remove that setting, set the password and restart the API.
 
 ## Connect a home machine
 

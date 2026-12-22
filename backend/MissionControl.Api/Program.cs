@@ -13,8 +13,8 @@ if (!Uri.TryCreate(origin, UriKind.Absolute, out var site) || site.GetLeftPart(U
     !(builder.Environment.IsDevelopment() && site.Scheme == "http" && site.Host == "127.0.0.1"))
     throw new InvalidOperationException("Set DISPATCH_ORIGIN to the public HTTPS origin.");
 var localOwner=config["DISPATCH_LOCAL_OWNER"]=="1";
-if(localOwner&&origin!="https://tutti-dispatch.local")
-    throw new InvalidOperationException("Local access requires https://tutti-dispatch.local.");
+if (localOwner && origin is not ("https://tutti-mission-control.local" or "https://tutti-dispatch.local"))
+    throw new InvalidOperationException("Local access requires https://tutti-mission-control.local or https://tutti-dispatch.local.");
 var password=config["DISPATCH_PASSWORD"]??"";
 if (!localOwner&&password.Length<20)
     throw new InvalidOperationException("Set DISPATCH_PASSWORD to at least 20 characters.");
