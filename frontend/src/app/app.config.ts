@@ -7,7 +7,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     ...['chart','table','list'].map(key=>({provide:PLUGIN_TILES,multi:true,useValue:{
       key,label:'Telemetry '+key,component:MetricTile,defaults:['active','waiting'],
-      validate:metrics=>Array.isArray(metrics)&&metrics.length>0&&metrics.every(m=>['active','waiting'].includes(m))
+      validate:metrics=>Array.isArray(metrics)&&metrics.length>0&&metrics.length<=500&&new Set(metrics).size===metrics.length&&metrics.every(m=>/^(active|waiting)(:[a-f0-9-]{36})?$/.test(m))
     } satisfies TileDefinition})),
 
   ]

@@ -1,6 +1,25 @@
 <div class="console__head"><h2 class="panel__title">{{context().label}}</h2></div>
 <div class="console__inset">
-  @for(p of context().points;track p.sequence){
-    <p class="mono">{{p.data.at}} · Active {{p.active}} · Waiting {{p.waiting}}</p>
-  }@empty{<p>Missing</p>}
+  @for(line of series();track line.key){
+    <h3 class="panel__title">{{line.key}} · jobs</h3>
+    @if(line.latest;as last){
+      @if(context().tile.type==='chart'){
+        <div class="metric__bars" aria-hidden="true">
+          @for(p of line.samples;track $index){<span [style.height.%]="100*p.value/line.peak" [title]="p.at+' · '+p.value"></span>}
+        </div>
+      }
+      @if(context().tile.type==='list'){
+        <p>{{last.value}} jobs · {{last.source}} · {{last.at}} · {{context().time-last.time>120000?'Stale':'Current'}}</p>
+      }@else{
+        <div class="console__table" tabindex="0" role="region" [attr.aria-label]="line.key">
+          <table class="table">
+            <thead><tr><th>UTC</th><th>Source</th><th>Jobs</th><th>Freshness</th></tr></thead>
+            <tbody>@for(p of context().tile.type==='chart'?line.samples:[last];track $index){
+              <tr><td>{{p.at}}</td><td>{{p.source}}</td><td>{{p.value}}</td><td>{{context().time-p.time>120000?'Stale':'Current'}}</td></tr>
+            }</tbody>
+          </table>
+        </div>
+      }
+    }@else{<p>Missing</p>}
+  }
 </div>

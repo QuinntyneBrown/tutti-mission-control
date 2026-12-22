@@ -37,6 +37,6 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [045 Replay across windows in either direction](045-continuous.md)
 - [x] [046 Edit and restore board layouts](046-layout.md)
 - [x] [047 Add registered tile instances](047-registry.md)
-- [ ] [048 Configure metrics independently](048-metrics.md)
+- [x] [048 Configure metrics independently](048-metrics.md)
 - [ ] [049 Serve a trusted local owner](049-local-owner.md)
 - [ ] [050 Verify installation and recovery](050-delivery.md)

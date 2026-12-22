@@ -55,6 +55,19 @@
           <option value="standard">Standard</option><option value="wide">Full width</option>
           <option value="tall">Tall</option><option value="large">Full width + tall</option>
         </select>
+        @if(registry.entries.has(tile.type)){
+          <button class="btn" [attr.aria-label]="'Configure '+label(tile)" (click)="configure(tile)">Configure</button>
+          @if(configuring()===tile.id){
+            <fieldset class="dashboard__settings"><legend>Metrics in selection order</legend>
+              @for(metric of options();track metric){
+                <label class="choice"><input type="checkbox" [checked]="draft().includes(metric)" #check
+                  (change)="toggleMetric(metric,check.checked)">{{metric==='active'?'Active jobs':metric==='waiting'?'Waiting jobs':metric}}</label>
+              }
+              <p>{{draft().join(' · ')}}</p>
+              <button class="btn" (click)="applyMetrics(tile)">Apply metrics</button>
+            </fieldset>
+          }
+        }
         <button class="btn" [attr.aria-label]="'Remove '+label(tile)" (click)="remove(tile.id)">Remove</button>
       </div>
     }@else{

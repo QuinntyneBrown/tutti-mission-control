@@ -19,6 +19,24 @@ import {Sample} from './sample';
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
+  configuring=signal('');
+  draft=signal<string[]>([]);
+  options=computed(()=>['active','waiting',...this.machines().flatMap(m=>['active:'+m.id,'waiting:'+m.id])]);
+  configure(tile:Tile){this.draft.set([...(tile.metrics??[])]);this.configuring.set(tile.id)}
+  toggleMetric(key:string,enabled:boolean){
+    this.draft.update(metrics=>enabled?[...metrics,key]:metrics.filter(m=>m!==key));
+  }
+  applyMetrics(tile:Tile){
+    const metrics=this.draft();
+    if(!this.registry.entries.get(tile.type)?.validate(metrics)||!metrics.every(k=>this.options().includes(k))){
+      this.notice.set('Select 1 to 500 available metrics.');return;
+    }
+    this.tiles.update(list=>list.map(t=>t.id===tile.id?{...t,metrics}:t));
+    this.configuring.set('');this.notice.set('Metrics updated');
+  }
+  subscribed=computed(()=>this.tiles().some(t=>(!this.maximized()||this.maximized()===t.id)&&
+    (['counts','events'].includes(t.type)||this.registry.entries.has(t.type))));
+
   registry=inject(TileRegistry);
   add(type:string){
     const entry=this.registry.entries.get(type);
@@ -61,7 +79,7 @@ export class Dashboard {
     this.table.set(layout.table);this.faults.set(layout.faults);this.tiles.set(layout.tiles);
   }
   edit(){this.backup=this.snapshot();this.editing.set(true);this.maximized.set('');this.notice.set('Editing layout')}
-  cancel(){this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
+  cancel(){this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
   async save(){
     try{
       const response=await this.auth.request('boards/'+this.board()+'/layout',this.snapshot());
@@ -137,7 +155,7 @@ export class Dashboard {
       if(['Queued','Blocked'].includes(String(value['status']))&&!queued.has(id))queued.set(id,s.time);
       const wait=value['status']==='Running'&&queued.has(id)?(s.time-queued.get(id)!)/1000+' s':'Unknown';
       if(value['status']==='Running')queued.delete(id);
-      return {...s,wait,active:total('active'),waiting:total('waiting')};
+      return {...s,wait,localActive:counts.get(source+':active')??0,localWaiting:counts.get(source+':waiting')??0,active:total('active'),waiting:total('waiting')};
     });
   });
   visible=computed(()=>this.points().filter(p=>p.time>=Math.max(this.review.interval()?.start??0,this.reference()-this.range()*60000)));

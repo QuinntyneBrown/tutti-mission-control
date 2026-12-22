@@ -8,7 +8,7 @@ export interface TileContext {
   maximized:boolean;
   review:boolean;
   time:number;
-  points:(Sample & {active:number;waiting:number})[];
+  points:(Sample & {active:number;waiting:number;localActive:number;localWaiting:number})[];
   focus():void;
   maximize():void;
   restore():void;

@@ -17,6 +17,7 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  dashboard=viewChild(Dashboard);
   review=inject(Review);
   intervalMachine=signal('');
   intervalRun=signal('');
@@ -118,7 +119,8 @@ export class Workspace {
       const path='boards/'+data.id+'/observations';
       let previous=this.samples();
       const high=Math.max(0,...previous.map(s=>s.sequence));
-      let feed=await this.auth.request(path+(high?'?after='+data.id+'.'+high:''));
+      const visible=this.view()!=='Board' && (this.dashboard()?.subscribed()??true);
+      let feed=visible?await this.auth.request(path+(high?'?after='+data.id+'.'+high:'')):Response.json([]);
       if(feed.status===410){previous=[];feed=await this.auth.request(path)}
       if(!feed.ok)throw Error();
       const samples:Sample[]=await feed.json();

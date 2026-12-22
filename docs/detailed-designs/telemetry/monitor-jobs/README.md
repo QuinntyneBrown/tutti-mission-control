@@ -24,6 +24,10 @@ The **Job counts** tile switches between Chart and Table with a common sample se
 
 A fault predicate filters the event list only. Observation times determine queue duration and event selection opens the matching command at that UTC time. The chart and table share a point set.
 
+### 048 · Configure metrics independently
+
+A tile stores an ordered selection of active and waiting series, optionally scoped by a paired source ID. Validate distinct identifiers and the 500 limit in both processes. One polling loop serves all visible telemetry tiles. Removing the last consumer stops feed reads.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.
