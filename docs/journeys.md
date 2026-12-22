@@ -4,12 +4,12 @@
 | ---: | --- | --- | --- | ---: | ---: | --- |
 | 1 | J01 · Dispatch | Run a new job | Submit a standalone prompt directly to Ready and recover the same receipt after a lost response. | 100% | 4 | L2-001, L2-004, L2-006 |
 | 2 | J01 · Dispatch | Run a workflow | Check the target’s advertised version, refresh changed choices and supply required inputs before running. | 100% | 2 | L2-001, L2-005 |
-| 3 | J01 · Dispatch | Run work through local Tutti | Have the claiming connector poll outbound and submit approved jobs to its own `https://tutti.local` instance. | 90% | 3 | L2-002, L2-005 |
-| 4 | J02 · Monitoring and review | Follow a command | Select Follow run on the receipt. Distinguish the claim, queued jobs, execution machine and final outcome. | 85% | 2 | L2-001, L2-003, L2-005, L2-011 |
-| 5 | J01 · Dispatch | Check run results | Read the ordered run history, outcome and local references. Share answer text only when local policy permits it. | 90% | 2 | L2-003, L2-005, L2-015 |
+| 3 | J01 · Dispatch | Run work through local Tutti | Have the claiming connector poll outbound and submit approved jobs to its own `https://tutti.local` instance. | 100% | 3 | L2-002, L2-005 |
+| 4 | J02 · Monitoring and review | Follow a command | Select Follow run on the receipt. Distinguish the claim, queued jobs, execution machine and final outcome. | 100% | 2 | L2-001, L2-003, L2-005, L2-011 |
+| 5 | J01 · Dispatch | Check run results | Read the ordered run history, outcome and local references. Share answer text only when local policy permits it. | 100% | 2 | L2-003, L2-005, L2-015 |
 | 6 | J02 · Monitoring and review | Track live job counts | Select a time range and compare active and waiting jobs. Late reports preserve the latest counts. | 0% | 3 | L2-009, L2-010, L2-015 |
 | 7 | J02 · Monitoring and review | Compare telemetry tiles | Choose metrics independently for each chart, table or list. Maximize one tile and restore the grid without losing filters. | 0% | 2 | L2-011, L2-016, L2-017, L2-018 |
-| 8 | J01 · Dispatch | Recover interrupted work | Recover a lost claim or resume a known job without submitting it twice. Inspect uncertain submissions before retrying. | 0% | 2.5 | L2-003, L2-005 |
+| 8 | J01 · Dispatch | Recover interrupted work | Recover a lost claim or resume a known job without submitting it twice. Inspect uncertain submissions before retrying. | 100% | 2.5 | L2-003, L2-005 |
 | 9 | J02 · Monitoring and review | Isolate faults | Filter Events to failures and interruptions without changing counts. Open a fault at the affected run and time. | 0% | 1 | L2-011 |
 | 10 | J02 · Monitoring and review | Investigate a delay | Open Run details from Events, compare waiting reasons and durations with Job counts in Chart and Table, then clear the run filter. | 0% | 2 | L2-010, L2-011 |
 | 11 | J02 · Monitoring and review | Check a target | Compare last contact with local Tutti availability, capabilities and outstanding claims. Filter the dashboard by machine. | 50% | 2 | L2-005, L2-010, L2-011 |

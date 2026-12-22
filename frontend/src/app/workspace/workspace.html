@@ -45,6 +45,9 @@
         </select></label>
         @if(pin()&&!pinned()?.online){<p role="status">Offline. This work will wait for the assigned machine.</p>}
       }
+      @if(['New job','Run workflow'].includes(modal())||(modal()==='Issue details'&&detail()?.status==='Backlog')){
+        <label class="switch"><input type="checkbox" #permission (change)="share.set(permission.checked)">Share answer text with this board</label>
+      }
       @if(modal()==='New job'){
         <label class="field">Prompt<textarea class="textarea" required #prompt></textarea></label>
         @if(conflict()){<button class="btn" (click)="follow('')">Inspect board</button>}
@@ -103,6 +106,9 @@
         <p>Assignment · {{detail()?.machine||'Any eligible'}}</p>
         <p>Claimant · {{detail()?.claimant||'Unclaimed'}}</p>
         @if(!history().at(-1)?.report?.jobs?.length){<p>Acceptance unconfirmed</p>}
+        @if(history().at(-1)?.report?.result?.startsWith('Submission uncertain')){
+          <p role="alert">Uncertain submission. Check local Tutti before creating another job.</p>
+        }
         <ol class="console__timeline">
           @for(entry of history();track $index){
             <li><time>{{entry.at}}</time> {{entry.status}} {{entry.actor}}

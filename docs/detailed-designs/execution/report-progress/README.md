@@ -28,6 +28,10 @@ Store the latest full job list on each report. Identical replays are no-ops. An 
 
 The connector uses separate nonredirecting HTTP clients and a local Tutti client token. A private SQLite journal stores the board identity, claim request, current step and local job IDs. Approved local templates contain a title, an immutable versioned key, required inputs and sequential job prompts. Only input metadata crosses the board boundary.
 
+### 038 · Recover interrupted submissions
+
+Keep the checkpoint until the board acknowledges the final report. A job ID resumes monitoring through the status event endpoint and a reconciled job read. A missing response after submission becomes a visible inspection warning. Result sharing requires an explicit board choice and local permission.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-003-record-progress-and-outcomes) defines the acceptance criteria.

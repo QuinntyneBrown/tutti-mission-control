@@ -13,6 +13,7 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  share=signal(false);
   history=signal<Entry[]>([]);
   key=signal('');
   values=signal<Record<string,string>>({});
@@ -90,6 +91,7 @@ export class Workspace {
     }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
   }
   open(title:string){
+    this.share.set(false);
     this.choose('');this.stale.set(false);
     this.pin.set(title==='Issue details'?this.detail()?.machine??'':'');
     this.title.set('');this.description.set('');
@@ -117,7 +119,7 @@ export class Workspace {
       const payload=workflow?serializeSubmitWorkflow({submissionId:this.submissionId,key:this.key(),
         machine:this.pin(),inputs:this.values()}):serializeSubmitJob({submissionId:this.submissionId,prompt});
       const path=workflow?'/workflows':'/jobs'+(this.pin()?'?machine='+encodeURIComponent(this.pin()):'');
-      const response=await this.auth.request('boards/'+this.board()!.id+path,payload);
+      const response=await this.auth.request('boards/'+this.board()!.id+path+(this.share()?(path.includes('?')?'&':'?')+'share=1':''),payload);
       if(response.status===412){this.stale.set(true);this.error.set('Version changed');return;}
       if(response.status===409){this.conflict.set(true);this.error.set('This request was already saved with different content.');return;}
       if(!response.ok)throw Error();
@@ -135,7 +137,7 @@ export class Workspace {
     this.busy.set(true);
     try{
       const path=release?'release/'+this.detail()!.id:'drafts';
-      const data=release?{machine:this.pin()}:{machine:this.pin()||null,title:this.title(),description:this.description()};
+      const data=release?{machine:this.pin(),share:this.share()}:{machine:this.pin()||null,title:this.title(),description:this.description()};
       const response=await this.auth.request('boards/'+this.board()!.id+'/'+path,data);
       if(!response.ok)throw Error();
       if(release){

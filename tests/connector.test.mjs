@@ -11,7 +11,7 @@ import {promisify} from 'node:util'
 import {randomUUID} from 'node:crypto'
 import {writeFileSync} from 'node:fs'
 
-async function fixture(t){
+async function fixture(t,mode){
  const {page,post,url,db}=await owner(t)
  const token=randomUUID(),submitted=[]
  const local=createServer(async(req,res)=>{
@@ -22,8 +22,11 @@ async function fixture(t){
    let text=''
    for await(const chunk of req)text+=chunk
    submitted.push(JSON.parse(text))
+   if(mode==='uncertain')return res.destroy()
    return res.end(JSON.stringify({jobId:randomUUID()}))
   }
+  if(mode==="known" && req.url.match(/jobs\/[a-f0-9-]+$/) && !submitted.resumed){submitted.resumed=true;res.statusCode=503;return res.end()}
+  if(req.url.includes("/events")){submitted.events=true;return res.end("[]")}
   res.end(JSON.stringify({status:'Succeeded',result:{summary:'private',output:'answer',outputFromSummary:false}}))
  }).listen(0,'127.0.0.1')
  await once(local,'listening')
@@ -64,4 +67,17 @@ test('both permissions required to return text',async t=>{
    const {report}= (await read('/history/'+itemId)).at(-1)
    assert.equal(report.result,owner&&worker?'answer':null)
  }
+})
+
+// L2-005 AC6, AC7, AC12
+for(const mode of ['known','uncertain'])test('restart after '+mode+' submission',async t=>{
+ const {run,submitted,post,read}=await fixture(t,mode)
+ const {itemId}=await (await post('boards/home/jobs',{submissionId:'once',prompt:'Hello'})).json()
+ await assert.rejects(run())
+ await run()
+ assert.equal(submitted.length,1)
+ const latest=(await read('/history/'+itemId)).at(-1)
+ assert.equal(latest.status,mode==='known'?'Succeeded':'Failed')
+ if(mode==='known')assert.ok(submitted.events)
+ else assert.match(latest.report.result,/Inspect Tutti/)
 })

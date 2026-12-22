@@ -49,6 +49,19 @@ internal sealed class Worker(HttpClient board,HttpClient local,Journal journal,s
             Save(state);
         }
         var path="/api/jobs/"+state.Jobs[^1];
+        // Reconcile against the authoritative snapshot even on an empty or interrupted event read.
+        try
+        {
+            using var events=await local.GetAsync(path+"/events?include=status",HttpCompletionOption.ResponseHeadersRead);
+            if(events.IsSuccessStatusCode)
+            {
+                await using var stream=await events.Content.ReadAsStreamAsync();
+                using var reader=new StreamReader(stream);
+                using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await reader.ReadLineAsync(timeout.Token);
+            }
+        }
+        catch(Exception e) when(e is IOException or HttpRequestException or OperationCanceledException) { }
         var run=await local.GetFromJsonAsync<JsonElement>(path);
         var status=run.GetProperty("status").GetString();
         if(status is "Queued" or "Blocked")
