@@ -43,3 +43,28 @@ The service keeps board data, prompts, inputs, history and reported results in S
 For a consistent file backup, stop the server and copy its database directory including any SQLite sidecars. Keep journals separately on their original hosts. Before restoring an older backup, pause all connectors and reconcile the snapshot against local jobs. Stale Ready records and rolled-back revocations could otherwise authorize unintended work.
 
 If a Run response is lost, resubmit from the same open form without editing it. Dispatch recognizes the original submission even after a service restart. After navigating away, inspect the board before trying again. A newly opened form represents new work.
+
+## Share a local HTTPS listener with Tutti
+
+For a private installation on the same Mac, use `https://tutti-dispatch.local` for both `DISPATCH_ORIGIN` and `DISPATCH_URL`. Keep `TUTTI_URL=https://tutti.local`. The two origins have separate cookies. Use the standard production server on `127.0.0.1:4310`.
+
+1. Register the Dispatch name on loopback. On macOS, a login service can keep `dns-sd -P "Tutti Dispatch" _https._tcp local 443 tutti-dispatch.local 127.0.0.1` running.
+2. Issue a dedicated certificate for `tutti-dispatch.local` from the locally trusted CA. Keep the key outside the document root. Leave the existing certificates and trust settings intact.
+3. If a Node HTTPS gateway already owns port 443, copy [local-gateway.mjs](../tools/local-gateway.mjs) into its private installation. Register the certificate and call the route first in its existing request handler. This example assumes a single existing listener named `handleSites` and the Dispatch certificate and key loaded as buffers.
+
+```js
+import { routeDispatch } from './local-gateway.mjs'
+
+httpsServer.addContext('tutti-dispatch.local', { cert, key })
+httpsServer.off('request', handleSites)
+httpsServer.on('request', (req, res) => {
+  if (!routeDispatch(req, res)) handleSites(req, res)
+})
+```
+
+4. Start the server and connector as separate services with automatic restart. Store the owner password, SQLite database and connector journal outside the checkout in a private directory. Pair once as described in [Connect a home machine](../README.md#connect-a-home-machine). Keep the journal and remove the pairing code from future launches.
+5. Verify `curl -fsS https://tutti-dispatch.local/ -o /dev/null` and the existing sites. The board API returns 401 before sign-in. Check **Machines** after restarting both processes.
+
+Create workflow templates in [Tutti](https://tutti.local/workflows/new). Save the template, review its permissions and add its ID to the connector's `DISPATCH_WORKFLOWS` list. Restart the idle connector with its original journal. **Run Workflow** now offers the template on the paired board. **New Job** accepts a standalone prompt when `DISPATCH_JOBS=1`. An explicit answer file lets Dispatch display the answer when `DISPATCH_RESULTS=1`. A run with only a process transcript shows the reference and status.
+
+Back up the existing gateway before changing it. A gateway reinstall may replace the route. To roll back, stop the connector, server and name registration, restore the prior gateway handler and restart it. Keep the private data directory for recovery.

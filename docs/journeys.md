@@ -22,3 +22,4 @@
 | Revoke machine access | Revoke a machine token to block further authenticated polling. | 100% | 0.5 |
 | Use boards on mobile | Manage the same private boards on phones and desktops. | 100% | 1.5 |
 | Set up Dispatch | Start the standalone Node 24 app with persistent SQLite storage. | 100% | 1 |
+| Share local HTTPS | Use the private board and connector alongside Tutti on the same computer. | 100% | 1 |

@@ -16,6 +16,10 @@ The release dialog starts from the saved assignment. The owner can change it bef
 
 The browser assigns each creation form a random submission identifier. The same transaction saves the payload fingerprint and issue ID. The API returns the stored issue on a matching replay and rejects changed content under that identifier.
 
+The optional `routeDispatch` handler runs first on the shared HTTPS listener. The listener selects a dedicated certificate by TLS server name. The handler checks that name, the Host header and the socket peer before forwarding to the fixed loopback service. Other sites retain their handlers. The proxy passes the origin, session cookie, bearer credential and JSON content type. Dispatch checks the original origin and authenticates the request. A failed upstream connection ends the request with 502.
+
+The local service manager starts the hostname registration, server and connector on login. A private directory holds the owner password, board and journal across restarts. The connector reuses the pairing and advertises the permitted templates.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -27,6 +31,7 @@ The browser assigns each creation form a random submission identifier. The same 
 | L2-005 | L1-002 | Given an authorized machine, use outbound polling to send only its identity, permitted workflow catalog, progress and bounded results. Execute approved prompts or stored definitions via local Tutti. Resume monitoring after disconnection without a second submission. Refuse insecure remote URLs, unsupported workflows and unapproved inputs. |
 | L2-006 | L1-001 | Given an owner on a 360px phone or desktop, sign in, select and create boards, pair or revoke a machine, create each type, inspect assignment, progress, history and results, then sign out. Support keyboard navigation and both color schemes. Show errors and empty states in context. |
 | L2-007 | L1-003 | Given a clean checkout, install and test from the lockfile. Document HTTPS hosting, data retention, limitations, recovery and verification. Production mode requires an HTTPS origin. Reject startup with missing credentials. |
+| L2-007 | L1-003 | The local gateway shall serve Dispatch on its own loopback HTTPS origin while preserving other sites. |
 
 ## Diagrams
 
@@ -41,3 +46,11 @@ The board scopes issues and machine credentials. A claim records responsibility 
 The connector waits for a confirmed claim before submitting the request.
 
 ![Run sequence](diagrams/run.png)
+
+The gateway component view shows how the local installation shares one HTTPS listener. The owner and connector reach the same service as in the system context.
+
+![Local HTTPS components](diagrams/https.png)
+
+Every request takes one route. Only a local request with matching names reaches Dispatch.
+
+![HTTPS request handling](diagrams/routing.png)

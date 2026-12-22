@@ -1,0 +1,25 @@
+@startuml
+hide footbox
+box "Frontend" #EFF6FF
+participant "Browser or connector" as Client
+end box
+box "Backend" #ECFDF5
+participant "Local gateway" as Gate
+participant "Existing sites" as Other
+participant Dispatch
+end box
+Client -> Gate: HTTPS request (L2-007)
+alt Neither name matches
+  Gate -> Other: Existing route
+else Mismatch or remote peer
+  Gate --> Client: 421
+else Matching local request
+  Gate -> Dispatch: Loopback request
+  alt Service available
+    Dispatch --> Gate: Response and headers
+    Gate --> Client: Forward response
+  else Service unreachable
+    Gate --> Client: 502
+  end
+end
+@enduml

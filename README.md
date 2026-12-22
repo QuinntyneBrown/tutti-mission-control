@@ -35,6 +35,8 @@ npm start
 
 Open [the local board](http://127.0.0.1:4310). Use the numeric loopback address. Sign in, open **Boards** to create another board, or use **Home**. You can save and release work before connecting any machines.
 
+For a trusted HTTPS address on a Mac with Tutti installed, see [Share a local HTTPS listener with Tutti](docs/operations.md#share-a-local-https-listener-with-tutti).
+
 ## Connect a home machine
 
 Install this checkout on the same computer as Tutti. Confirm that the local owner UI works and that the node has joined its factory. List available workflow IDs.
