@@ -1,4 +1,6 @@
 import {Session} from "../session";
+import {serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
+interface Item {id:string;title:string;status:string;created:string}
 interface Board {id:string;name:string}
 import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
 
@@ -9,6 +11,16 @@ import { Component, inject,signal,viewChild,ElementRef,DestroyRef } from "@angul
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
+  items=signal<Item[]>([]);
+  busy=signal(false);
+  receipt=signal<JobReceiptMessage|null>(null);
+  retry=signal(false);
+  conflict=signal(false);
+  submissionId='';
+  selected=signal('');
+  lane(name:string){
+    return this.items().filter(i=>i.status===name || (name==='In progress'?['Claimed','Running']:name==='Finished'?['Succeeded','Failed']:[]).includes(i.status));
+  }
   auth=inject(Session);
   boards=signal<Board[]>([]);
   board=signal<Board|null>(null);
@@ -37,6 +49,7 @@ export class Workspace {
     this.close();
     this.view.set('Live');
     this.board.set(board);
+    this.items.set([]);this.selected.set('');
     localStorage.setItem('board',board.id);
     void this.refresh();
   }
@@ -47,10 +60,13 @@ export class Workspace {
       if(!response.ok) throw Error();
       const data=await response.json();
       if(version!==this.generation)return;
+      this.items.set(data.items);
       this.board.set(this.boards().find(b=>b.id===data.id)!);
     }catch{if(version===this.generation)this.error.set('Unable to refresh board')}
   }
   open(title:string){
+    this.submissionId=crypto.randomUUID();
+    this.retry.set(false);this.conflict.set(false);this.receipt.set(null);
     this.error.set(''); this.modal.set(title);
     this.dialog().nativeElement.showModal();
   }
@@ -63,5 +79,23 @@ export class Workspace {
       this.boards.update(list=>[...list,board]);
       this.select(board);
     }catch{this.error.set('Choose a unique board name')}
+  }
+  async run(prompt:string){
+    if(this.busy()||!prompt.trim())return;
+    this.busy.set(true);
+    this.error.set('');
+    try{
+      const payload=serializeSubmitJob({submissionId:this.submissionId,prompt});
+      const response=await this.auth.request('boards/'+this.board()!.id+'/jobs',payload);
+      if(response.status===409){this.conflict.set(true);this.error.set('This request was already saved with different content.');return;}
+      if(!response.ok)throw Error();
+      this.receipt.set(deserializeJobReceipt(await response.text()));
+      this.modal.set('Submission receipt');
+      await this.refresh();
+    }catch{this.retry.set(true);this.error.set('Could not confirm submission.')}
+    finally{this.busy.set(false);}
+  }
+  follow(id:string){
+    this.selected.set(id);this.view.set(id?'Live':'Board');this.close();void this.refresh();
   }
 }

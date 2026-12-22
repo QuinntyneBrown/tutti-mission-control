@@ -2,19 +2,24 @@
   <div class="console__header">
     <h1 class="panel__title">{{current.name}}</h1>
     <button class="btn" (click)="open('Boards')">Boards</button>
+    <button class="btn btn--primary" (click)="open('New job')">New job</button>
     @for(tab of ['Live','Board'];track tab){
       <button class="btn" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
     }
   </div>
   @if(view()==='Board'){
     <div class="console__board mission__lanes">
-      @for(lane of lanes;track lane){
-        <section class="panel"><div class="console__head"><h2 class="panel__title">{{lane}}</h2></div>
-          <div class="panel__scroll"><p class="empty">No items</p></div>
+      @for(laneName of lanes;track laneName){
+        <section class="panel"><div class="console__head"><h2 class="panel__title">{{laneName}}</h2></div>
+          <div class="panel__scroll">@for(item of lane(laneName);track item.id){
+            <article class="console__inset">{{item.title}} · {{item.status}}</article>
+          }@empty{<p class="empty">No items</p>}</div>
         </section>
       }
     </div>
-  }@else{<p class="empty">No activity yet</p>}
+  }@else{@for(item of items();track item.id){
+    @if(!selected()||item.id===selected()){<p class="console__inset">{{item.title}} · {{item.status}} · {{item.id}}</p>}
+  }@empty{<p class="empty">No activity yet</p>}}
 }
 @if(error()&&!modal()){<p role="alert">{{error()}}</p><button class="btn" (click)="init()">Retry</button>}
 <dialog #dialog [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">
@@ -26,6 +31,15 @@
         @for(b of boards(); track b.id){<button class="console__row" (click)="select(b)">{{b.name}}</button>}
         <label class="field">New private board<input #name class="input" maxlength="100"></label>
         <button class="btn btn--primary" (click)="create(name.value)">Create board</button>
+      }
+      @if(modal()==='New job'){
+        <label class="field">Prompt<textarea class="textarea" required #prompt></textarea></label>
+        @if(conflict()){<button class="btn" (click)="follow('')">Inspect board</button>}
+        @else{<button class="btn btn--primary" [disabled]="busy()" (click)="run(prompt.value)">{{retry()?'Retry request':'Run'}}</button>}
+      }
+      @if(receipt();as saved){
+        <p class="mono">{{saved.itemId}}</p><p>{{saved.createdAt}} · {{saved.status}}</p>
+        <button class="btn btn--primary" (click)="follow(saved.itemId)">Follow run</button>
       }
       @if(error()){<p role="alert">{{error()}}</p>}
     </div>

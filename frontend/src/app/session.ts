@@ -8,7 +8,7 @@ export class Session {
 
   async request(path:string, body?:unknown) {
     const response = await fetch('/api/'+path,body===undefined?{}:{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+      method:'POST',headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)
     });
     if(response.status===401 && path!=='login'){
       this.message.set(this.state()==='owner'?'Session expired':'');

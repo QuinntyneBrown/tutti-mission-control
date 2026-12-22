@@ -13,25 +13,11 @@ public sealed partial class BoardStore(string path)
         ArgumentException.ThrowIfNullOrWhiteSpace(job.SubmissionId);
         ArgumentException.ThrowIfNullOrWhiteSpace(job.Prompt);
 
-        using var db = new SqliteConnection(new SqliteConnectionStringBuilder {
-            DataSource = path, ForeignKeys = true
-        }.ToString());
-        db.Open();
+        using var db = Open();
+        Schema(db);
         using var transaction = db.BeginTransaction(deferred: false);
         using var command = db.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = """
-            CREATE TABLE IF NOT EXISTS jobs (
-                id TEXT PRIMARY KEY NOT NULL, board TEXT NOT NULL, submission TEXT NOT NULL,
-                title TEXT NOT NULL, prompt TEXT NOT NULL, machine TEXT, status TEXT NOT NULL,
-                created TEXT NOT NULL, UNIQUE(board, submission)
-            );
-            CREATE TABLE IF NOT EXISTS history (
-                id INTEGER PRIMARY KEY, job TEXT NOT NULL REFERENCES jobs(id),
-                status TEXT NOT NULL, at TEXT NOT NULL
-            );
-            """;
-        command.ExecuteNonQuery();
         command.Parameters.AddWithValue("$board", board);
         command.Parameters.AddWithValue("$submission", job.SubmissionId);
         command.CommandText = "SELECT id, prompt, created FROM jobs WHERE board=$board AND submission=$submission";
@@ -57,5 +43,19 @@ public sealed partial class BoardStore(string path)
         command.ExecuteNonQuery();
         transaction.Commit();
         return receipt;
+    }
+    static void Schema(SqliteConnection db)
+    {
+        db.Run( """
+            CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY NOT NULL, board TEXT NOT NULL, submission TEXT NOT NULL,
+                title TEXT NOT NULL, prompt TEXT NOT NULL, machine TEXT, status TEXT NOT NULL,
+                created TEXT NOT NULL, UNIQUE(board, submission)
+            );
+            CREATE TABLE IF NOT EXISTS history (
+                id INTEGER PRIMARY KEY, job TEXT NOT NULL REFERENCES jobs(id),
+                status TEXT NOT NULL, at TEXT NOT NULL
+            );
+            """);
     }
 }

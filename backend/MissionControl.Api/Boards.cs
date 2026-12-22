@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 
+using Tutti.MissionControl.Messages;
+using System.Text.Json;
 namespace MissionControl.Api;
 
 public sealed partial class BoardStore
@@ -23,6 +25,20 @@ public sealed partial class BoardStore
             CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE);
             INSERT OR IGNORE INTO boards VALUES('home','Home');
             """);
+        Schema(db);
+        app.MapPost("/api/boards/{id}/jobs", async (string id, HttpRequest request) =>
+        {
+            using var db = Open();
+            if (!Exists(db,id)) return Results.StatusCode(403);
+            try
+            {
+                using var reader = new StreamReader(request.Body);
+                var job = MessageJson.DeserializeSubmitJob(await reader.ReadToEndAsync());
+                return Results.Text(MessageJson.SerializeJobReceipt(Submit(id,job)), "application/json");
+            }
+            catch (SubmissionConflictException) { return Results.Conflict(); }
+            catch (Exception e) when (e is ArgumentException or JsonException) { return Results.BadRequest(); }
+        });
         app.MapGet("/api/boards", () =>
         {
             using var db = Open();
@@ -40,7 +56,9 @@ public sealed partial class BoardStore
         {
             using var db = Open();
             if (!Exists(db,id)) return Results.StatusCode(403);
-            return Results.Ok(new { id, items = Array.Empty<object>() });
+            return Results.Ok(new { id, items = db.Rows(
+                "SELECT id,title,status,created FROM jobs WHERE board=$0 ORDER BY rowid DESC",
+                r=>new {id=r.GetString(0),title=r.GetString(1),status=r.GetString(2),created=r.GetString(3)},id) });
         });
     }
 

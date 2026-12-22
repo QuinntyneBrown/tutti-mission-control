@@ -28,6 +28,10 @@ In Live, `ComposeDialog` shows the target, advertised version and required input
 
 A SQLite write transaction serializes competing submissions. A unique board and submission pair identifies the original request. Compare the complete prompt ordinally before returning a stored ID. A mismatch raises a conflict. A new item and its timestamped Ready event commit together. JobReceipt carries the immutable item ID, initial status and event time. Follow run will query subsequent history separately.
 
+### 030 · Run a job from the board
+
+The browser creates one UUID per dialog. Retrying uses the same generated SubmitJob message. A changed prompt conflicts after commit. The receipt links to the saved board item.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md#l2-001-save-ideas-and-release-work) defines the acceptance criteria.
