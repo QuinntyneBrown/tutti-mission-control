@@ -7,6 +7,7 @@
 @import url('../../design-system/assets/command.css');
 @import url('../../design-system/assets/workflow-editor.css');
 @import url('../../design-system/assets/run-inspection.css');
+@import url('../../design-system/assets/machine-directory.css');
 
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {
