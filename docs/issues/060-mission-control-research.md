@@ -36,3 +36,5 @@ The [Factory color measurements](../research/mission-control/tutti.md#which-mark
 The [publisher recapture check](../research/mission-control/screenshots/README.md#recheck-the-publisher-figures) reproduced 18 figures from the attributed images. Seventeen were byte-identical. The remaining difference was confined to the top four pixel rows. The offline source test failed until the capture tool was added.
 
 The [refresh experiment](../research/mission-control/tutti.md#what-changes-under-a-stationary-pointer) reproduced the change of job under a stationary pointer during ordinary polling. Both passes matched byte for byte. The inventory test first failed on the missing pair. The viewer checks above were repeated with these captures.
+
+The [occupancy example](../research/mission-control/workflows/README.md#measure-how-long-the-workers-were-occupied) distinguishes overlapping machine time from occupied slot time. Three offline tests first failed to load the missing helper, then verified the 77-second intersection, 322 slot-seconds and boundary cases.

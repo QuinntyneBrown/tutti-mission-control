@@ -32,6 +32,38 @@ For the 23 December run, all four definitions were submitted once, in the order 
 
 Treat a completed card as a lead until its links and claims have been checked. Inspect live references in a separate browser. Do not send private dashboards or local results to publishers. Close the study after the final reviews finish and record any gaps in coverage.
 
+## Measure how long the workers were occupied
+
+Use recorded job execution intervals. A worker with two simultaneous jobs contributes one second of **machine coverage** and two **slot-seconds** each second. A polling sample that misses a handoff can conceal idle time. An availability check that fails during execution does not establish that the job stopped. Keep those checks separate.
+
+The [offline calculator](../../../../tools/research/occupancy.mjs) takes fixed configured slot counts and one entry per execution, assuming one slot each. Each triple gives a zero-based machine index, start and finish in integer milliseconds relative to the window start. Include overlapping jobs even if they start before the window. Map machines to positions locally and keep all actual records outside Git. Run this synthetic example from the project root.
+
+```sh
+node tools/research/occupancy.mjs <<'JSON'
+{
+  "windowMs": 100000,
+  "slots": [2, 1, 2],
+  "jobs": [
+    [0, -10000, 60000], [0, 15000, 105000],
+    [1, 0, 40000], [1, 43000, 100000],
+    [2, 10000, 70000], [2, 70000, 90000]
+  ]
+}
+JSON
+```
+
+| In this 100-second example | Seconds with work | Slot-seconds |
+| --- | ---: | ---: |
+| First machine, two overlapping jobs | 100 | 145 |
+| Second machine, a three-second handoff | 97 | 97 |
+| Third machine, an immediate handoff | 80 | 80 |
+
+**All three work together for 77 seconds.** They overlap from 10 to 40 seconds and again from 43 to 90. Across all five slots the jobs occupy 322 of 500 possible slot-seconds, or 64.4%. Taking the shortest machine duration would give 80 seconds and miss the gap. Summing worker time would count overlaps more than once.
+
+The calculator clips to the window and uses [start-inclusive, end-exclusive intervals](https://www.postgresql.org/docs/current/rangetypes.html). At each boundary, it counts elapsed time once per busy machine and once per occupied slot. It also counts the time every machine has work simultaneously. All time outputs use milliseconds. The tool rejects incomplete or reversed intervals and concurrency above the configured limit.
+
+For actual measurements confirm distinct executions, executor identity, a common clock and complete end times. Reconcile retries first. Split the measurement if configured capacity changes. If a gap in the evidence remains, report the limitation. The result describes scheduler time including research, network waits and review. It cannot establish CPU utilization. Compare [Slurm’s distinction between elapsed and allocated time](https://slurm.schedmd.com/sacct.html) and the [Dask task stream](https://docs.dask.org/en/stable/dashboard.html). The [calculator tests](../../../../tests/research-occupancy.test.mjs) include both boundaries, missing lanes and overlapping work.
+
 ## Evidence checklist
 
 - Name the decision an operator must make, the signal they read and what they can do next. Record the limitation that would reverse a recommendation.
