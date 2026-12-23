@@ -56,6 +56,7 @@
 - [057 Read factory activity](057-factory-design.md)
 - [058 Keep private work out of sign-in and recovery](058-owner-access-design.md)
 - [059 Choose a board and start private work](059-choose-board.md)
+- [060 Study mission control interfaces and charts](060-mission-control-research.md)
 - [061 Find work and distinguish a claim from a running job](061-work-board.md)
 - [062 Write and save a private issue without starting work](062-draft-issue.md)
 - [063 Review the exact prompt and move one issue to Ready](063-release.md)

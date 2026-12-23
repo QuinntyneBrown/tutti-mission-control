@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three chart experiments · Tutti Mission Control</title>
+  <link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="examples.css">
+  <script defer src="examples.js"></script>
+</head>
+<body class="study">
+  <header class="study__header">
+    <div class="examples study__row">
+      <a href="index.html">← Compare captures</a>
+      <button type="button" id="theme">Light theme</button>
+    </div>
+  </header>
+  <main class="examples">
+    <div class="study__intro">
+      <p>Research figures · Synthetic data · UTC</p>
+      <h1>Three ways a chart can mislead</h1>
+      <p>Move the clock, hide a boundary or reverse two readings. Each example shows what remains safe to say when the evidence changes.</p>
+    </div>
+    <noscript>Enable JavaScript to use the controls. The <a href="tutti.md">walkthrough</a> describes the two dashboard cases.</noscript>
+    <section class="example" id="coverage" aria-labelledby="coverage-title">
+      <p class="example__byline">01 / Reading age</p>
+      <h2 id="coverage-title">One fresh report can hide a stale one</h2>
+      <p>At 120 seconds the first reading is still current. Advance one second and check the sum. These are independent samples of active jobs. Neither source measured waiting jobs.</p>
+      <div class="coverage__totals" aria-live="polite" aria-atomic="true">
+        <div><span>Last values, including stale</span><strong id="carried-sum"></strong></div>
+        <div><span>Current values only</span><strong id="fresh-sum"></strong></div>
+      </div>
+      <div class="coverage__legend"><span>Active jobs</span><span><i aria-hidden="true">●</i> First source</span><span><i aria-hidden="true">◆</i> Second source</span></div>
+      <div class="coverage__chart" aria-hidden="true">
+        <div class="coverage__grid"></div>
+        <div class="coverage__marks"></div>
+        <span class="coverage__cursor"></span>
+        <div class="coverage__ticks"><span>10:00</span><span>10:02</span><span>10:04</span><span>10:06</span></div>
+      </div>
+      <label class="coverage__clock" for="playhead">Playhead <strong id="clock"></strong></label>
+      <input class="coverage__input" type="range" id="playhead" min="0" max="360" value="360" step="1">
+      <div class="coverage__presets" role="group" aria-label="Seconds after 10:00 UTC">
+        <button type="button" data-second="120">120 s</button>
+        <button type="button" data-second="121">121 s</button>
+        <button type="button" data-second="150">150 s</button>
+        <button type="button" data-second="360">360 s</button>
+      </div>
+      <table class="coverage__table" aria-label="Latest report from each source at the playhead">
+        <thead><tr><th>Source</th><th>Active</th><th>Age</th><th>Reading</th></tr></thead>
+        <tbody id="readings"></tbody>
+      </table>
+      <details class="example__detail">
+        <summary>All six observations as text</summary>
+        <p>The first source reported 2 at 10:00. The second reported 1 at 10:02, 6 at 10:02:30, 2 at 10:03, 0 at 10:04:30 and 0 at 10:05:45. The 6 arrived last. This reconstruction sorts by observation time and includes later corrections.</p>
+      </details>
+    </section>
+    <section class="example" id="wait" aria-labelledby="wait-title">
+      <p class="example__byline">02 / Time before start</p>
+      <h2 id="wait-title">A 405-second wait can contain two phases</h2>
+      <p>Only the last 120 seconds follow queue entry. Remove that event to see what the remaining timestamps support.</p>
+      <div class="phase" aria-hidden="true">
+        <div class="phase__bar"><span>Blocked</span><span>Queued</span></div>
+        <div class="phase__axis"><span>10:00:00</span><span>10:04:45</span><span>10:06:45</span></div>
+      </div>
+      <p id="phase-result" class="example__finding" aria-live="polite"></p>
+      <label class="example__option"><input id="hide-entry" type="checkbox"> Hide the queue entry</label>
+      <p class="example__source">This example shifts the <a href="tutti.md">measured job</a> to 10:00 UTC. Queue entry alone cannot identify the cause of the delay.</p>
+    </section>
+    <section class="example" id="peak" aria-labelledby="peak-title">
+      <p class="example__byline">03 / Chart resolution</p>
+      <h2 id="peak-title">The same range can hide a different sequence</h2>
+      <p>Four observations share one display bucket. Both the mean and the final count are 5. Including the range preserves the peak when the data is compressed.</p>
+      <div class="bucket" aria-hidden="true">
+        <div class="bucket__samples"></div>
+        <div class="bucket__aggregate">
+          <span class="bucket__range"></span><span class="bucket__max">9 max</span><span class="bucket__last">5 last</span><span class="bucket__min">2 min</span>
+        </div>
+      </div>
+      <div class="bucket__labels">
+        <span id="raw-values" aria-live="polite"></span>
+        <span id="summary">Min 2 · Max 9 · Last 5</span>
+      </div>
+      <label class="example__option"><input type="checkbox" id="reverse"> Reverse the two middle readings</label>
+      <p class="example__source">Values follow the <a href="../../../tests/archive.test.mjs">archive test</a>. Inspect the raw rows to learn which extreme occurred first.</p>
+    </section>
+  </main>
+</body>
+</html>
