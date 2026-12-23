@@ -1,0 +1,87 @@
+{
+  "number": "02",
+  "title": "Which zero?",
+  "fps": 30,
+  "frames": 3214,
+  "bars": 50,
+  "outro": 3098,
+  "sections": [
+    "A fresh timestamp",
+    "One second later",
+    "What silence means"
+  ],
+  "takes": [
+    {
+      "f": 0,
+      "start": 1.05,
+      "end": 7.08,
+      "part": 0
+    },
+    {
+      "f": 225,
+      "start": 7.7,
+      "end": 14.92,
+      "part": 0
+    },
+    {
+      "f": 466,
+      "start": 15.7357,
+      "end": 22.4157,
+      "part": 0
+    },
+    {
+      "f": 691,
+      "start": 23.2357,
+      "end": 30.7857,
+      "part": 0
+    },
+    {
+      "f": 948,
+      "start": 32.1071,
+      "end": 39.2671,
+      "part": 1
+    },
+    {
+      "f": 1189,
+      "start": 39.8429,
+      "end": 46.8329,
+      "part": 1
+    },
+    {
+      "f": 1414,
+      "start": 47.3429,
+      "end": 55.4629,
+      "part": 1
+    },
+    {
+      "f": 1671,
+      "start": 55.9143,
+      "end": 62.8243,
+      "part": 1
+    },
+    {
+      "f": 1912,
+      "start": 64.25,
+      "end": 71.92,
+      "part": 2
+    },
+    {
+      "f": 2170,
+      "start": 72.5214,
+      "end": 81.0714,
+      "part": 2
+    },
+    {
+      "f": 2443,
+      "start": 81.6286,
+      "end": 92.0586,
+      "part": 2
+    },
+    {
+      "f": 2780,
+      "start": 92.8786,
+      "end": 100.2886,
+      "part": 2
+    }
+  ]
+}

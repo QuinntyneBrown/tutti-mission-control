@@ -34,3 +34,30 @@ For a shorter build use inclusive `--first` and `--last` bounds from the followi
 | dots | 8–146 | 05, 09 |
 | slots | 16–104 | 06 |
 | wave | 6–101 | 07 |
+
+## Animation and delivery
+
+Playback needs only the released files. For a build, use Node 24, FFmpeg with libx264 and AAC, FFprobe and the local fonts in the [design system](../../docs/design-system/assets/fonts). Install the pinned Skia drawing library separately. The main application has no dependency on the film tools.
+
+```sh
+npm ci --prefix tools/video-build
+film=docs/videos/01-still-two
+node tools/video-audio/speech.mjs "$film" --dry-run
+node tools/video-build/render.mjs "$film" --check
+```
+
+The check prints the cut list, validates the script against the released timing and checks each image reference. If present, a new mix in `docs/videos/.cache/NN` takes precedence over the release clock. The [cue checker](clock.mjs) also compares the exact words, order and timing of each section in a viewing deck.
+
+Build the plates above and the [audio mix](../video-audio/README.md) first. Then make representative stills for each shot and for each change of reference image. Inspect the PNGs under `docs/videos/.cache/NN/stills` at full resolution. Use `--frames 81,135,440` for exact frame numbers. Add `--proofs docs/videos/.cache/proofs` to a stills command to substitute the nearest preview camera frame.
+
+```sh
+node tools/video-build/render.mjs "$film" --slides-only
+node --expose-gc tools/video-build/render.mjs "$film" --no-captions
+node tools/video-build/review.mjs "$film"
+```
+
+The renderer animates the data and the transitions directly at 30 frames per second. The study images use their original proportions. The [studio](studio.mjs) composites the camera plates. [Instruments](instruments.mjs) draws the shared scales, labels and marks. Each topic has a separate module for its examples. One [paint library](paint.mjs) controls color, typography, movement and swipe timing.
+
+The full build replaces the MP4 in the named folder after a successful encode. Use `--output` with another MP4 path to keep a comparison copy. The default is five threads and CRF 17. The films use two streams, H.264 picture and stereo AAC, with no captions. The transcript stays in `script.md`. When releasing a new mix, copy the matching clock from the cache into the film folder and update the viewing deck before delivery.
+
+The [review command](review.mjs) works without the drawing library. It checks stream types, timing against the narration, frame count and file size. It decodes every frame and measures integrated loudness and true peak. Pass several film folders to check a batch. Listen to the result on speakers and headphones and inspect cuts through numbers, source changes and transitions.
