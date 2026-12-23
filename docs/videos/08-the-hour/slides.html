@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The hour · Tutti Mission Control</title>
+  <link rel="stylesheet" href="../assets/slides.css">
+  <script defer src="../assets/slides.js"></script>
+</head>
+<body class="theater" data-video-number="08" data-video-title="The hour" data-parts="A real workload|The first hour|The full run" data-fps="30">
+  <header class="theater__bar">
+    <a class="theater__brand" href="../index.html" aria-label="Tutti Mission Control film library">
+      <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="5"/>
+        <g class="theater__nodes">
+          <circle cx="32" cy="12" r="7.5"/><circle cx="51.02" cy="25.82" r="7.5"/>
+          <circle cx="43.76" cy="48.18" r="7.5"/><circle cx="20.24" cy="48.18" r="7.5"/>
+          <circle cx="12.98" cy="25.82" r="7.5"/>
+        </g>
+      </svg>
+      <span>Tutti Mission Control</span>
+    </a>
+    <a class="theater__link" href="../index.html#film-08">All films<span aria-hidden="true"> ↗</span></a>
+  </header>
+  <main class="theater__main">
+    <div class="stage">
+      <div class="stage__heading">
+        <h1>The hour</h1>
+        <span class="stage__info">Film 08 · 2:21</span>
+      </div>
+      <video class="stage__film" controls playsinline preload="metadata" width="1920" height="1080" aria-label="The hour" poster="poster.jpg" src="08-the-hour.mp4">
+        <a href="08-the-hour.mp4">Open the film</a>
+      </video>
+      <p role="status" class="stage__error" hidden></p>
+      <progress class="stage__line" max="14" value="1" aria-label="Scene"></progress>
+      <div class="stage__inspect" hidden>
+        <button class="stage__play" type="button"><span aria-hidden="true">▶</span> Play scene</button>
+        <button class="stage__controls" type="button">Show video controls</button>
+      </div>
+      <section id="shot-1" data-part="0" data-frame="0" data-display="184" data-cue="Could three computers stay busy researching their own dashboard? We put that question to the scheduler." class="moment">
+        <div class="moment__part">A real workload <span> / 01</span></div>
+        <h2>Three computers</h2>
+      </section>
+      <section id="shot-2" data-part="0" data-frame="209" data-display="463" data-cue="Four workflows. Forty-eight investigations. Sixteen cross-checks. Four final reviews. All sixty-eight jobs succeeded without a retry." class="moment" hidden>
+        <div class="moment__part">A real workload <span> / 02</span></div>
+        <h2>All 68 succeeded</h2>
+      </section>
+      <section id="shot-3" data-part="0" data-frame="498" data-display="810" data-cue="We compared forty-eight captures. Thirteen came from Tutti, including a mock and a layout trial. The rest came from public interfaces, demonstrations and publisher illustrations." class="moment" hidden>
+        <div class="moment__part">A real workload <span> / 03</span></div>
+        <h2>The evidence library</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/index.html">All 48 captures</a></div>
+      </section>
+      <section id="shot-4" data-part="0" data-frame="852" data-display="1064" data-cue="Pictures can show a layout. We used the compiled dashboard with disposable test boards to check what actually happened." class="moment" hidden>
+        <div class="moment__part">A real workload <span> / 04</span></div>
+        <h2>A compiled dashboard</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/tutti/live.png">Tutti · Live</a><a href="../../research/mission-control/tutti/factory.png">Tutti · Factory</a></div>
+      </section>
+      <section id="shot-5" data-part="1" data-frame="1093" data-display="1347" data-cue="Three machines offered five slots. One running job occupies one slot. A computer running two jobs still counts as one busy machine." class="moment" hidden>
+        <div class="moment__part">The first hour <span> / 05</span></div>
+        <h2>Five execution slots</h2>
+      </section>
+      <section id="shot-6" data-part="1" data-frame="1382" data-display="1594" data-cue="Start at eight fourteen, universal time. Every one of our three hundred and fifty-five checks found all three machines working." class="moment" hidden>
+        <div class="moment__part">The first hour <span> / 06</span></div>
+        <h2>355 snapshots</h2>
+      </section>
+      <section id="shot-7" data-part="1" data-frame="1623" data-display="1877" data-cue="Look between the checks. The recorded intervals reveal ten and a half seconds of handoffs. The biggest five-minute gap total was just under three seconds." class="moment" hidden>
+        <div class="moment__part">The first hour <span> / 07</span></div>
+        <h2>Between checks</h2>
+      </section>
+      <section id="shot-8" data-part="1" data-frame="1912" data-display="2209" data-cue="During that hour we used ninety-nine point eight one percent of configured slot time. That includes network waits and processing. Processor use is a separate question." class="moment" hidden>
+        <div class="moment__part">The first hour <span> / 08</span></div>
+        <h2>Occupied slot time</h2>
+      </section>
+      <section id="shot-9" data-part="1" data-frame="2250" data-display="2518" data-cue="Six checks also lacked a complete availability signal while work continued. Those readings came from separate calls. We can't diagnose an outage from them." class="moment" hidden>
+        <div class="moment__part">The first hour <span> / 09</span></div>
+        <h2>Six incomplete signals</h2>
+      </section>
+      <section id="shot-10" data-part="1" data-frame="2555" data-display="2923" data-cue="Dask places execution lanes on one scale. Two jobs lasting sixty and ninety seconds, overlapping for forty-five, occupy a hundred and fifty slot seconds in just a hundred and five seconds." class="moment" hidden>
+        <div class="moment__part">The first hour <span> / 10</span></div>
+        <h2>An overlap of 45 seconds</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/screenshots/dask-busy.png">Dask · Busy task stream</a><a href="../../research/mission-control/screenshots/dask-gaps.png">Dask · Sparse task stream</a></div>
+      </section>
+      <section id="shot-11" data-part="2" data-frame="2973" data-display="3227" data-cue="The fourth workflow waited over twenty minutes for its first job. Two workflows had finished by the hour mark. The last reviews still needed time." class="moment" hidden>
+        <div class="moment__part">The full run <span> / 11</span></div>
+        <h2>A delayed start</h2>
+      </section>
+      <section id="shot-12" data-part="2" data-frame="3262" data-display="3559" data-cue="From first start to last finish, nearly seventy-eight minutes passed. All three machines worked together for over sixty-five. All five slots filled together for over sixty-three." class="moment" hidden>
+        <div class="moment__part">The full run <span> / 12</span></div>
+        <h2>The whole run</h2>
+      </section>
+      <section id="shot-13" data-part="2" data-frame="3600" data-display="3798" data-cue="We merged overlapping intervals per machine and checked the result millisecond by millisecond. Both methods agreed." class="moment" hidden>
+        <div class="moment__part">The full run <span> / 13</span></div>
+        <h2>Two independent calculations</h2>
+      </section>
+      <section id="shot-14" data-part="2" data-frame="3825" data-display="4091" data-cue="A dashboard built only from snapshots would have missed every handoff. That's why the chart shows the gaps." class="moment" hidden>
+        <div class="moment__part">The full run <span> / 14</span></div>
+        <h2>What the snapshots missed</h2>
+      </section>
+      <nav class="stage__links" aria-label="Companion material">
+        <a class="stage__download" href="08-the-hour.mp4" download>Save film</a>
+        <a class="stage__voice" href="08-the-hour.mp3">Voice only</a>
+        <a class="stage__read" href="script.md">Transcript</a>
+        <a class="stage__source" href="README.md">Sources</a>
+      </nav>
+    </div>
+    <aside class="list" aria-label="Scene selection">
+      <h2 class="list__heading">Scenes <span>14</span></h2>
+      <div class="list__body">
+        <button class="list__cue" type="button" data-index="0" aria-current="true">
+          <span class="list__time">0:00</span><span>Three computers</span>
+        </button>
+        <button class="list__cue" type="button" data-index="1">
+          <span class="list__time">0:06</span><span>All 68 succeeded</span>
+        </button>
+        <button class="list__cue" type="button" data-index="2">
+          <span class="list__time">0:16</span><span>The evidence library</span>
+        </button>
+        <button class="list__cue" type="button" data-index="3">
+          <span class="list__time">0:28</span><span>A compiled dashboard</span>
+        </button>
+        <button class="list__cue" type="button" data-index="4">
+          <span class="list__time">0:36</span><span>Five execution slots</span>
+        </button>
+        <button class="list__cue" type="button" data-index="5">
+          <span class="list__time">0:46</span><span>355 snapshots</span>
+        </button>
+        <button class="list__cue" type="button" data-index="6">
+          <span class="list__time">0:54</span><span>Between checks</span>
+        </button>
+        <button class="list__cue" type="button" data-index="7">
+          <span class="list__time">1:03</span><span>Occupied slot time</span>
+        </button>
+        <button class="list__cue" type="button" data-index="8">
+          <span class="list__time">1:15</span><span>Six incomplete signals</span>
+        </button>
+        <button class="list__cue" type="button" data-index="9">
+          <span class="list__time">1:25</span><span>An overlap of 45 seconds</span>
+        </button>
+        <button class="list__cue" type="button" data-index="10">
+          <span class="list__time">1:39</span><span>A delayed start</span>
+        </button>
+        <button class="list__cue" type="button" data-index="11">
+          <span class="list__time">1:48</span><span>The whole run</span>
+        </button>
+        <button class="list__cue" type="button" data-index="12">
+          <span class="list__time">2:00</span><span>Two independent calculations</span>
+        </button>
+        <button class="list__cue" type="button" data-index="13">
+          <span class="list__time">2:07</span><span>What the snapshots missed</span>
+        </button>
+      </div>
+      <p class="list__hint">Pause to inspect a scene. During playback, select one to hear it from the start. Use ← and → between scenes.</p>
+    </aside>
+  </main>
+</body>
+</html>
