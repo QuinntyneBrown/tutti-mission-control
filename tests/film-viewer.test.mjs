@@ -49,3 +49,21 @@ test('each deck follows the narration, reveals the evidence and has a matching f
     assert.ok(deck(film).includes('src="../assets/slides.js"'))
   }
 })
+
+test('every study capture has its own link into the exact illustrated scene', async () => {
+  const { references } = await import('../tools/video-build/references.mjs')
+  const { pictures } = await import('../tools/video-build/edit.mjs')
+  const refs = films.flatMap(references)
+  const index = read(join(root, 'index.html'))
+  assert.equal(refs.length, 48)
+  assert.deepEqual(new Set(refs.map((x) => x.id)), new Set(Object.keys(pictures)))
+  for (const { slug, frame, slide, id } of refs) {
+    const film = films.find((f) => f.slug === slug)
+    assert.ok(frame >= film.slides[slide].frame)
+    assert.ok(frame < (film.slides[slide + 1]?.frame ?? film.schedule.outro))
+    assert.ok(index.includes('href="' + slug + '/slides.html?capture=' + id + '"'))
+    const html = read(join(film.dir, 'slides.html'))
+    assert.ok(html.includes('data-capture="' + id + '" data-at="' + frame + '"'))
+    assert.ok(html.includes('href="../../research/mission-control/' + pictures[id].image + '"'))
+  }
+})

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { finder, references } from './references.mjs'
 import { briefs } from './briefs.mjs'
 import { timeline, checkDeck, escapeHtml as esc, cueFields, clock } from './clock.mjs'
 import { pictures, story } from './edit.mjs'
@@ -70,8 +71,13 @@ function player(film, path) {
       <p role="status" class="stage__error" hidden></p>`
 }
 function note(film, path) {
-  return `<nav class="stage__links" aria-label="Companion material">${path ? `
-        <a class="stage__first" href="${path}slides.html">Explore scenes</a>` : ''}
+  return `<nav class="stage__links" aria-label="Companion material">${
+    path
+      ? `
+        <a class="stage__first" href="${path}slides.html">Explore scenes</a>
+        <a class="stage__find" href="#find">Find screenshot</a>`
+      : ''
+  }
         <a class="stage__download" href="${path}${film.slug}.mp4" download>Save film</a>
         <a class="stage__voice" href="${path}${film.slug}.mp3">Voice only</a>
         <a class="stage__read" href="${path}script.md">Transcript</a>
@@ -88,14 +94,18 @@ export function deck(film) {
           <span class="list__time">${clock(s.frame / 30)}</span><span>${esc(s.title)}</span>
         </button>`
   )
+  const frames = new Map(references(film).map((r) => [r.id, r.frame]))
+  function imageLink(id) {
+    const at = frames.has(id) ? ' data-capture="' + esc(id) + '" data-at="' + frames.get(id) + '"' : ''
+    const pic = pictures[id]
+    return '<a href="' + evidence + esc(pic.image) + '"' + at + '>' + esc(pic.title) + '</a>'
+  }
   const cards = slides.map((s, i) => {
     const refs = story[number][i].pictures
     const images =
       refs.length > 8
         ? `<a href="${evidence}index.html">All ${refs.length} captures</a>`
-        : refs
-            .map((id) => `<a href="${evidence}${esc(pictures[id].image)}">${esc(pictures[id].title)}</a>`)
-            .join('')
+        : refs.map(imageLink).join('')
     return `      <section ${cueFields(s, i)} class="moment"${i ? ' hidden' : ''}>
         <div class="moment__part">${esc(schedule.sections[s.part])} <span> / ${pad(i + 1)}</span></div>
         <h2>${esc(s.title)}</h2>${
@@ -170,6 +180,7 @@ ${rows.join('\n')}
       <label class="list__advance"><input type="checkbox" checked> Play next film</label>
     </aside>
   </main>
+  ${finder(films)}
   <footer class="theater__footer">
     <span>Mission Control interface study · 23 December 2026</span>
     <a href="README.md">Study notes and credits</a>

@@ -74,7 +74,7 @@ node --test tests/research-film.test.mjs tests/film-viewer.test.mjs
 node tools/video-build/check-viewer.mjs
 ```
 
-The last command uses the repository's Playwright dependency and an installed Google Chrome. It runs offline, using a temporary browser with sound muted. It exercises playback, the next-film control, the link to every scene, the keyboard and the layout at phone and desktop widths. Set SCREENSHOTS to an existing local scratch directory to save the layout checks.
+The last command uses the repository's Playwright dependency and an installed Google Chrome. Pass `--webkit` to run the same checks with a Playwright WebKit installation that supports H.264 and AAC. It runs offline, using a temporary browser with sound muted. It exercises playback, the next-film control, the link to every scene, the keyboard and the layout at phone and desktop widths. Set SCREENSHOTS to an existing local scratch directory to save the layout checks.
 
 ## Assemble one chaptered film
 
@@ -88,3 +88,9 @@ node tools/video-build/assemble.mjs "$HOME/Movies/Still two.mp4" --check
 The first command copies the existing H.264 picture and encodes one continuous stereo track. The assembler clips each audio input to 1,600 samples per frame at 48 kHz, so encoder padding cannot accumulate between chapters. It uses the edit times of the original pictures and writes nine chapter markers. The second command checks an existing file without rewriting it.
 
 For the production mix, pass `--use-mixes` and a new output path. This reads the lossless stereo WAVs in `docs/videos/.cache/NN` instead of decoding the released AAC streams. The local program was built this way. The individual films remain the delivery files in Git.
+
+## Screenshot search
+
+The [reference map](references.mjs) chooses a frame for each of the 48 pictures, including separate positions for images that share a voice cue. The summary montage and the repeated images in the research-method film do not count toward coverage. The index links to those frames through `?capture=`. A selected picture links to the original file below the paused image. Use `?slide=3` or `#shot-3` to inspect a whole scene. Scene numbering starts at one.
+
+When the edit changes, update the reference map and rebuild every deck affected by the new cut. The browser check opens all 110 scene choices and 48 capture links directly. For a visual review, enable SCREENSHOTS and compare the credited source on each still with the result selected in the index.

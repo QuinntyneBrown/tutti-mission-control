@@ -15,6 +15,7 @@ A better reading is **Active · Partial · 0 reported by 1 of 2 sources**. Keep 
 
 | For this task | Start here |
 | --- | --- |
+| Watch the findings | [60-second summary](../../videos/01-still-two/01-still-two.mp4) · [Nine films in 18 minutes](../../videos/index.html) · [Jump to a screenshot](../../videos/index.html#find) |
 | Look through the evidence on GitHub | [Screenshot guide](screenshots/README.md) with observations, original sources and implications |
 | Compare interfaces side by side | [Offline viewer](index.html) with 48 captures and 29 guided comparisons |
 | See how a conclusion changes | [Interactive chart experiments](examples.html) on freshness, queue entry, lost spikes and simultaneous events |

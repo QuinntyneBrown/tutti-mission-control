@@ -1,6 +1,6 @@
 # 081 — Watch the Mission Control research
 
-**Status:** Open · **Type:** Research · **Journey:** J02
+**Status:** Completed · **Type:** Research · **Journey:** J02
 
 ## Goal
 
@@ -39,3 +39,7 @@ The viewer test failed before the guide generator existed and caught a missing d
 [Hidden peaks](../videos/07-hidden-peaks/README.md) and [The hour](../videos/08-the-hour/README.md) show how averages, polling and overlapping work change a conclusion. Pause on the five-minute handoff chart to check the 10.501 seconds of gaps against the [measured first hour](../research/mission-control/run.md). All 355 observations found the three computers busy. All five slots were in use at 351 observations.
 
 [The owner test](../videos/09-owner-test/README.md) closes the series with the phone layout tradeoff and a proposal for testing decisions with owners. The release test first found eight films. It now requires all nine, including every scene and transcript. The chaptered copy made from the lossless mixes matched the original master byte for byte. An independent comparison confirmed that the entire H.264 picture stream matches the nine films in sequence. A separate build using only the released films also passed the timing and audio review.
+
+The [capture test](../../tests/film-viewer.test.mjs) first failed without a reference map. The [screenshot search](../videos/index.html#find) now maps every picture in the study to a frame in its explanation. The browser checks in Chrome and WebKit opened all 110 scenes, decoded every thumbnail and sought all 48 images. They also exercised the keyboard, phone layouts and continuous playback. A check at 320 pixels caught a two-line capture count. The label now stays together, and the seven NASA results keep their film and time on the same line.
+
+All nine finished films decoded at 1920 × 1080 and 30 frames per second, with stereo audio and no subtitle tracks. The individual mixes measured −15.7 to −15.6 LUFS. The [assembled program](../../tools/video-build/README.md#assemble-one-chaptered-film) starts picture and sound together, has nine chapter markers and ends at exactly 18 minutes. All 32,400 presentation times fall on the expected frame boundaries. The repository build and tests passed.

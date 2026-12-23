@@ -1,12 +1,15 @@
-// Local integration test. Use Chrome for hardware-independent H.264/AAC availability.
+// Local integration test. Both browsers need H.264 and AAC playback.
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { references } from './references.mjs'
 import { program } from './guide.mjs'
 const films = program()
-const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] })
-const page = await browser.newPage({ viewport: { width: 1430, height: 920 } })
+const browser = process.argv.includes('--webkit')
+  ? await webkit.launch()
+  : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] })
+const page = await browser.newPage({ offline: true, viewport: { width: 1430, height: 920 } })
 page.setDefaultTimeout(6500)
 const problems = []
 page.on('pageerror', (e) => problems.push(e.message))
@@ -21,6 +24,10 @@ async function load(path) {
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await page.locator('track').count(), 0)
   assert.equal(await video.evaluate((v) => v.videoWidth), 1920)
+  await video.evaluate((v) => {
+    v.defaultMuted = true
+    v.muted = true
+  })
 }
 async function frameAt(scene, i) {
   await page.waitForFunction(
@@ -40,11 +47,17 @@ async function frameAt(scene, i) {
 }
 async function fit(width, height, name) {
   await page.setViewportSize({ width, height })
+  if (name === 'finder') {
+    await page.locator('.finder').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    const lines = await page.locator('.finder summary span').evaluate((el) => el.getClientRects().length)
+    assert.equal(lines, 1, 'Keep the screenshot count together at ' + width)
+  }
   const overflow = await page.evaluate(() => {
     const root = document.documentElement
     return Array.from(
       document.querySelectorAll(
-        'body, .list__cue, .stage, .list__film, .stage__heading, .moment, .list__title, .theater__bar'
+        'body, .list__cue, .stage, .list__film, .stage__heading, .moment, .list__title, .theater__bar, ' +
+          '.finder, .finder__tools, .finder__link, .finder summary'
       )
     )
       .filter(
@@ -135,6 +148,43 @@ try {
       await fit(w, h, number === '02' || number === '09' ? 'deck' + number : '')
     console.log(number, slides.length, 'scenes checked')
   }
+  await load('index.html')
+  await page.locator('.stage__find').click()
+  const search = page.locator('#query')
+  // Verify every thumbnail before a new query can cancel those still loading.
+  await page.locator('.finder__link img').evaluateAll((list) =>
+    Promise.all(
+      list.map((img) => {
+        img.loading = 'eager'
+        return img.decode()
+      })
+    )
+  )
+  await search.fill('no such interface')
+  assert.equal(await page.locator('.finder__entry:visible').count(), 0)
+  await search.fill('NASA')
+  assert.ok((await page.locator('.finder__entry:visible').count()) >= 3)
+  for (const [w, h] of [
+    [320, 780],
+    [390, 844],
+    [1430, 920]
+  ])
+    await fit(w, h, 'finder')
+  await search.fill('')
+  const links = page.locator('.finder__link')
+  const all = films.flatMap(references)
+  assert.equal(await links.count(), all.length)
+  const urls = await links.evaluateAll((list) => list.map((el) => el.getAttribute('href')))
+  for (const ref of all) {
+    const target = ref.slug + '/slides.html?capture=' + ref.id
+    assert.ok(urls.includes(target))
+    await load(target)
+    await frameAt({ display: ref.frame }, ref.slide)
+    assert.equal(await page.locator('.moment:visible a[aria-current]').getAttribute('data-capture'), ref.id)
+    if (process.env.SCREENSHOTS)
+      await video.screenshot({ path: join(process.env.SCREENSHOTS, 'ref-' + ref.id + '.jpg'), quality: 88 })
+  }
+  console.log(all.length, 'individual capture links passed.')
   assert.deepEqual(problems, [])
   console.log('Playlist, chapter jumps, MP4 playback, screen widths and keyboard checks passed.')
 } finally {

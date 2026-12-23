@@ -43,6 +43,30 @@
 
   function library() {
     const advance = one('.list__advance input')
+    const search = one('.finder__tools input')
+    const entries = [...document.querySelectorAll('.finder__entry')]
+    search.addEventListener('input', () => {
+      const words = search.value.toLowerCase().trim().split(/\s+/)
+      let count = 0
+      for (const row of entries) {
+        const haystack = row.textContent.toLowerCase()
+        row.hidden = !words.every((word) => haystack.includes(word))
+        if (!row.hidden) count++
+      }
+      one('.finder__count').textContent =
+        count === 0 ? 'No matches. Try another title.' : count + (count === 1 ? ' result' : ' results')
+    })
+    function openSearch() {
+      one('.finder').open = true
+      search.focus({ preventScroll: true })
+      one('.finder').scrollIntoView({ block: 'start' })
+    }
+    one('.stage__find').addEventListener('click', (e) => {
+      e.preventDefault()
+      mark('find')
+      openSearch()
+    })
+    if (location.hash === '#find') openSearch()
     async function select(index, play, user) {
       if (index < 0 || index >= steps.length) return
       const button = steps[index]
@@ -102,7 +126,7 @@
     const frame = (i) => Number(cards[i].dataset.frame)
     const sample = (i) => Number(cards[i].dataset.display)
     const controls = one('.stage__inspect')
-    let preview
+    let preview, target
     function inspect(index) {
       preview = index
       const active = index !== undefined
@@ -128,11 +152,13 @@
       highlight(index)
       line.value = current + 1
     }
-    function seek(i, user) {
+    function seek(i, user, picture) {
       if (i < 0 || i >= cards.length || !Number.isInteger(i)) return
+      if (user) one('[data-capture][aria-current]')?.removeAttribute('aria-current')
       visible(i)
       inspect(video.paused ? i : undefined)
-      video.currentTime = (preview === undefined ? frame(i) : sample(i) + 0.1) / fps
+      target = picture ?? sample(i)
+      video.currentTime = (preview === undefined ? frame(i) : target + 0.1) / fps
       if (user) {
         mark(cards[i].id)
         reveal()
@@ -142,7 +168,7 @@
       if (video.seeking) return
       const at = video.currentTime * fps
       if (preview !== undefined) {
-        if (Math.abs(at - sample(preview)) < 1) return
+        if (Math.abs(at - target) < 1) return
         inspect()
       }
       visible(
@@ -154,9 +180,16 @@
     }
     function read() {
       const hash = cards.findIndex((c) => '#' + c.id === location.hash)
-      const n = Number(new URLSearchParams(location.search).get('slide'))
+      const params = new URLSearchParams(location.search)
+      const n = Number(params.get('slide'))
+      const source = [...document.querySelectorAll('[data-capture]')].find(
+        (el) => el.dataset.capture === params.get('capture')
+      )
       if (hash >= 0) seek(hash, false)
-      else if (n > 0) seek(n - 1, false)
+      else if (source) {
+        source.setAttribute('aria-current', 'true')
+        seek(cards.indexOf(source.closest('.moment')), false, Number(source.dataset.at))
+      } else if (n > 0) seek(n - 1, false)
     }
     video.addEventListener('play', () => {
       if (preview === undefined) return

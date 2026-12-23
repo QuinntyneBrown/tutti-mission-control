@@ -401,3 +401,124 @@
     text-decoration: underline;
   }
 }
+
+.moment__evidence [aria-current] {
+  color: var(--color-fg-link-hover);
+  text-decoration-thickness: 2px;
+}
+.finder {
+  border-top: var(--film-rule);
+  padding: var(--space-4) 0;
+}
+.finder summary {
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  font-size: 1.07rem;
+  font-weight: 620;
+  letter-spacing: -0.024em;
+}
+.finder summary:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: var(--space-1);
+}
+.finder summary::marker {
+  color: var(--color-brand);
+}
+.finder summary span,
+.finder__count,
+.finder__link small {
+  color: var(--color-fg-muted);
+  font: var(--film-legend);
+}
+.finder summary span {
+  white-space: nowrap;
+  margin-left: var(--space-3);
+}
+.finder__tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+.finder__tools label {
+  font-weight: 550;
+}
+.finder__tools input {
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  color: var(--color-fg-default);
+  font: inherit;
+  width: min(100%, 24rem);
+}
+.finder__tools input::placeholder {
+  color: var(--color-fg-muted);
+}
+.finder__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  column-gap: var(--space-6);
+}
+.finder__entry {
+  min-width: 0;
+  border-top: var(--film-rule);
+}
+.finder__link {
+  display: grid;
+  grid-template-columns: 27% minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  padding: var(--space-3) var(--space-2);
+  height: 100%;
+}
+.finder__link:hover {
+  background: var(--color-bg-subtle);
+}
+.finder__link img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+}
+.finder__link span {
+  display: grid;
+  gap: var(--space-1);
+}
+.finder__link strong {
+  font-size: 0.97rem;
+  font-weight: 570;
+  letter-spacing: -0.018em;
+  line-height: 1.26;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 24rem) {
+  .finder summary span {
+    display: block;
+    margin: var(--space-1) 0 0 var(--space-5);
+  }
+  .finder__link small {
+    font-family: var(--font-family-sans);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Keep all nine films in the page's own scroll area. */
+@media (min-width: 60.01rem) {
+  .theater--series .list__body {
+    max-height: none;
+    overflow: visible;
+  }
+  .list__film {
+    grid-template-columns: min(29.5%, 6.8rem) 1fr;
+    padding-block: var(--space-2);
+  }
+}
