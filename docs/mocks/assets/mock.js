@@ -40,7 +40,13 @@
       frame.src = src.href
     })
   }
-  if (params.get('chrome') === '0') root.dataset.chrome = 'off'
+  root.dataset.chrome = params.get('chrome') === '0' ? 'off' : 'on'
+  const toolbar = document.querySelector('.mock-bar')
+  if (toolbar && root.dataset.chrome === 'on') {
+    const fitToolbar = () => root.style.setProperty('--mock-bar-height', toolbar.offsetHeight + 'px')
+    fitToolbar()
+    new ResizeObserver(fitToolbar).observe(toolbar)
+  }
   theme(params.get('theme') === 'light' ? 'light' : 'dark')
   const toggle = () => theme(root.dataset.theme === 'dark' ? 'light' : 'dark')
   const go = (key, sample = params.get('board') === 'sample', issued = false, command = false) => {
@@ -179,13 +185,56 @@
     if (faults) document.querySelector('[data-event-mode="'+(faults==='1'?'faults':'all')+'"][aria-pressed=false]')?.click()
     document.querySelector('[aria-label="Machine filter"]')?.focus({preventScroll:true})
   }
+  // Keep the current field, its label and a short correction above the fixed footer.
+  function revealDialogField() {
+    const field = document.activeElement
+    const body = field?.closest('[role="dialog"] .dialog__body')
+    if (!body || !field || field === body || !field.getClientRects().length) return
+    const view = body.getBoundingClientRect()
+    const box = field.getBoundingClientRect()
+    const inset = parseFloat(getComputedStyle(body).paddingBottom) || 0
+    // The entrance transition scales the panel. Scroll offsets stay in layout pixels.
+    const scale = view.height / body.offsetHeight || 1
+    const room = view.height - 2 * inset * scale
+    if (box.height > room) return
+    let {top, bottom} = box
+    const help = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+    const context = [field.closest('label, .field'), ...help.map(id => document.getElementById(id))]
+    for (const el of context) {
+      if (!el || !body.contains(el) || !el.getClientRects().length) continue
+      const rect = el.getBoundingClientRect()
+      const first = Math.min(top, rect.top)
+      const last = Math.max(bottom, rect.bottom)
+      if (last - first <= room) {
+        top = first
+        bottom = last
+      }
+    }
+    if (top < view.top) body.scrollTop += (top - view.top) / scale - inset
+    else if (bottom > view.bottom) body.scrollTop += (bottom - view.bottom) / scale + inset
+  }
   // A scaled gallery preview must not move focus out of the search field or results.
   if (window !== window.top && params.get('preview') === '1') {
     document.body.inert = true
-  } else if (dialog) {
+    return
+  }
+  document.addEventListener('focusin', revealDialogField)
+  window.addEventListener('resize', revealDialogField)
+  if (dialog) {
     const selectors = ['[data-series-problem]:not([hidden]) [data-series-error],[data-series-editor]:not([hidden]) [data-settings-heading]','[data-layout-error]:not([hidden]),[data-layout-editor][aria-busy=true] [data-layout-status]','[data-interval-errors]:not([hidden]),[data-read-failure]:not([hidden]),[data-interval-busy]:not([hidden])','[data-revoke="cancel"]:not([hidden]),[data-pair="keep"]:not([hidden]),[data-machine-detail]:not([hidden]) h3,[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
       '.dialog__body input:enabled,.dialog__body textarea:enabled,.dialog__body select:enabled','button:enabled']
     const focus = selectors.flatMap(selector => [...dialog.querySelectorAll(selector)]).find(el => !el.closest('[inert]') && el.getClientRects().length)
-    focus?.focus({preventScroll:!focus.matches('[data-interval-busy]')})
+    focus?.focus({preventScroll: true})
+    // The local fonts and the form's startup state can both change the field's position.
+    const body = focus?.closest('.dialog__body')
+    if (body) {
+      body.scrollTop = 0
+      revealDialogField()
+      document.fonts.ready.then(() => {
+        if (document.activeElement !== focus) return
+        body.scrollTop = 0
+        revealDialogField()
+      })
+    }
   }
 })()

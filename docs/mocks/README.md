@@ -11,6 +11,8 @@ Open [the gallery](index.html) directly from disk. No server, network or sign-in
 - The phone, tablet and desktop controls show the selected HTML file at 360 × 800, 768 × 1,024 or 1,280 × 800, scaled to fit the preview. **Open mock** opens the full interactive example. The address retains the selected state, filters, size and theme.
 - **Copy state name** gives the exact label for the [Magic Patterns dashboard selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). With scripting disabled the index still lists all 988 files.
 
+In a standalone example, the first field that needs a correction comes into view above the action bar. Try [the missing tile title](dialogs/layout/title.html) and [an unavailable assignment](dialogs/issue/permission.html) on a phone. The gallery preview leaves keyboard focus in the gallery.
+
 ## Reference
 
 The [Magic Patterns prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT) defines the visible UI. Each `prototype` entry in [manifest.json](manifest.json) maps a named state to one HTML example. Both designs simulate the owner workflows with fictional data. Neither sends a command to Tutti.

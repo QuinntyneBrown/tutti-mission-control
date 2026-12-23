@@ -77,3 +77,4 @@
 - [078 Hold a dated Factory sample and assess reported capacity](078-factory-inspection.md)
 - [079 Find a design by task, requirement or iteration](079-gallery.md)
 - [080 Connect the component guide to verified Mission Control examples](080-mission-patterns.md)
+- [082 Keep the focused correction in view when opening a dialog](082-dialog-focus.md)

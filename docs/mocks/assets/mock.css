@@ -29,6 +29,13 @@
 }
 .mock-bar .select { width: auto; min-width: 0; flex: 1; }
 .mock-note { color: var(--color-fg-muted); }
-[data-chrome="off"] .mock-bar { display: none; }
-html:not([data-chrome="off"]) .dialog { top: var(--space-12); }
+/* An example can focus a control before the toolbar script runs. Start at the
+   prototype size and reserve room only for the visible local controls. */
+html[data-chrome="on"] .dialog { top: var(--mock-bar-height, var(--space-12)); }
+@media (scripting: enabled) {
+  html:not([data-chrome="on"]) .mock-bar { display: none; }
+}
+@media (scripting: none) {
+  .dialog { top: var(--space-12); }
+}
 @media(max-width: 48rem) { .mock-note { display: none; } }
