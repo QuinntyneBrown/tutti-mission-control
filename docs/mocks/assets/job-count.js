@@ -507,6 +507,10 @@
   function attach(root) {
     if (!root.dataset.input) return;
     if (bound.has(root)) bound.get(root)();
+    else if (!root.hasAttribute("data-rebind-counts")) {
+      root.setAttribute("data-rebind-counts", "");
+      root.addEventListener("refresh-counts", () => attach(root));
+    }
     const input = JSON.parse(root.dataset.input);
     if (input.quality === "Preclaim") return;
     const change = () => {
@@ -558,6 +562,7 @@
     for (const event of shell.querySelectorAll("[data-observed]")) {
       event.hidden = event.hasAttribute("data-other-reporter") || Number(event.dataset.observed) < until - duration;
     }
+    for (const log of shell.querySelectorAll("[data-event-log]")) log.dispatchEvent(new Event("event-redraw"));
     for (const empty of shell.querySelectorAll("[data-no-events]")) empty.hidden = !!empty.parentElement.querySelector("[data-observed]:not([hidden])");
   });
   for (const shell of document.querySelectorAll(".console__shell")) {

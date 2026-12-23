@@ -67,12 +67,22 @@
 <button class="console__row" data-run-row="36" data-reporter="MC-07" aria-pressed="true"><span class="panel__meta panel__meta--mono">#<!---->36</span><span class="console__grow"><span class="job-list__title">Build</span><span class="console__block text-caption">Awaiting claim · <span class="mono">Any eligible</span></span></span><span class="status-label status-label--queued">Ready</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button><div class="empty" data-no-runs="true" hidden="">
 <p class="empty__text">No runs in this selection.</p></div></section></div><div style="position: relative; display: flex; flex-direction: column; min-width: 0px; min-height: 0px; background: var(--color-bg-canvas); overflow: auto;"><div style="position: absolute; right: 8px; top: 13px; z-index: 2;">
 <button id="focus-3" class="btn btn--sm btn--ghost" aria-label="Maximize Events" title="Maximize"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize2 lucide-maximize-2 icon" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg></button></div>
-<section class="console__tile" tabindex="0"><div class="console__head">
-<h2 class="panel__title">Events</h2><div class="segmented">
-<button aria-pressed="true">All</button>
-<button aria-pressed="false">Faults</button></div></div>
-<button data-observed="900" data-related="36" data-reporter="MC-07" class="console__row"><span class="mono text-muted">10:15:00</span><span class="console__grow"><span class="">Ready · Receipt saved</span><span class="console__block text-caption mono">#<!---->36<!----> · <!---->Any eligible</span></span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button><div class="empty" data-no-events="true" hidden="">
-<p class="empty__text">No events in this interval.</p></div></section></div></main></div><div class="dialog console__dialog">
+<section class="console__tile event-log" tabindex="0" data-event-log="true" data-event-from="0" data-event-until="900" data-event-source="" data-event-run="36" data-faults="false" data-event-choice="0"><div class="console__head">
+<h2 class="panel__title">Events</h2><div class="segmented" role="group" aria-label="Filter events">
+<button data-event-mode="all" aria-pressed="true">All</button>
+<button data-event-mode="faults" aria-pressed="false">Faults</button></div></div><div class="event-log__strip"><span data-event-count="true" role="status">1 event · 0 faults</span><span>Newest first · UTC</span></div>
+<p hidden="" data-events-status="true" role="status" class="event-log__hint"></p><div class="event-log__selected" data-event-selected="true" hidden=""><div class="event-log__note"><strong data-event-title="true" role="status" aria-atomic="true"></strong>
+<button class="btn btn--icon btn--sm" data-clear-event="true" aria-label="Clear event selection"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x icon" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<p data-event-detail="true"></p><div class="event-log__actions">
+<details><summary>Evidence</summary>
+<p data-event-command="true"></p>
+<p class="mono" data-event-meta="true"></p>
+<p class="mono" data-event-receipt="true"></p></details>
+<button class="btn btn--sm btn--ghost" data-next-tied="true">Same time</button>
+<button class="btn btn--sm" data-event-locate="true">Locate in run</button></div></div><div data-event-list="true" class="event-log__list" role="group" aria-label="Observations, newest time first. Use Up, Down, Home and End to move, then Enter to select.">
+<button class="console__row event-log__row" data-observed="900" data-related="36" data-reporter="MC-07" data-event-sequence="52" aria-keyshortcuts="ArrowUp ArrowDown Home End" data-machine="Studio · MC-07" data-fault="false" data-explanation="Receipt saved" data-command="Ready" data-event-title="Command · Ready" data-receipt="2026-12-22 · Receipt time unavailable" aria-pressed="false" tabindex="0"><span class="event-log__time mono"><time datetime="2026-12-22T10:15:00Z">10:15:00</time><span data-tie="true" hidden=""></span></span><span class="console__grow"><span class="event-log__label">Command · Ready</span><span class="console__block text-caption">Receipt saved</span><span class="console__block text-caption mono">#<!---->36<!----> · <!---->Studio<!----> · <!---->MC-07</span></span></button></div><div class="empty" data-no-events="true" hidden="">
+<p class="empty__text" data-blank-events="true">No events in this interval.</p>
+<button class="btn btn--sm" data-all-events="true" hidden="">Show all events</button></div></section></div></main></div><div class="dialog console__dialog">
 <section class="dialog__panel" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="dialog__header">
 <h2 class="dialog__heading dialog__title" id="modal-title">Run #36</h2>
 <button class="dialog__close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x icon" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="dialog__body form" tabindex="0"><div class="run-inspection" data-record="36"><nav class="run-inspection__jump" aria-label="Run sections">
@@ -99,14 +109,15 @@
 <p role="status" data-history-total="true" class="run-inspection__muted">1 report</p>
 <button class="btn btn--ghost btn--sm" data-jump-report="true" hidden="">Latest report</button>
 <ol class="run-history__list" aria-label="Ordered run history">
-<li data-history-row="true" data-fault="false" data-sequence="1" tabindex="-1" data-at="900"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Ready</strong><time class="mono" datetime="2026-12-22T10:15:00Z">10:15:00</time></div>
-<p>Receipt saved</p><small>#<!---->36<!----> · <!---->Board<!----> · Report <!---->1</small></div></li></ol></section></div></div><div class="dialog__footer">
+<li data-history-row="true" data-fault="false" data-delivery="52" data-sequence="1" tabindex="-1" data-at="900"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Ready</strong><time class="mono" datetime="2026-12-22T10:15:00Z">10:15:00</time></div>
+<p>Receipt saved</p><small>#<!---->36<!----> · <!---->Board<!----> · Report <!---->1<!----> · Delivery 52</small></div></li></ol></section></div></div><div class="dialog__footer">
 <button class="btn btn--ghost">Close</button>
 <button class="btn btn--primary" data-open-record="true">Follow run</button></div></section></div></div></div>
 <template id="icon-dark"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></template><template id="icon-light"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon icon" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></template>
 <script src="../../assets/workflow.js"></script>
 <script src="../../assets/run-inspection.js"></script>
 <script src="../../assets/job-count.js"></script>
+<script src="../../assets/event-log.js"></script>
 <script src="../../assets/choose-board.js"></script>
 <script src="../../assets/mock.js"></script>
 </body>

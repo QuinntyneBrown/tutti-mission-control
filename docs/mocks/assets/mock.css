@@ -12,6 +12,7 @@
 @import url('../../design-system/assets/live-feed.css');
 @import url('../../design-system/assets/job-count.css');
 @import url('../../design-system/assets/wait-evidence.css');
+@import url('../../design-system/assets/event-log.css');
 
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {

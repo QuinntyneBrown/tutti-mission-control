@@ -65,14 +65,22 @@
     if (!root) return;
     bindInspection(root);
   }
-  function reveal(source, template) {
+  document.addEventListener("inspect-delivery", (e) => {
+    const { source, template, current, locate } = e.detail;
+    reveal(source, template, current, locate);
+  });
+  function reveal(source, template, current, locate) {
     const shell = find(".console__shell");
     const view = template.content.firstElementChild.cloneNode(true);
     shell.inert = true;
     shell.after(view);
     mount(view);
-    const stamp = source.querySelector(":scope > .mono")?.textContent;
-    const row = stamp && Array.from(view.querySelectorAll("[data-history-row]")).find((r) => r.querySelector("time").textContent === stamp);
+    const active = current || source;
+    const delivery = active.dataset.eventSequence;
+    const stamp = active.querySelector("time")?.textContent;
+    view.querySelectorAll("[data-jump-selected],.run-history__selected").forEach((el) => el.remove());
+    view.querySelectorAll("[aria-current=step]").forEach((el) => el.removeAttribute("aria-current"));
+    const row = delivery ? view.querySelector('[data-history-row][data-delivery="' + delivery + '"]') : null;
     if (row) {
       row.setAttribute("aria-current", "step");
       const marker = document.createElement("strong");
@@ -92,6 +100,14 @@
     }
     view.addEventListener("click", (e) => {
       const b = e.target.closest("button");
+      if (b?.hasAttribute("data-open-record") && b.textContent.trim() === "Review telemetry") {
+        const run = Number(view.querySelector("[data-record]")?.dataset.record);
+        if (run >= 26 && run <= 31) {
+          e.stopPropagation();
+          go("review/trace-" + run);
+          return;
+        }
+      }
       if (b && (b.matches(".dialog__close") || ["Close", "Show on timeline", "Follow run"].includes(b.textContent.trim()))) {
         e.stopPropagation();
         close();
@@ -112,6 +128,7 @@
       }
     });
     view.querySelector(".dialog__close").focus();
+    if (locate && row) view.querySelector("[data-jump-selected]").click();
   }
   mount(document);
   document.addEventListener("selected-example", (e) => mount(e.detail));
