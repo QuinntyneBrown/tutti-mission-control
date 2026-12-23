@@ -17,6 +17,7 @@
 @import url('../../design-system/assets/replay-bar.css');
 @import url('../../design-system/assets/history-window.css');
 @import url('../../design-system/assets/layout-editor.css');
+@import url('../../design-system/assets/telemetry.css');
 
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {

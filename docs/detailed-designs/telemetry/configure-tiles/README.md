@@ -16,7 +16,15 @@ The [layout editor](../edit-layout/README.md) copies settings for a single insta
 
 `TelemetryChart` plots streamed numeric samples and exposes the same full-resolution points in a table. `TelemetryTable` and `TelemetryList` use the latest downsampled value per metric at the reference time. Each value carries its unit, source, timestamp and freshness. A missing value stays missing. The [review controller](../review-run/README.md) clips all presentations to the playhead, including prefetched history.
 
-The Magic Patterns example offers active and waiting job counts. The 500-identifier boundary applies to the production catalog. The prototype uses local fixtures and a shared selection in place of a network subscription.
+## Try the design
+
+In [Magic Patterns](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj), choose **Telemetry · set up a chart**. The [offline editor](../../../mocks/dialogs/layout/configure.html) offers the same controls. Choose a presentation, a source and the display order of Active and Waiting. **Apply metrics** changes one tile in the draft. **Save layout** keeps the board arrangement and settings in this browser. Escape first discards metric edits and returns to the tile.
+
+[Compare two reporters](../../../mocks/pages/live/series-pins.html) under one dashboard filter. Open [Sources](../../../mocks/pages/live/series-partial.html) for the individual contributions to a partial reading. Check a [one-minute summary](../../../mocks/pages/live/series-bucket.html) against the chart’s full-resolution point table. In [Review](../../../mocks/pages/review/series.html), move the playhead before the first reading, then advance and inspect the table, list and events.
+
+The examples use fictional observations. Tiles with the same scope, mode, metric and resolution share local readings while each keeps its own display options. The [limit example](../../../mocks/dialogs/layout/limit.html) uses a separate sample catalog of 250 machines and two metrics. Its optional board total makes 501 distinct identifiers. Removing the total leaves 500. Removing one per-machine metric instead leaves 251. The sample catalog has no readings and never connects to a machine.
+
+[Design checks](../../../design-iterations/077-series.md) include invalid and unavailable settings, duplicate registrations, keyboard operation, cancellation and reopening a saved selection.
 
 ## Requirements
 

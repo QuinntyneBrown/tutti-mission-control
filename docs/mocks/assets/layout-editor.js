@@ -1,8 +1,234 @@
 // Local example layout editor. Only placement, titles, display settings and sample filter identities are retained.
 "use strict";
 (() => {
+  // shared/mission/seriesSettings.ts
+  var sampleGroup = "training";
+  var sourceName = (id, names) => !id ? "Follow dashboard" : id === sampleGroup ? "250 sample machines" : (names[id] || "Unavailable") + " · " + id;
+  function metricKeys(metric) {
+    return metric === "Active" ? ["active"] : metric === "Waiting" ? ["waiting"] : metric === "Reverse" ? ["waiting", "active"] : metric === "Both" ? ["active", "waiting"] : [];
+  }
+  var kindFor = (format) => "Telemetry " + format.toLowerCase();
+  var metricText = (metric) => metricKeys(metric).map((k) => k === "active" ? "Active" : "Waiting").join(" → ");
+  var resolution = (tile) => tile.format === "Chart" ? "Full resolution" : (tile.bucket || 60) / 60 + " min · latest";
+  var badSource = (id, names) => !!id && id !== sampleGroup && !Object.prototype.hasOwnProperty.call(names, id);
+  function selection(tile, names, includeTotal = !!tile.boardTotal, extra = []) {
+    const source = tile.source || "";
+    const keys = metricKeys(tile.metric);
+    const wanted = [];
+    if (badSource(source, names)) return { keys: [], repeated: 0, error: "This source is outside the board. Choose an available machine." };
+    if (!keys.length) return { keys: [], repeated: 0, error: "Choose at least one metric. Your last selection is unchanged." };
+    if (!["Chart", "List", "Table"].includes(tile.format)) return { keys: [], repeated: 0, error: "Choose a supported presentation." };
+    if (tile.bucket !== void 0 && ![60, 300].includes(tile.bucket)) return { keys: [], repeated: 0, error: "Choose a 1 min or 5 min summary." };
+    const sources = source === sampleGroup ? Array.from({ length: 250 }, (_, i) => "sample-" + (i + 1)) : [source || "scope"];
+    for (const s of sources) for (const key of keys) wanted.push("metric:" + key + ":" + s);
+    if (includeTotal && source === sampleGroup) wanted.push("metric:active:scope");
+    const allowed = new Set(wanted);
+    let error = "";
+    for (const k of extra) {
+      if (k === "event:failure") wanted.push(k);
+      else if (allowed.has(k)) wanted.push(k);
+      else if (k === "metric:label:scope") error = "Job label is text. Choose numeric job counts for this tile.";
+      else if (k === "invalid") error = "These settings could not be read. Keep the previous settings or start again.";
+      else error = "An unrecognized metric cannot be displayed. Remove it to continue.";
+    }
+    const distinct = Array.from(new Set(wanted));
+    if (distinct.length > 500) error = "Choose at most 500 identifiers. Remove the board total or one metric before applying.";
+    return { keys: distinct, repeated: wanted.length - distinct.length, error };
+  }
+  function configured(input, tile) {
+    if (!tile || tile.format === "Default") return input;
+    const next = { ...input, metrics: metricKeys(tile.metric), format: tile.format, bucket: tile.bucket || 60, configured: true };
+    const id = tile.source;
+    const check = selection(tile, input.names);
+    if (check.error) return { ...next, blocked: check.error, records: [], expected: [] };
+    if (id === sampleGroup) return { ...next, records: [], expected: [], blocked: check.keys.length + " identifiers · 250 sample machines. This sample catalog contains no readings." };
+    if (id) {
+      if (input.scope && input.scope !== id) return { ...next, records: [], expected: [], blocked: sourceName(id, input.names) + " is outside the dashboard selection. Change the filter or use Edit layout." };
+      next.source = sourceName(id, input.names);
+      if (input.source.startsWith("Run #")) next.source = input.source.split(" · ")[0] + " · " + next.source;
+      next.expected = [id];
+      next.records = input.records.filter((r) => r.source === id);
+    }
+    if (next.mode === "reports") next.records = next.records.filter((r) => !!r.metric && next.metrics.includes(r.metric));
+    return next;
+  }
+
+  // shared/mission/countHistory.ts
+  var formatUTC = (seconds) => new Date(Date.UTC(2026, 11, 22, 10, 0, seconds)).toISOString().slice(11, 19);
+  var metricName = (key) => key === "active" ? "Active" : "Waiting";
+  var isWaiting = (state) => state === "Queued" || state === "Blocked";
+  var displayCount = (n) => n === null ? "No measurement" : n + " " + (n === 1 ? "job" : "jobs");
+  var labelSource = (input, id) => (input.names[id] || "Recorded") + " · " + id;
+  function countSource(input) {
+    if (input.mode !== "reports") return input.source;
+    if (!input.expected?.length) return "Reported sources";
+    return input.expected.map((id) => labelSource(input, id)).join(" + ");
+  }
+  function observations(input) {
+    const unique = /* @__PURE__ */ new Map();
+    for (const row of input.records) {
+      const id = row.source + "|" + row.id;
+      if (row.at <= input.until && !unique.has(id)) unique.set(id, row);
+    }
+    return [...unique.values()].sort((a, b) => a.at - b.at || a.sequence - b.sequence);
+  }
+  function atTime(input, rows, t) {
+    const measured = input.mode === "reports";
+    const latest = /* @__PURE__ */ new Map();
+    for (const row of rows) {
+      if (row.at > t) break;
+      latest.set(row.source + "|" + (row.metric || row.job), row);
+    }
+    const current = [...latest.values()].sort((a, b) => b.at - a.at || b.sequence - a.sequence);
+    const total = (metric) => {
+      const samples2 = measured ? current.filter((r) => r.metric === metric) : current;
+      const included = samples2.filter((r) => measured ? t - r.at <= 120 : metric === "active" ? r.state === "Running" : isWaiting(r.state));
+      const expected = input.expected?.length || 0;
+      const n = included.length;
+      const missing = !samples2.length;
+      const status = !measured ? missing ? "No measurement" : "Reported" : missing ? "No measurement" : !n ? "Stale" : expected && n < expected ? "Partial" : "Current";
+      const coverage = measured && n ? expected ? n + " of " + expected : n + " current " + (n === 1 ? "report" : "reports") : "";
+      const value = missing || measured && !n ? null : measured ? included.reduce((a, r) => a + (r.value ?? 0), 0) : n;
+      return { samples: samples2, metric, at: samples2[0]?.at, status, coverage, included, value };
+    };
+    return { at: t, current, active: total("active"), waiting: total("waiting") };
+  }
+  function countHistory(input) {
+    const rows = observations(input);
+    const start = input.until - Math.max(1, input.duration);
+    const earlier = rows.filter((r) => r.at < start);
+    const baseline = earlier[earlier.length - 1]?.at;
+    const timestamps = [...new Set(rows.map((r) => r.at).filter((t) => t >= start))];
+    const instants = /* @__PURE__ */ new Set([start, input.until, ...timestamps]);
+    if (input.mode === "reports") {
+      for (const sample of rows) for (const x of [sample.at + 120, sample.at + 121]) {
+        if (x > start && x < input.until) instants.add(x);
+      }
+    }
+    const observed = timestamps.map((at) => atTime(input, rows, at));
+    const path = [...instants].sort((a, b) => a - b).map((at) => atTime(input, rows, at));
+    const now = path[path.length - 1];
+    const peak = Math.max(1, ...path.flatMap((x) => input.metrics.map((key) => x[key].value || 0)));
+    const base = Math.pow(10, Math.floor(Math.log10(peak / 4)));
+    const scale = [1, 2, 2.5, 5, 10].map((n) => n * base).find((n) => n >= peak / 4) || 1;
+    const step = Math.max(1, Math.ceil(scale));
+    const max = Math.max(2 * step, Math.ceil(peak / step) * step);
+    const gaps = input.metrics.map((key) => {
+      let tail;
+      const spans = [];
+      for (const r of path) {
+        if (r[key].value === null) {
+          if (tail === void 0) tail = r.at;
+        } else if (tail !== void 0) {
+          spans.push([tail, r.at]);
+          tail = void 0;
+        }
+      }
+      if (tail !== void 0 && tail < input.until) spans.push([tail, input.until]);
+      return { key, spans };
+    });
+    const limited = baseline !== void 0 ? atTime(input, rows, baseline) : null;
+    return { start, observed, rows, path, now, limited, step, max, gaps };
+  }
+
+  // shared/mission/countDrawing.ts
+  function part(tag, cls, label = "") {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (label) el.textContent = label;
+    return el;
+  }
+
+  // shared/mission/seriesViews.ts
+  var seriesEdits = [
+    "Telemetry · set up a chart",
+    "Telemetry · table settings",
+    "Telemetry · list settings",
+    "Telemetry · repeated type key",
+    "Telemetry · one over the limit",
+    "Telemetry · at the limit",
+    "Telemetry · no metrics",
+    "Telemetry · pin a machine",
+    "Telemetry · change presentation",
+    "Telemetry · waiting first",
+    "Telemetry · recheck saved settings",
+    "Telemetry · broken registration",
+    "Telemetry · unknown metric",
+    "Telemetry · incompatible metric",
+    "Telemetry · unauthorized source",
+    "Telemetry · malformed settings",
+    "Telemetry · duplicate identifiers",
+    "Telemetry · compare two charts",
+    "Telemetry · five minute summaries",
+    "Telemetry · settings applied",
+    "Telemetry · single value",
+    "Telemetry · identical source names",
+    "Telemetry · edit at playhead",
+    "Telemetry · minute summaries"
+  ];
+  var seriesLive = [
+    "Telemetry · active and waiting",
+    "Telemetry · latest waiting jobs",
+    "Telemetry · no measurements",
+    "Telemetry · latest by metric",
+    "Telemetry · reversed comparison",
+    "Telemetry · two reporting machines",
+    "Telemetry · individual observations",
+    "Telemetry · minimum maximum last",
+    "Telemetry · expired value",
+    "Telemetry · partial totals",
+    "Telemetry · unavailable source",
+    "Telemetry · reported zero",
+    "Telemetry · separated reports",
+    "Telemetry · three consumers",
+    "Telemetry · different resolutions",
+    "Telemetry · independent displays",
+    "Telemetry · before the current bucket",
+    "Telemetry · isolated series",
+    "Telemetry · different report times",
+    "Telemetry · same machine names",
+    "Telemetry · one observation",
+    "Telemetry · unsupported saved configuration"
+  ];
+  var seriesReview = [
+    "Telemetry · synchronized views",
+    "Telemetry · reading expired",
+    "Telemetry · recorded zero",
+    "Telemetry · before first reading",
+    "Telemetry · later observation withheld",
+    "Telemetry · one series in Review",
+    "Telemetry · two minute limit",
+    "Telemetry · reverse metric order",
+    "Telemetry · latest available reading"
+  ];
+  var seriesMode = (scene) => scene.startsWith("Telemetry · ") ? scene.slice("Telemetry · ".length) : "";
+
+  // shared/mission/seriesRegistry.ts
+  function install(kinds, caseName = "") {
+    const components = /* @__PURE__ */ new Map();
+    const accepted = [];
+    let diagnostic = "";
+    function register(key2, label, component, valid, settings) {
+      if (!key2 || !label.trim() || !component || !valid(settings)) {
+        diagnostic = "A tile definition has invalid defaults. Its views are unavailable. The installed types below still work.";
+      } else if (components.has(key2)) {
+        diagnostic = label + " was registered twice. The first installed version is available once. Existing tiles are unchanged.";
+      } else {
+        components.set(key2, component);
+        accepted.push(label);
+      }
+    }
+    const validator = (v) => !!metricKeys(v.metric || "").length;
+    const key = (label) => label.toLowerCase().replace(/ /g, "-");
+    for (const name of kinds) register(key(name), name, name, validator, { metric: "Both" });
+    if (caseName === "repeated type key") register("telemetry-chart", "Telemetry chart", "chart", validator, { metric: "Active" });
+    if (caseName === "broken registration") register("invalid", "New view", "list", validator, { metric: "unknown" });
+    return { accepted, diagnostic };
+  }
+
   // shared/mission/gridViews.ts
   var editViews = [
+    ...seriesEdits,
     "Grid · saving changes",
     "Grid · empty layout",
     "Grid · save interrupted",
@@ -34,6 +260,7 @@
     "Grid · unused grid slot"
   ];
   var gridViews = [
+    ...seriesLive,
     "Grid · focused counts",
     "Grid · saved dashboard",
     "Grid · retained plugin",
@@ -45,6 +272,7 @@
     "Grid · one visible tile"
   ];
   var archiveGridViews = [
+    ...seriesReview,
     "Grid · focused archive events",
     "Grid · focused archive counts",
     "Grid · saved in Review"
@@ -56,7 +284,7 @@
     "Grid · layout could not load",
     "Grid · review the saved grid"
   ];
-  var gridMode = (scene) => scene.startsWith("Grid · ") ? scene.slice(7) : "";
+  var gridMode = (scene) => scene.startsWith("Grid · ") ? scene.slice(7) : seriesMode(scene);
   var initialFocus = (scene) => ["focused counts", "focused archive counts"].includes(gridMode(scene)) ? "0" : ["focused archive events", "last tile focused"].includes(gridMode(scene)) ? "3" : "";
 
   // shared/mission/historyViews.ts
@@ -1131,7 +1359,7 @@
   ];
 
   // shared/mission/tileCatalog.ts
-  var types = [...originalTiles, "Telemetry chart", "Telemetry table", "Telemetry list"];
+  var types = install([...originalTiles, "Telemetry chart", "Telemetry table", "Telemetry list"]).accepted;
   var sizes = ["Standard", "Full width", "Tall", "Full width + tall"];
   var sizeIndex = (tile) => Number(tile.wide) + 2 * Number(tile.tall);
   var nameOf = (tile) => tile.title.trim() || tile.kind;
@@ -1157,10 +1385,16 @@
         seen.add(value.id);
         const kind = /^[A-Za-z0-9 -]+$/.test(value.kind) ? value.kind : "Unavailable view";
         const known = types.includes(kind);
+        const chart = known && kind.startsWith("Telemetry ");
+        if (chart && (!["Both", "Waiting", "Active", "Reverse"].includes(value.metric) || value.source !== void 0 && value.source !== "" && value.source !== "training" && (typeof value.source !== "string" || !/^MC-[0-9]{2,6}$/.test(value.source)) || value.boardTotal !== void 0 && (typeof value.boardTotal !== "boolean" || value.boardTotal && (value.source !== "training" || ["Both", "Reverse"].includes(value.metric))) || value.bucket !== void 0 && ![60, 300].includes(value.bucket) || value.format !== void 0 && value.format !== createTile(kind, value.id).format || Object.keys(value).some((k) => !["id", "kind", "title", "tall", "wide", "metric", "source", "format", "bucket", "boardTotal"].includes(k)))) {
+          tiles.push(createTile("Unsupported settings", value.id, { title: value.title, tall: value.tall, wide: value.wide }));
+          continue;
+        }
         tiles.push(createTile(kind, value.id, {
           title: known || kind === value.kind ? value.title : "Unavailable view",
           tall: value.tall,
           wide: value.wide,
+          ...chart ? { source: value.source || "", bucket: value.bucket || 60, boardTotal: value.boardTotal === true } : {},
           metric: ["Both", "Waiting", "Active", "Reverse"].includes(value.metric) ? value.metric : "Both"
         }));
       }
@@ -1183,12 +1417,181 @@
     localStorage.setItem("mission-demo-layout:" + board, JSON.stringify(payload));
   }
 
+  // shared/mission/bindSeries.ts
+  function bindSeries(root, mode, signal, active2, tiles, apply) {
+    const opts = { signal };
+    const dialog = root.closest("[role=dialog]");
+    const shell = dialog.closest(".console").querySelector(".console__shell");
+    const get = (s) => dialog.querySelector(s);
+    const button = (k) => get("[data-" + k + "]");
+    const select = (k) => get("[data-series-" + k + "]");
+    const config = button("configure-tile"), panel = get("[data-series-editor]"), save = button("layout-save");
+    const presentation = select("format"), pin = select("source"), bucket = select("bucket");
+    const origin = shell.querySelector("[data-count-panel]");
+    const raw = origin?.dataset.input ? JSON.parse(origin.dataset.input) : void 0;
+    const names = raw?.names || Object.fromEntries(Array.from(shell.querySelectorAll('[aria-label="Machine filter"] option[value]')).filter((o) => o.value).map((o) => [o.value, o.textContent?.split(" · ")[0] || o.value]));
+    const choices = get("[data-series-options]"), total = get("[data-board-total]");
+    const option = (name) => get('[data-series-choice="' + name + '"]');
+    const entry = (name) => get('[data-choice-row="' + name + '"]');
+    const problem = get("[data-series-problem]"), error = get("[data-series-error]"), recover = button("series-recover");
+    const status = get("[data-layout-status]"), heading = get("[data-settings-heading]");
+    const data = get("[data-series-preview]"), notice = get("[data-register-issue]");
+    const diagnostic = install(types, mode).diagnostic;
+    notice.hidden = !diagnostic;
+    notice.textContent = diagnostic;
+    let extra = [];
+    let showError = false, dirty = false;
+    const off = () => panel.hidden;
+    function values() {
+      const order = Array.from(choices.querySelectorAll("input:checked")).map((e) => e.dataset.seriesChoice);
+      const metric = order.length === 2 ? order[0] === "Waiting" ? "Reverse" : "Both" : order[0] || "";
+      const original = active2();
+      const format = presentation.value;
+      const kind = kindFor(format);
+      return { ...original, format, kind, title: original.title === original.kind ? kind : original.title, metric, source: pin.value, bucket: Number(bucket.value), boardTotal: pin.value === sampleGroup && total.checked };
+    }
+    function showRows() {
+      const first = choices.firstElementChild;
+      const both = option("Active").checked && option("Waiting").checked;
+      for (const name of ["Active", "Waiting"]) {
+        button('series-first="' + name + '"').hidden = !both || entry(name) === first;
+        entry(name).dataset.chosen = String(option(name).checked);
+      }
+    }
+    function render() {
+      const tile = values();
+      const training = tile.source === sampleGroup;
+      const chart = tile.format === "Chart";
+      showRows();
+      get("[data-series-board]").hidden = !training;
+      get("[data-bucket-options]").hidden = chart;
+      const result = selection(tile, names, total.checked, extra);
+      const invalid = !!result.error && showError;
+      const count = result.keys.length;
+      get("[data-series-total]").textContent = count + " of 500 identifiers" + (result.repeated ? " · Repeated entries count once." : "");
+      get("[data-scope-help]").textContent = training ? "Sample catalog only. Each metric selects 250 machine readings." : pin.value ? "This tile shows this machine only when it matches the dashboard filters." : "Machine and run filters apply to this tile.";
+      pin.setAttribute("aria-invalid", String(invalid && badSource(pin.value, names)));
+      for (const name of ["Active", "Waiting"]) option(name).setAttribute("aria-invalid", String(invalid && !tile.metric));
+      total.setAttribute("aria-invalid", String(invalid && count > 500));
+      problem.hidden = !invalid;
+      error.textContent = invalid ? result.error : "";
+      recover.hidden = !(invalid && (extra.length || badSource(pin.value, names)));
+      get("[data-series-name]").textContent = tile.title || tile.kind;
+      get("[data-series-resolution]").textContent = chart ? "Every observation in the range. Table shows the same readings." : "Last value per metric with the low and high in its " + (tile.bucket || 60) / 60 + " min interval.";
+      get("[data-series-effect]").textContent = "Only this tile changes. Save layout to keep these settings.";
+      get("[data-series-context]").textContent = sourceName(tile.source || "", names) + " · " + resolution(tile);
+      data.replaceChildren();
+      if (!tile.metric || badSource(pin.value, names) || !raw || training || extra.length && !result.repeated) {
+        data.textContent = training ? count + " identifiers · No sample data." : !tile.metric ? "Select metrics to preview them." : !raw ? "No observations in view." : "Review the highlighted settings.";
+      } else {
+        const input = configured(raw, tile);
+        if (input.blocked) data.textContent = input.blocked;
+        else {
+          const sample = countHistory(input).now;
+          get("[data-series-context]").textContent = countSource(input) + " · " + formatUTC(sample.at) + " UTC";
+          for (const key of input.metrics) {
+            const item = sample[key];
+            const line = part("div", "series-editor__reading");
+            line.dataset.countMetric = key;
+            line.append(part("span", "job-count__chip"), part("span", "", metricName(key)), part("strong", "mono", item.value === null ? item.status : displayCount(item.value)));
+            data.append(line);
+          }
+        }
+      }
+      if (dirty) status.textContent = "Previewing " + tile.format.toLowerCase() + " · " + (metricText(tile.metric) || "No metrics selected") + " · " + sourceName(pin.value, names);
+    }
+    function fill(example = "") {
+      const value = active2();
+      const big = example === "one over the limit" || example === "at the limit";
+      const forbidden = example === "unauthorized source";
+      const id = forbidden ? "MC-99" : big ? sampleGroup : example === "pin a machine" ? "MC-07" : example === "identical source names" ? "MC-12" : value.source || "";
+      const sources = ["", ...Object.keys(names)];
+      if (id && !sources.includes(id)) sources.push(id);
+      pin.replaceChildren(...sources.map((key) => new Option(sourceName(key, names), key)));
+      pin.value = id;
+      total.checked = example === "one over the limit" || !!value.boardTotal;
+      presentation.value = example === "change presentation" ? "List" : value.format;
+      bucket.value = String(example === "five minute summaries" ? 300 : value.bucket || 60);
+      const metric = example === "no metrics" ? "" : example === "waiting first" ? "Reverse" : example === "single value" ? "Waiting" : value.metric;
+      choices.prepend(entry(metric === "Reverse" || metric === "Waiting" ? "Waiting" : "Active"));
+      for (const name of ["Active", "Waiting"]) option(name).checked = metric === "Both" || metric === "Reverse" || metric === name;
+      extra = example === "incompatible metric" ? ["metric:label:scope"] : example === "malformed settings" ? ["invalid"] : example === "unknown metric" ? ["unregistered"] : example === "duplicate identifiers" ? ["metric:active:scope"] : [];
+      showError = !!example;
+      dirty = false;
+      render();
+    }
+    function toggle(open) {
+      panel.hidden = !open;
+      root.dataset.configuring = String(open);
+      for (const s of [".layout-editor__split", ".layout-editor__add", ".layout-editor__history"]) get(s).hidden = open;
+      save.disabled = open;
+      save.hidden = button("layout-cancel").hidden = open;
+      button("series-apply").hidden = button("series-back").hidden = !open;
+      get("[data-save-state]").textContent = open ? "Editing metrics" : root.dataset.dirty === "true" ? "Unsaved changes" : "No changes";
+    }
+    function start(example = "") {
+      toggle(true);
+      heading.textContent = "Configure " + labelOf(active2(), tiles());
+      status.textContent = "Choose a source and the order of the metrics.";
+      fill(example);
+      if (!example) heading.focus();
+    }
+    function back() {
+      if (off()) return;
+      toggle(false);
+      status.textContent = "Metric edits discarded. Previous selection retained.";
+      config.focus();
+    }
+    config.addEventListener("click", () => start(), opts);
+    button("series-back").addEventListener("click", back, opts);
+    recover.addEventListener("click", () => {
+      fill();
+      status.textContent = "Previous selection restored.";
+      presentation.focus();
+    }, opts);
+    dialog.addEventListener("keydown", (e) => {
+      if (off() || e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      back();
+    }, { ...opts, capture: true });
+    panel.addEventListener("change", (e) => {
+      const control = e.target;
+      if (control.dataset.seriesChoice && control.checked && choices.querySelectorAll("input:checked").length === 2)
+        choices.append(entry(control.dataset.seriesChoice));
+      if (e.target === pin) total.checked = false;
+      dirty = true;
+      render();
+    }, opts);
+    for (const name of ["Active", "Waiting"]) button('series-first="' + name + '"').addEventListener("click", () => {
+      choices.prepend(entry(name));
+      dirty = true;
+      render();
+      option(name).focus();
+    }, opts);
+    button("series-apply").addEventListener("click", () => {
+      showError = true;
+      render();
+      if (!problem.hidden) {
+        error.focus();
+        return;
+      }
+      const tile = values();
+      toggle(false);
+      apply(tile);
+      status.textContent = tile.title + " · " + metricText(tile.metric) + " · " + sourceName(pin.value, names) + " · Applied to draft.";
+      config.focus();
+    }, opts);
+    if (seriesEdits.includes("Telemetry · " + mode) && !diagnostic && mode !== "settings applied") start(mode);
+  }
+
   // shared/mission/previewGrid.ts
   function previewGrid(name, initial) {
     const grid = hydrate(initial);
     let id = grid[0].id;
     const current = grid[0];
     const chart = createTile("Telemetry chart", "chart-1");
+    if (grid.some((t) => t.id === "settings")) id = "settings";
     switch (name) {
       case "empty layout":
         return { grid: [], id: "" };
@@ -1266,7 +1669,7 @@
     const board = setup.board;
     const plan = get("[data-layout-plan]"), controls = get("[data-layout-controls]");
     const pattern = get("[data-layout-prototypes] .layout-plan__tile");
-    const type = select("tile-type"), size = select("size-field"), slot = select("position"), metrics = select("tile-metrics");
+    const type = select("tile-type"), size = select("size-field"), slot = select("position");
     const title = get("[data-tile-title]"), hint = get("[data-title-note]");
     const save = button("layout-save"), add = button("layout-add"), undo = button("layout-undo"), redo = button("layout-redo");
     const remove = button("layout-remove"), up = button("up"), down = button("down");
@@ -1339,8 +1742,12 @@
       hint.dataset.invalid = String(!t.title.trim());
       const missing = !types.includes(t.kind);
       get("[data-type-missing]").hidden = !missing;
+      button("repair-settings").hidden = t.kind !== "Unsupported settings";
+      get("[data-type-missing]").textContent = t.kind === "Unsupported settings" ? "Unsupported settings were ignored. Replace them with a standard chart, or remove the tile." : "Tile unavailable. Keep its position and settings or remove it from this board.";
       title.disabled = missing;
       get("[data-tile-configuration]").hidden = missing || t.format === "Default";
+      accessible(button("configure-tile"), "Configure " + label);
+      get("[data-selection-summary]").textContent = [metricText(t.metric), t.source === "training" ? "250 sample machines" : t.source || "Dashboard", resolution(t)].join(" · ");
     }
     function preview() {
       const nodes = grid.map((tile, i) => {
@@ -1372,7 +1779,6 @@
         slot.replaceChildren(...grid.map((row, i) => new Option(String(i + 1), String(i))));
         slot.value = String(grid.indexOf(tile));
         size.value = String(sizeIndex(tile));
-        metrics.value = tile.metric;
       }
     }
     const place = (command) => {
@@ -1436,12 +1842,6 @@
       preview();
       display();
     }, opts);
-    metrics.addEventListener("change", () => {
-      remember();
-      current().metric = metrics.value;
-      draw();
-      announce.textContent = nameOf(current()) + " · " + metrics.selectedOptions[0].textContent;
-    }, opts);
     add.addEventListener("click", () => {
       if (!types.includes(type.value)) return;
       remember();
@@ -1454,6 +1854,15 @@
       announcePosition("Added ");
       title.focus();
       title.select();
+    }, opts);
+    button("repair-settings").addEventListener("click", () => {
+      const tile = current();
+      if (tile.kind !== "Unsupported settings") return;
+      remember();
+      grid[grid.indexOf(tile)] = createTile("Telemetry chart", tile.id, { title: tile.title, wide: tile.wide, tall: tile.tall });
+      draw();
+      button("configure-tile").focus();
+      announcePosition("Restored with standard chart settings. ");
     }, opts);
     remove.addEventListener("click", () => {
       const tile = current();
@@ -1633,6 +2042,11 @@
       lock(true);
       announce.textContent = "Saving layout. Cancel to keep your previous grid.";
     }
+    bindSeries(root, mode, controller.signal, current, () => grid, (next) => {
+      remember();
+      grid[grid.indexOf(current())] = next;
+      draw();
+    });
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -1728,7 +2142,7 @@
   }
 
   // layout-sample.html
-  var layout_sample_default = '<div class="dialog console__dialog dialog--lg"><section class="dialog__panel dialog__panel--lg" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="dialog__header"><h2 class="dialog__heading dialog__title" id="modal-title">Edit layout</h2><button class="dialog__close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x icon" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="dialog__body form" tabindex="0"><div class="layout-editor" data-layout-editor="true" data-dirty="false"><div class="layout-editor__line"><div class="layout-editor__scope"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panels-top-left icon" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M9 21V9"></path></svg><strong data-layout-context="true">Home lab · Live</strong></div><div class="layout-editor__history"><button class="btn btn--sm btn--icon" data-layout-undo="true" title="Undo change" aria-label="Undo change" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo2 lucide-undo-2 icon" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg></button><button class="btn btn--sm btn--icon" data-layout-redo="true" title="Redo change" aria-label="Redo change" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-redo2 lucide-redo-2 icon" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"></path></svg></button><button class="btn btn--sm btn--ghost" data-layout-reset="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw icon" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>Restore all tiles</button></div></div><div class="layout-editor__problem" role="alert" tabindex="-1" data-layout-error="true" hidden=""><strong data-layout-reason="true"></strong><p data-layout-help="true"></p><button class="btn btn--sm" data-layout-reload="true" hidden="">Load saved version</button><button class="btn btn--sm" data-layout-keep="true" hidden="">Keep my draft</button><button class="btn btn--sm" data-layout-retry="true" hidden="">Retry save</button></div><div class="layout-editor__add"><label class="layout-editor__field"><span>Tile type</span><select class="select select--sm" data-tile-type="true" aria-label="Tile type"><option>Job counts</option><option>Machines</option><option>Runs</option><option>Events</option><option selected="">Telemetry chart</option><option>Telemetry table</option><option>Telemetry list</option></select></label><button class="btn btn--sm" data-layout-add="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus icon" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add tile</button></div><div class="layout-editor__status" data-layout-status="true" tabindex="-1" role="status" aria-atomic="true">Changes stay in this preview until you save.</div><div class="layout-editor__split"><div><div class="layout-editor__line"><h3 class="panel__title" id="preview-title">Layout preview</h3><span class="text-caption" data-layout-total="true">4 tiles</span></div><p class="layout-editor__help" data-layout-width="true">Select a tile to edit it. Drag to reorder or use the position controls.</p><div data-layout-plan="true" class="layout-plan" role="group" aria-labelledby="preview-title"></div><div class="layout-editor__empty" data-layout-empty="true" hidden=""><strong>Add a tile to keep this dashboard usable.</strong><p>Choose a type above or restore the four standard tiles.</p></div></div><div data-layout-controls="true" class="layout-editor__controls"><div class="layout-editor__line"><h3 class="panel__title" data-tile-heading="true" tabindex="-1">Job counts</h3><span class="text-caption" data-layout-position="true">1 of 4</span></div><div class="layout-editor__position"><label class="layout-editor__field"><span>Position</span><select class="select select--sm" data-position="true" aria-label="Position"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label><button class="btn btn--sm btn--icon" aria-label="Move up Job counts" data-up="true" title="Move up Job counts" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up icon" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg></button><button class="btn btn--sm btn--icon" aria-label="Move down Job counts" data-down="true" title="Move down Job counts"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down icon" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></button></div><label class="layout-editor__field"><span>Size</span><select class="select select--sm" aria-label="Size of Job counts" data-size-field="true" title="Size of Job counts"><option value="0">Standard</option><option value="1">Full width</option><option value="2">Tall</option><option value="3">Full width + tall</option></select></label><label class="layout-editor__field"><span>Tile title</span><input class="input input--sm" data-tile-title="true" maxlength="42" aria-describedby="tile-title-note" aria-invalid="false"></label><p id="tile-title-note" class="layout-editor__hint" data-title-note="true" data-invalid="false">10 / 42 characters</p><div data-tile-configuration="true" hidden=""><label class="layout-editor__field"><span>Metrics</span><select class="select select--sm" data-tile-metrics="true"><option value="Both">Active and waiting</option><option>Active</option><option>Waiting</option><option value="Reverse">Waiting and active</option></select></label></div><p class="layout-editor__hint" data-type-missing="true" hidden="">Tile unavailable. Keep its position and settings or remove it from this board.</p><div class="layout-editor__line"><button class="btn btn--sm btn--ghost" data-layout-remove="true" aria-label="Remove Job counts" title="Remove Job counts"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2 icon" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Remove</button><button class="btn btn--sm btn--ghost" data-preview-link="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up icon" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>Preview</button></div></div></div><div data-layout-prototypes="true" hidden=""><button class="layout-plan__tile" aria-label="Edit tile" draggable="true"><span class="layout-plan__line"><span class="layout-plan__symbol" aria-hidden="true"></span><span data-draft-number="true" class="mono"></span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical icon" aria-hidden="true"><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg></span><strong data-draft-title="true"></strong><span class="layout-plan__meta" data-draft-size="true"></span></button><span data-kind-symbol="0"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-line icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="m19 9-5 5-4-4-3 3"></path></svg></span><span data-kind-symbol="1"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor icon" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg></span><span data-kind-symbol="2"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-workflow icon" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"></rect><path d="M7 11v4a2 2 0 0 0 2 2h4"></path><rect width="8" height="8" x="13" y="13" rx="2"></rect></svg></span><span data-kind-symbol="3"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity icon" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg></span><span data-kind-symbol="4"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-line icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="m19 9-5 5-4-4-3 3"></path></svg></span><span data-kind-symbol="5"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-table2 lucide-table-2 icon" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path></svg></span><span data-kind-symbol="6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list icon" aria-hidden="true"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg></span><span data-kind-symbol="7"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-unplug icon" aria-hidden="true"><path d="m19 5 3-3"></path><path d="m2 22 3-3"></path><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"></path><path d="M7.5 13.5 10 11"></path><path d="M10.5 16.5 13 14"></path><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"></path></svg></span></div></div></div><div class="dialog__footer"><span class="layout-editor__state" data-save-state="true">No changes</span><button class="btn btn--ghost" data-layout-cancel="true">Cancel</button><button class="btn btn--primary" data-layout-save="true">Save layout</button></div></section></div>';
+  var layout_sample_default = '<div class="dialog console__dialog dialog--lg"><section class="dialog__panel dialog__panel--lg" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="dialog__header"><h2 class="dialog__heading dialog__title" id="modal-title">Edit layout</h2><button class="dialog__close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x icon" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="dialog__body form" tabindex="0"><div class="layout-editor" data-layout-editor="true" data-dirty="false"><div class="layout-editor__line"><div class="layout-editor__scope"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panels-top-left icon" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M9 21V9"></path></svg><strong data-layout-context="true">Home lab · Live</strong></div><div class="layout-editor__history"><button class="btn btn--sm btn--icon" data-layout-undo="true" title="Undo change" aria-label="Undo change" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo2 lucide-undo-2 icon" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg></button><button class="btn btn--sm btn--icon" data-layout-redo="true" title="Redo change" aria-label="Redo change" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-redo2 lucide-redo-2 icon" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"></path></svg></button><button class="btn btn--sm btn--ghost" data-layout-reset="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw icon" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>Restore all tiles</button></div></div><div class="layout-editor__problem" role="alert" tabindex="-1" data-layout-error="true" hidden=""><strong data-layout-reason="true"></strong><p data-layout-help="true"></p><button class="btn btn--sm" data-layout-reload="true" hidden="">Load saved version</button><button class="btn btn--sm" data-layout-keep="true" hidden="">Keep my draft</button><button class="btn btn--sm" data-layout-retry="true" hidden="">Retry save</button></div><p role="status" data-register-issue="true" class="series-editor__notice" hidden=""></p><div class="layout-editor__add"><label class="layout-editor__field"><span>Tile type</span><select class="select select--sm" data-tile-type="true" aria-label="Tile type"><option>Job counts</option><option>Machines</option><option>Runs</option><option>Events</option><option selected="">Telemetry chart</option><option>Telemetry table</option><option>Telemetry list</option></select></label><button class="btn btn--sm" data-layout-add="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus icon" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add tile</button></div><div class="layout-editor__status" data-layout-status="true" tabindex="-1" role="status" aria-atomic="true">Changes stay in this preview until you save.</div><section class="series-editor" data-series-editor="true" hidden="" aria-labelledby="settings-heading"><div class="series-editor__frame"><div class="series-editor__fields"><h3 class="panel__title" id="settings-heading" data-settings-heading="true" tabindex="-1">Configure telemetry</h3><div class="series-editor__pair"><label class="layout-editor__field">Presentation<select class="select select--sm" aria-label="Presentation" data-series-format="true"><option>Chart</option><option>Table</option><option>List</option></select></label><label class="layout-editor__field">Source<select class="select select--sm" aria-label="Source" data-series-source="true" aria-describedby="series-scope-help"></select></label></div><p class="series-editor__hint" id="series-scope-help" data-scope-help="true"></p><label class="layout-editor__field" data-bucket-options="true">Summary interval<select class="select select--sm" aria-label="Summary interval" data-series-bucket="true"><option value="60">1 minute</option><option value="300">5 minutes</option></select></label><fieldset class="series-editor__metrics" aria-describedby="settings-error"><legend>Metrics in display order</legend><div data-series-options="true"><div class="series-editor__row" data-choice-row="Active"><label><input type="checkbox" data-series-choice="Active" aria-label="Active jobs">Active jobs</label><button class="btn btn--sm btn--ghost" aria-label="Move Active first" data-series-first="Active"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up icon" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Move Active first</button></div><div class="series-editor__row" data-choice-row="Waiting"><label><input type="checkbox" data-series-choice="Waiting" aria-label="Waiting jobs">Waiting jobs</label><button class="btn btn--sm btn--ghost" aria-label="Move Waiting first" data-series-first="Waiting"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up icon" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Move Waiting first</button></div></div><label class="series-editor__total" data-series-board="true" hidden=""><input type="checkbox" data-board-total="true">Include board total</label><p class="series-editor__hint" data-series-total="true"></p></fieldset><div class="series-editor__issue" data-series-problem="true" hidden=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert icon" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><p role="alert" id="settings-error" data-series-error="true" tabindex="-1"></p><button class="btn btn--sm" data-series-recover="true">Use previous selection</button></div></div><div class="series-editor__preview"><div class="series-editor__line"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-line icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="m19 9-5 5-4-4-3 3"></path></svg><h3 class="panel__title">Tile preview</h3></div><strong data-series-name="true"></strong><p data-series-context="true" class="series-editor__hint"></p><div data-series-preview="true" class="series-editor__values"></div><p data-series-resolution="true" class="series-editor__hint"></p><p data-series-effect="true" class="series-editor__hint"></p></div></div></section><div class="layout-editor__split"><div><div class="layout-editor__line"><h3 class="panel__title" id="preview-title">Layout preview</h3><span class="text-caption" data-layout-total="true">4 tiles</span></div><p class="layout-editor__help" data-layout-width="true">Select a tile to edit it. Drag to reorder or use the position controls.</p><div data-layout-plan="true" class="layout-plan" role="group" aria-labelledby="preview-title"></div><div class="layout-editor__empty" data-layout-empty="true" hidden=""><strong>Add a tile to keep this dashboard usable.</strong><p>Choose a type above or restore the four standard tiles.</p></div></div><div data-layout-controls="true" class="layout-editor__controls"><div class="layout-editor__line"><h3 class="panel__title" data-tile-heading="true" tabindex="-1">Job counts</h3><span class="text-caption" data-layout-position="true">1 of 4</span></div><div class="layout-editor__position"><label class="layout-editor__field"><span>Position</span><select class="select select--sm" data-position="true" aria-label="Position"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label><button class="btn btn--sm btn--icon" aria-label="Move up Job counts" data-up="true" title="Move up Job counts" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up icon" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg></button><button class="btn btn--sm btn--icon" aria-label="Move down Job counts" data-down="true" title="Move down Job counts"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down icon" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></button></div><label class="layout-editor__field"><span>Size</span><select class="select select--sm" aria-label="Size of Job counts" data-size-field="true" title="Size of Job counts"><option value="0">Standard</option><option value="1">Full width</option><option value="2">Tall</option><option value="3">Full width + tall</option></select></label><label class="layout-editor__field"><span>Tile title</span><input class="input input--sm" data-tile-title="true" maxlength="42" aria-describedby="tile-title-note" aria-invalid="false"></label><p id="tile-title-note" class="layout-editor__hint" data-title-note="true" data-invalid="false">10 / 42 characters</p><div data-tile-configuration="true" class="series-editor__summary" hidden=""><p data-selection-summary="true" class="series-editor__hint">Active → Waiting · Dashboard · 1 min · latest</p><button class="btn btn--sm" data-configure-tile="true" aria-label="Configure Job counts" title="Configure Job counts">Configure</button></div><button class="btn btn--sm" data-repair-settings="true" hidden="">Replace with a chart</button><p class="layout-editor__hint" data-type-missing="true" hidden="">Tile unavailable. Keep its position and settings or remove it from this board.</p><div class="layout-editor__line"><button class="btn btn--sm btn--ghost" data-layout-remove="true" aria-label="Remove Job counts" title="Remove Job counts"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2 icon" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Remove</button><button class="btn btn--sm btn--ghost" data-preview-link="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up icon" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>Preview</button></div></div></div><div data-layout-prototypes="true" hidden=""><button class="layout-plan__tile" aria-label="Edit tile" draggable="true"><span class="layout-plan__line"><span class="layout-plan__symbol" aria-hidden="true"></span><span data-draft-number="true" class="mono"></span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical icon" aria-hidden="true"><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg></span><strong data-draft-title="true"></strong><span class="layout-plan__meta" data-draft-size="true"></span></button><span data-kind-symbol="0"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-line icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="m19 9-5 5-4-4-3 3"></path></svg></span><span data-kind-symbol="1"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor icon" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg></span><span data-kind-symbol="2"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-workflow icon" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"></rect><path d="M7 11v4a2 2 0 0 0 2 2h4"></path><rect width="8" height="8" x="13" y="13" rx="2"></rect></svg></span><span data-kind-symbol="3"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity icon" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg></span><span data-kind-symbol="4"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-line icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="m19 9-5 5-4-4-3 3"></path></svg></span><span data-kind-symbol="5"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-table2 lucide-table-2 icon" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path></svg></span><span data-kind-symbol="6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list icon" aria-hidden="true"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg></span><span data-kind-symbol="7"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-unplug icon" aria-hidden="true"><path d="m19 5 3-3"></path><path d="m2 22 3-3"></path><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"></path><path d="M7.5 13.5 10 11"></path><path d="M10.5 16.5 13 14"></path><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"></path></svg></span></div></div></div><div class="dialog__footer"><span class="layout-editor__state" data-save-state="true">No changes</span><button class="btn btn--ghost" data-layout-cancel="true">Cancel</button><button class="btn btn--primary" data-layout-save="true">Save layout</button><button class="btn btn--ghost" data-series-back="true" hidden=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left icon" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>Discard metric edits</button><button class="btn btn--primary" data-series-apply="true" hidden=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Apply metrics</button></div></section></div>';
 
   // layout-tiles.ts
   var samples = {
@@ -1765,6 +2179,10 @@
     let revision = saved?.revision || 0;
     const base = /* @__PURE__ */ new Map();
     for (const row of rows()) if (!base.has(row.dataset.kind)) base.set(row.dataset.kind, row);
+    function dispose(row) {
+      document.dispatchEvent(new CustomEvent("layout-unmounted", { detail: row }));
+      row.remove();
+    }
     function update(placement) {
       const old = new Map(rows().map((el) => [el.dataset.tileId, el]));
       const count = get("[data-count-panel]") || base.get("Job counts")?.querySelector("[data-count-panel]");
@@ -1774,7 +2192,9 @@
         const source = types.includes(tile.kind) && tile.format !== "Default" ? "Job counts" : tile.kind;
         let row = old.get(tile.id);
         const existing = row && row.dataset.kind === tile.kind;
+        const changed = existing && row.dataset.tile !== JSON.stringify(tile);
         if (!existing) {
+          if (row) dispose(row);
           const original = base.get(source) || template(samples[source] || samples["Job counts"]);
           row = original.cloneNode(true);
           row.querySelector("[data-maximize]").id = "focus-" + tile.id;
@@ -1795,17 +2215,28 @@
           const note = document.createElement("strong");
           note.textContent = "Tile unavailable";
           const info = document.createElement("p");
-          info.textContent = "This type is no longer installed. Its place and settings are kept. Use Edit layout to remove it.";
+          info.textContent = tile.kind === "Unsupported settings" ? "This saved configuration could not be verified. Use Edit layout to replace it with a chart." : "This type is no longer installed. Its place and settings are kept. Use Edit layout to remove it.";
           section.append(name, note, info);
           row.querySelector(".console__tile")?.replaceWith(section);
-        } else if (tile.format !== "Default") {
+        } else if (tile.format !== "Default" || tile.kind === "Job counts" && !existing) {
           const panel = row.querySelector("[data-count-panel]");
           const input = JSON.parse((count || panel).dataset.input);
           input.table = existing && JSON.parse(panel.dataset.input).table || false;
-          input.metrics = tile.metric === "Active" ? ["active"] : tile.metric === "Waiting" ? ["waiting"] : ["active", "waiting"];
+          input.metrics = tile.metric === "Active" ? ["active"] : tile.metric === "Waiting" ? ["waiting"] : tile.metric === "Reverse" ? ["waiting", "active"] : ["active", "waiting"];
+          if (!existing || changed) {
+            delete panel.dataset.held;
+            delete panel.dataset.started;
+            panel.querySelector("[data-count-grid]")?.replaceChildren();
+          }
           input.format = tile.format;
           panel.dataset.input = JSON.stringify(input);
-          panel.querySelector(".panel__title").textContent = tile.title;
+          panel.querySelector(".panel__title").textContent = tile.format === "Default" ? tile.kind : tile.title;
+          if (tile.format === "Default" && tile.title !== tile.kind) {
+            const title = document.createElement("strong");
+            title.className = "tile-grid__title";
+            title.textContent = tile.title;
+            row.querySelector(".tile-grid__focus").after(title);
+          }
         } else if (tile.kind !== tile.title) {
           const caption = document.createElement("strong");
           caption.className = "tile-grid__title";
@@ -1815,7 +2246,7 @@
         old.delete(tile.id);
         next.push({ row, existing, requested: tile.format !== "Default" });
       }
-      for (const row of old.values()) row.remove();
+      for (const row of old.values()) dispose(row);
       for (const { row } of next) grid.append(row);
       controls.sync();
       for (const { row, existing, requested } of next) {
@@ -1889,7 +2320,7 @@
     const query = new URLSearchParams(location.search);
     const restoreScope = scene === "Live" && query.get("focus") !== "review" && !query.has("allMachines");
     const standard = scene === "Live" || scene === "Local owner" || scene.startsWith("Live machine · ");
-    if (saved && (standard || scene === "Layout" || scene === "Review" || !!review && !initial)) {
+    if (saved && !scene.startsWith("Telemetry · ") && (standard || scene === "Layout" || scene === "Review" || !!review && !initial)) {
       update(saved.tiles);
       const restores = restoreScope && saved.scope && scope && saved.scope !== scope.value && Array.from(scope.options).some((o) => o.value === saved.scope);
       if (restores) {

@@ -243,8 +243,12 @@
         const current = JSON.parse(input.dataset.input);
         const records = original.mode === "reports" && run ? [] : original.records.filter((e) => (!run || e.work === run) && (!scopes?.value || e.source === scopes.value));
         const filtered = run ? { ...current, mode: "jobs", source: "Run #" + run + " · " + name, records, quality: "", selected: void 0 } : { ...original, table: current.table, records, duration: current.duration };
-        input.dataset.input = JSON.stringify(filtered);
-        input.dispatchEvent(new CustomEvent("refresh-counts"));
+        for (const panel of all("[data-count-panel]")) {
+          const series = JSON.parse(panel.dataset.input);
+          panel.dataset.input = JSON.stringify({ ...filtered, format: series.format, table: series.table, metrics: series.metrics, scope: scopes?.value || "" });
+          delete panel.dataset.held;
+          panel.dispatchEvent(new CustomEvent("refresh-counts"));
+        }
       }
     }
     bindEventLog(log, {

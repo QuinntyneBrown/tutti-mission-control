@@ -180,7 +180,7 @@
     document.querySelector('[aria-label="Machine filter"]')?.focus({preventScroll:true})
   }
   if (dialog) {
-    const selectors = ['[data-layout-error]:not([hidden]),[data-layout-editor][aria-busy=true] [data-layout-status]','[data-interval-errors]:not([hidden]),[data-read-failure]:not([hidden]),[data-interval-busy]:not([hidden])','[data-revoke="cancel"]:not([hidden]),[data-pair="keep"]:not([hidden]),[data-machine-detail]:not([hidden]) h3,[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
+    const selectors = ['[data-series-problem]:not([hidden]) [data-series-error],[data-series-editor]:not([hidden]) [data-settings-heading]','[data-layout-error]:not([hidden]),[data-layout-editor][aria-busy=true] [data-layout-status]','[data-interval-errors]:not([hidden]),[data-read-failure]:not([hidden]),[data-interval-busy]:not([hidden])','[data-revoke="cancel"]:not([hidden]),[data-pair="keep"]:not([hidden]),[data-machine-detail]:not([hidden]) h3,[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
       '.dialog__body input:enabled,.dialog__body textarea:enabled,.dialog__body select:enabled','button:enabled']
     const focus = selectors.flatMap(selector => [...dialog.querySelectorAll(selector)]).find(el => !el.closest('[inert]') && el.getClientRects().length)
     focus?.focus({preventScroll:!focus.matches('[data-interval-busy]')})

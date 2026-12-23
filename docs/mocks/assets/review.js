@@ -181,8 +181,94 @@
     };
   }
 
+  // shared/mission/seriesViews.ts
+  var seriesEdits = [
+    "Telemetry · set up a chart",
+    "Telemetry · table settings",
+    "Telemetry · list settings",
+    "Telemetry · repeated type key",
+    "Telemetry · one over the limit",
+    "Telemetry · at the limit",
+    "Telemetry · no metrics",
+    "Telemetry · pin a machine",
+    "Telemetry · change presentation",
+    "Telemetry · waiting first",
+    "Telemetry · recheck saved settings",
+    "Telemetry · broken registration",
+    "Telemetry · unknown metric",
+    "Telemetry · incompatible metric",
+    "Telemetry · unauthorized source",
+    "Telemetry · malformed settings",
+    "Telemetry · duplicate identifiers",
+    "Telemetry · compare two charts",
+    "Telemetry · five minute summaries",
+    "Telemetry · settings applied",
+    "Telemetry · single value",
+    "Telemetry · identical source names",
+    "Telemetry · edit at playhead",
+    "Telemetry · minute summaries"
+  ];
+  var seriesLive = [
+    "Telemetry · active and waiting",
+    "Telemetry · latest waiting jobs",
+    "Telemetry · no measurements",
+    "Telemetry · latest by metric",
+    "Telemetry · reversed comparison",
+    "Telemetry · two reporting machines",
+    "Telemetry · individual observations",
+    "Telemetry · minimum maximum last",
+    "Telemetry · expired value",
+    "Telemetry · partial totals",
+    "Telemetry · unavailable source",
+    "Telemetry · reported zero",
+    "Telemetry · separated reports",
+    "Telemetry · three consumers",
+    "Telemetry · different resolutions",
+    "Telemetry · independent displays",
+    "Telemetry · before the current bucket",
+    "Telemetry · isolated series",
+    "Telemetry · different report times",
+    "Telemetry · same machine names",
+    "Telemetry · one observation",
+    "Telemetry · unsupported saved configuration"
+  ];
+  var seriesReview = [
+    "Telemetry · synchronized views",
+    "Telemetry · reading expired",
+    "Telemetry · recorded zero",
+    "Telemetry · before first reading",
+    "Telemetry · later observation withheld",
+    "Telemetry · one series in Review",
+    "Telemetry · two minute limit",
+    "Telemetry · reverse metric order",
+    "Telemetry · latest available reading"
+  ];
+  var seriesMode = (scene2) => scene2.startsWith("Telemetry · ") ? scene2.slice("Telemetry · ".length) : "";
+  var fixture = (name) => ({
+    "active and waiting": "all reports",
+    "latest waiting jobs": "all reports",
+    "no measurements": "no reports",
+    "latest by metric": "all reports",
+    "reversed comparison": "all reports",
+    "two reporting machines": "all reports",
+    "individual observations": "short burst",
+    "minimum maximum last": "short burst",
+    "expired value": "just expired",
+    "partial totals": "partial coverage",
+    "reported zero": "measured zeros",
+    "separated reports": "lost coverage",
+    "different resolutions": "short burst",
+    "independent displays": "all reports",
+    "before the current bucket": "old bucket",
+    "isolated series": "waiting only",
+    "different report times": "independent freshness",
+    "same machine names": "all reports",
+    "one observation": "single report"
+  })[name];
+
   // shared/mission/gridViews.ts
   var editViews = [
+    ...seriesEdits,
     "Grid · saving changes",
     "Grid · empty layout",
     "Grid · save interrupted",
@@ -214,6 +300,7 @@
     "Grid · unused grid slot"
   ];
   var gridViews = [
+    ...seriesLive,
     "Grid · focused counts",
     "Grid · saved dashboard",
     "Grid · retained plugin",
@@ -225,6 +312,7 @@
     "Grid · one visible tile"
   ];
   var archiveGridViews = [
+    ...seriesReview,
     "Grid · focused archive events",
     "Grid · focused archive counts",
     "Grid · saved in Review"
@@ -272,7 +360,7 @@
     "Playback · exactly at the interval end"
   ];
   var playbackMode = (s) => playbackViews.includes(s) ? s.split(" · ")[1] : "";
-  var sampleMode = (s) => ["reading at threshold", "reading just stale", "no reading yet", "start without sampling", "fresh reading"].includes(playbackMode(s));
+  var sampleMode = (s) => seriesReview.includes(s) || ["reading at threshold", "reading just stale", "no reading yet", "start without sampling", "fresh reading"].includes(playbackMode(s));
 
   // shared/mission/intervalViews.ts
   var intervalViews = [
@@ -6101,6 +6189,11 @@
     "Trace · replaced phase reason|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 496, 497, 169, 498, 499, 48, 37, 13, 89, 16, 475, 480, 486, 493, 500, 11, 18, 19], "579": [0, 145, 2, 476, 980, 981, 6, 473, 478, 482, 10, 11, 982, 13, 32, 983, 984, 497, 169, 498, 985, 48, 37, 13, 187, 16, 475, 480, 486, 493, 500, 986, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 505, 506, 507, 169, 498, 987, 88, 37, 13, 192, 16, 475, 480, 486, 493, 500, 986, 938, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 512, 506, 507, 169, 498, 987, 88, 37, 13, 202, 16, 475, 480, 486, 493, 500, 986, 938, 939, 11, 13, 215, 18, 19] }
   };
 
+  // shared/mission/seriesSettings.ts
+  function metricKeys(metric) {
+    return metric === "Active" ? ["active"] : metric === "Waiting" ? ["waiting"] : metric === "Reverse" ? ["waiting", "active"] : metric === "Both" ? ["active", "waiting"] : [];
+  }
+
   // shared/mission/countExamples.ts
   function measuredCounts(scene2) {
     const records = [];
@@ -6137,6 +6230,16 @@
     } else {
       expected = [studio];
       switch (s) {
+        case "short burst":
+          point2(studio, 845, 4, 2);
+          point2(studio, 858, 9, 1);
+          point2(studio, 873, 2, 4);
+          point2(studio, 896, 5, 0);
+          break;
+        case "old bucket":
+          point2(studio, 790, 2, 1);
+          point2(studio, 830, 3, 2);
+          break;
         case "two minutes":
           point2(studio, 780, 2, 0);
           break;
@@ -6224,8 +6327,9 @@
 
   // shared/mission/collectCounts.ts
   function countInput(scene2, runs, fleet, scope, until, duration, source, quality, archived, table, metric = "Both", format = "Default") {
+    const caseName = fixture(seriesMode(scene2));
     const replay = archived && sampleMode(scene2) && (!scope || scope === "MC-18") && (!source.startsWith("Run #") || source.startsWith("Run #30 "));
-    const numeric = replay || numericScene(scene2) && !source.startsWith("Run #") || scene2 === "Stale";
+    const numeric = replay || (caseName || numericScene(scene2)) && !source.startsWith("Run #") || scene2 === "Stale";
     const names = Object.fromEntries(fleet.map((m) => [m.id, m.name]));
     const records = [];
     let expected;
@@ -6238,7 +6342,7 @@
       ] } : scene2 === "Stale" ? { expected: ["MC-18"], records: [
         { id: "R-1", source: "MC-18", at: 180, sequence: 12, metric: "active", value: 1 },
         { id: "R-2", source: "MC-18", at: 180, sequence: 13, metric: "waiting", value: 1 }
-      ] } : measuredCounts(scene2);
+      ] } : measuredCounts(caseName ? "Counts · " + caseName : scene2);
       expected = scope ? [scope] : sample.expected;
       for (const r of sample.records) if (r.at <= until && (!scope || r.source === scope)) records.push(r);
     } else if (quality !== "Missing") {
@@ -6275,7 +6379,8 @@
       format,
       names,
       archived,
-      metrics: metric === "Active" ? ["active"] : metric === "Waiting" ? ["waiting"] : ["active", "waiting"],
+      ...scope ? { scope } : {},
+      metrics: metricKeys(metric),
       evidence: ["Counts · source detail", "Counts · job detail"].includes(scene2),
       selected: ["Counts · selected table row", "Counts · held reading"].includes(scene2) ? 605 : void 0
     };
@@ -6301,7 +6406,7 @@
   var state = document.querySelector('[name="mock:state"]').content;
   var screen = document.querySelector('[name="mock:screen"]').content;
   var scene = document.querySelector("[data-states]")?.selectedOptions[0]?.textContent || "";
-  var fixture = (data) => {
+  var fixture2 = (data) => {
     const t = document.createElement("template");
     t.innerHTML = data;
     return t.content.firstElementChild;
@@ -6349,7 +6454,7 @@
     Object.assign(log.dataset, { eventFrom: Math.max(loaded.continuous ? Math.min(0, loaded.start) : loaded.start, point - range), eventUntil: point, eventChoice: focused, eventSource: loaded.machine, eventRun: loaded.run });
     delete log.dataset.eventReason;
     for (const e of events) {
-      const row = fixture(parts.event);
+      const row = fixture2(parts.event);
       const r = e.run, id = r.source;
       const title2 = (roleOf(e) === "Job" && (e.job || r.ref) || roleOf(e)) + " · " + kind(e);
       const details = why(e) || (["Blocked", "Queued"].includes(kind(e)) ? "Reason not reported" : "No further detail reported");
@@ -6371,7 +6476,7 @@
       label.textContent = title2;
       if (e.fault) {
         label.classList.add("console__error");
-        label.prepend(fixture(parts.alert));
+        label.prepend(fixture2(parts.alert));
       }
       row.querySelector(".text-caption").textContent = details;
       row.querySelector(".text-caption.mono").textContent = "#" + r.id + " · " + who(id) + " · " + id;
@@ -6410,7 +6515,7 @@
     }
     empty.hidden = !!records.length;
     for (const r of records) {
-      const row = fixture(parts.run);
+      const row = fixture2(parts.run);
       row.dataset.runRow = String(r.id);
       row.dataset.reporter = r.source;
       row.setAttribute("aria-pressed", String(loaded.run === r.id));
@@ -6431,7 +6536,7 @@
     panel.querySelectorAll(":scope > .console__row, :scope > .empty").forEach((n) => n.remove());
     const id = byID(loaded.run)?.source || loaded.machine;
     for (const m of sources.filter((m2) => !id || m2.id === id)) {
-      const row = fixture(parts.machine);
+      const row = fixture2(parts.machine);
       const jobs = records.filter((r) => r.source === m.id);
       const claims = jobs.filter((r) => ["Claimed", "Running"].includes(commandState(r, point))).length;
       row.querySelector(".mono--name").textContent = m.name;
@@ -6460,7 +6565,7 @@
     select.value = String(range);
     get('[aria-label^="Clear run filter"]')?.remove();
     if (run2) {
-      const chip = fixture(parts.chip);
+      const chip = fixture2(parts.chip);
       chip.firstChild.nodeValue = "#" + run2;
       chip.setAttribute("aria-label", "Clear run filter #" + run2);
       select.after(chip);
@@ -6468,7 +6573,8 @@
     const source = item ? "Run #" + item.id + " · " + who(item.source) : machine ? who(machine) + " · " + machine : "All connectors";
     for (const panel of tags("[data-count-panel]")) {
       const old = JSON.parse(panel.dataset.input);
-      const ins = countInput(scene, records, sources, machine, point, Math.max(1, Math.min(range, point - first)), source, "", true, old.table);
+      const tile = JSON.parse(panel.closest("[data-tile]")?.dataset.tile || "{}");
+      const ins = countInput(scene, records, sources, machine, point, Math.max(1, Math.min(range, point - first)), source, "", true, old.table, tile.metric, tile.format);
       panel.dataset.input = JSON.stringify(ins);
       if (old.source !== source || old.mode !== ins.mode) {
         delete panel.dataset.held;
@@ -6522,7 +6628,7 @@
   }
   function openInterval(node) {
     const entry2 = !!node;
-    const view = entry2 ? node.closest(".console__dialog") : fixture(interval_sample_default);
+    const view = entry2 ? node.closest(".console__dialog") : fixture2(interval_sample_default);
     if (!entry2) {
       shell.after(view);
       shell.inert = true;

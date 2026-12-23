@@ -174,6 +174,208 @@
     return inset;
   }
 
+  // shared/mission/shareReadings.ts
+  function providers() {
+    return /* @__PURE__ */ new Map();
+  }
+  var dashboards = /* @__PURE__ */ new WeakMap();
+  function shareReadings(panel, input, signal) {
+    const board = panel.closest("[data-grid]");
+    if (!board) return { input, describe: () => {
+    } };
+    const groups = dashboards.get(board) || providers();
+    dashboards.set(board, groups);
+    const compact = ["Table", "List"].includes(input.format);
+    const period = compact ? input.bucket || 60 : 0;
+    const base = [input.archived ? "review" : "live", input.mode, input.scope || "", input.source, period, input.duration];
+    const keys = input.metrics.map((key) => JSON.stringify([...base, key]));
+    const stores = keys.map((key, i) => {
+      const records2 = input.mode === "jobs" ? input.records : input.records.filter((r) => r.metric === input.metrics[i]);
+      const snapshot = JSON.stringify([input.until, records2]);
+      let store = groups.get(key);
+      if (!store) {
+        store = { snapshot, records: records2, readers: /* @__PURE__ */ new Set() };
+        groups.set(key, store);
+      } else if (snapshot !== store.snapshot) {
+        store.snapshot = snapshot;
+        store.records = records2;
+      }
+      store.readers.add(panel);
+      return store;
+    });
+    const notify = () => {
+      board.dataset.seriesGroups = String(groups.size);
+      for (const panel2 of board.querySelectorAll("[data-count-panel]")) {
+        panel2.dispatchEvent(new Event("metric-readers"));
+      }
+    };
+    function describe() {
+      if (!input.configured) return;
+      const holder = panel.querySelector("[data-count-evidence]");
+      if (!holder || holder.hidden) return;
+      const note = holder.querySelector("[data-series-usage]") || part("p", "telemetry-usage");
+      note.dataset.seriesUsage = "";
+      note.textContent = (period ? period / 60 + " min summaries" : "Full resolution") + " · " + stores.map((store, i) => {
+        const n = store.readers.size;
+        return metricName(input.metrics[i]) + " used by " + n + (n === 1 ? " tile" : " tiles");
+      }).join(" · ");
+      holder.prepend(note);
+    }
+    panel.addEventListener("metric-readers", describe, { signal });
+    signal.addEventListener("abort", () => {
+      for (const [i, store] of stores.entries()) {
+        store.readers.delete(panel);
+        if (!store.readers.size) groups.delete(keys[i]);
+      }
+      notify();
+    }, { once: true });
+    notify();
+    const records = input.mode === "jobs" ? stores[0].records : stores.flatMap((store) => store.records);
+    return { input: { ...input, records }, describe };
+  }
+
+  // shared/mission/seriesSettings.ts
+  var sampleGroup = "training";
+  var sourceName = (id, names) => !id ? "Follow dashboard" : id === sampleGroup ? "250 sample machines" : (names[id] || "Unavailable") + " · " + id;
+  function metricKeys(metric) {
+    return metric === "Active" ? ["active"] : metric === "Waiting" ? ["waiting"] : metric === "Reverse" ? ["waiting", "active"] : metric === "Both" ? ["active", "waiting"] : [];
+  }
+  var badSource = (id, names) => !!id && id !== sampleGroup && !Object.prototype.hasOwnProperty.call(names, id);
+  function selection(tile, names, includeTotal = !!tile.boardTotal, extra = []) {
+    const source = tile.source || "";
+    const keys = metricKeys(tile.metric);
+    const wanted = [];
+    if (badSource(source, names)) return { keys: [], repeated: 0, error: "This source is outside the board. Choose an available machine." };
+    if (!keys.length) return { keys: [], repeated: 0, error: "Choose at least one metric. Your last selection is unchanged." };
+    if (!["Chart", "List", "Table"].includes(tile.format)) return { keys: [], repeated: 0, error: "Choose a supported presentation." };
+    if (tile.bucket !== void 0 && ![60, 300].includes(tile.bucket)) return { keys: [], repeated: 0, error: "Choose a 1 min or 5 min summary." };
+    const sources = source === sampleGroup ? Array.from({ length: 250 }, (_, i) => "sample-" + (i + 1)) : [source || "scope"];
+    for (const s of sources) for (const key of keys) wanted.push("metric:" + key + ":" + s);
+    if (includeTotal && source === sampleGroup) wanted.push("metric:active:scope");
+    const allowed = new Set(wanted);
+    let error = "";
+    for (const k of extra) {
+      if (k === "event:failure") wanted.push(k);
+      else if (allowed.has(k)) wanted.push(k);
+      else if (k === "metric:label:scope") error = "Job label is text. Choose numeric job counts for this tile.";
+      else if (k === "invalid") error = "These settings could not be read. Keep the previous settings or start again.";
+      else error = "An unrecognized metric cannot be displayed. Remove it to continue.";
+    }
+    const distinct = Array.from(new Set(wanted));
+    if (distinct.length > 500) error = "Choose at most 500 identifiers. Remove the board total or one metric before applying.";
+    return { keys: distinct, repeated: wanted.length - distinct.length, error };
+  }
+  function configured(input, tile) {
+    if (!tile || tile.format === "Default") return input;
+    const next = { ...input, metrics: metricKeys(tile.metric), format: tile.format, bucket: tile.bucket || 60, configured: true };
+    const id = tile.source;
+    const check = selection(tile, input.names);
+    if (check.error) return { ...next, blocked: check.error, records: [], expected: [] };
+    if (id === sampleGroup) return { ...next, records: [], expected: [], blocked: check.keys.length + " identifiers · 250 sample machines. This sample catalog contains no readings." };
+    if (id) {
+      if (input.scope && input.scope !== id) return { ...next, records: [], expected: [], blocked: sourceName(id, input.names) + " is outside the dashboard selection. Change the filter or use Edit layout." };
+      next.source = sourceName(id, input.names);
+      if (input.source.startsWith("Run #")) next.source = input.source.split(" · ")[0] + " · " + next.source;
+      next.expected = [id];
+      next.records = input.records.filter((r) => r.source === id);
+    }
+    if (next.mode === "reports") next.records = next.records.filter((r) => !!r.metric && next.metrics.includes(r.metric));
+    return next;
+  }
+
+  // shared/mission/metricSummary.ts
+  function metricSummary(root, input, history) {
+    const source = countSource(input);
+    const expanded = Array.from(root.querySelectorAll("details[open]")).map((item) => item.closest("[data-latest-metric]")?.dataset.latestMetric);
+    const focused = root.contains(document.activeElement) ? document.activeElement?.closest("[data-latest-metric]")?.dataset.latestMetric : "";
+    const width = input.bucket || 60;
+    const list = input.format === "List";
+    const heading = width / 60 + " min summaries · latest by " + formatUTC(input.until) + " UTC";
+    const table = part("table", "telemetry-table");
+    const cap = part("caption", "", heading);
+    const head = table.createTHead().insertRow();
+    for (const name of ["Metric", "Latest", "Source and time"]) {
+      const th = part("th", "", name);
+      th.scope = "col";
+      head.append(th);
+    }
+    table.prepend(cap);
+    const body = table.createTBody();
+    const entries = part("ul", "telemetry-list");
+    entries.setAttribute("aria-label", heading);
+    for (const key of input.metrics) {
+      const m = history.now[key];
+      const sampleTime = m.at;
+      const rows = history.observed.filter((r) => sampleTime !== void 0 && r.at <= sampleTime && Math.floor(sampleTime / width) === Math.floor(r.at / width) && (input.mode !== "reports" || history.rows.some((x) => x.at === r.at && x.metric === key)));
+      const values = rows.flatMap((r) => r[key].value === null ? [] : [r[key].value]);
+      const lost = m.value === null;
+      const name = metricName(key);
+      const age = sampleTime === void 0 ? void 0 : Math.max(0, input.until - sampleTime);
+      const state = m.status + (m.coverage ? " · " + m.coverage : "");
+      const value = lost ? "—" : displayCount(m.value);
+      const line = part("div", "telemetry-reading");
+      const latest = part("strong", "mono", value);
+      const hint = part("span", "telemetry-reading__state", state);
+      hint.dataset.status = m.status;
+      const at = part("span", "mono", sampleTime === void 0 ? "No timestamp" : formatUTC(sampleTime) + " UTC");
+      if (sampleTime !== void 0) at.dataset.metricTime = String(sampleTime);
+      line.append(latest, hint);
+      if (m.status === "Stale" && m.samples.length === 1) line.append(part("span", "telemetry-reading__range", "Last " + displayCount(m.samples[0].value ?? null)));
+      if (!lost && values.length > 1) {
+        const low = Math.min(...values), high = Math.max(...values);
+        const detail = part("span", "telemetry-reading__range", "Low " + low + " · High " + high);
+        detail.dataset.low = String(low);
+        detail.dataset.high = String(high);
+        detail.dataset.last = String(m.value);
+        line.append(detail);
+      } else if (!lost && values.length === 1) {
+        line.append(part("span", "telemetry-reading__range", "1 observation"));
+      }
+      const info = part("div", "telemetry-reading");
+      const contributors = m.included.map((sample) => labelSource(input, sample.source));
+      const group = input.mode === "reports" && (input.expected || []).length > 1;
+      const names = part("span", "", group ? contributors.join(" + ") || "No current source" : source);
+      names.dataset.contributingSources = "";
+      info.append(names, at);
+      if (age !== void 0) info.append(part("span", "telemetry-reading__age", age + " s old" + (Math.floor(input.until / width) > Math.floor(sampleTime / width) ? " · Earlier interval" : "")));
+      if (group) {
+        const details = part("details", "telemetry-sources");
+        details.open = expanded.includes(key);
+        const sum = part("summary", "", "Sources");
+        sum.setAttribute("aria-label", "Sources for " + name);
+        details.append(sum);
+        for (const id of input.expected || []) {
+          const record = m.samples.find((x) => x.source === id);
+          const status = record ? input.until - record.at > 120 ? "Stale · excluded" : "Current" : "";
+          const item = part("p", "", labelSource(input, id));
+          item.append(part("span", "", record ? displayCount(record.value ?? null) + " · " + formatUTC(record.at) + " UTC · " + status : "No measurement"));
+          details.append(item);
+        }
+        info.append(details);
+      }
+      if (list) {
+        const entry = part("li", "");
+        entry.dataset.latestMetric = key;
+        const label = part("div", "telemetry-list__title");
+        label.dataset.countMetric = key;
+        label.append(part("span", "job-count__chip"), part("strong", "", name));
+        entry.append(label, line, info);
+        entries.append(entry);
+      } else {
+        const row = body.insertRow();
+        row.dataset.latestMetric = key;
+        const label = part("th", "", name);
+        label.scope = "row";
+        row.append(label);
+        row.insertCell().append(line);
+        row.insertCell().append(info);
+      }
+    }
+    if (list) root.replaceChildren(part("p", "telemetry-list__basis", heading), entries);
+    else root.replaceChildren(table);
+    if (focused) root.querySelector('[data-latest-metric="' + focused + '"] summary')?.focus({ preventScroll: true });
+  }
+
   // shared/mission/countDetails.ts
   function countDetails(panel, input, point, history) {
     const jobs = input.mode === "jobs";
@@ -268,7 +470,9 @@
 
   // shared/mission/bindCounts.ts
   function bindCounts(root, actions) {
-    const input = JSON.parse(root.dataset.input);
+    const raw = JSON.parse(root.dataset.input);
+    const row = root.closest("[data-tile]");
+    const input = row ? configured(raw, JSON.parse(row.dataset.tile)) : raw;
     const find = (s) => root.querySelector(s);
     const controller = new AbortController();
     const options = { signal: controller.signal };
@@ -277,26 +481,33 @@
     const grid = find("[data-count-grid]");
     const plot = find("[data-count-plot]");
     const display = find("[data-count-display]");
-    const noData = input.quality === "Preclaim" || input.quality === "Loading" || input.quality === "Error" || input.quality === "Missing";
+    const noData = !!input.blocked || input.quality === "Preclaim" || input.quality === "Loading" || input.quality === "Error" || input.quality === "Missing";
     const compact = ["List", "Table"].includes(input.format);
     display.hidden = noData || compact;
     empty.hidden = !noData;
     body.hidden = noData;
     if (noData) {
+      for (const area of root.querySelectorAll("[data-count-grid],[data-count-brief],[data-count-evidence],[data-count-lines],[data-count-summary],[data-count-label]")) area.replaceChildren();
       const q = input.quality;
       empty.setAttribute("role", q === "Error" ? "alert" : "status");
       empty.setAttribute("aria-busy", String(q === "Loading"));
       find("[data-count-heading]").textContent = q === "Preclaim" ? "Waiting for a claim" : q === "Loading" ? "Loading observations…" : q === "Error" ? "Job counts unavailable" : "Missing";
       find("[data-count-explanation]").textContent = q === "Preclaim" ? input.source + ". No job observations yet." : q === "Loading" ? "Checking this selection for job reports." : q === "Error" ? "Could not retrieve this selection. Retry with the same filters." : "No samples for this selection.";
+      if (input.blocked) {
+        find("[data-count-heading]").textContent = input.blocked.includes("identifiers") ? "Sample catalog" : "Source unavailable";
+        find("[data-count-explanation]").textContent = input.blocked;
+      }
       const retry = find("[data-count-retry]");
-      retry.hidden = q !== "Error";
+      retry.hidden = !!input.blocked || q !== "Error";
       retry.addEventListener("click", (e) => {
         e.stopPropagation();
         actions.retry();
       }, options);
       return () => controller.abort();
     }
-    const history = countHistory(input);
+    const readers = shareReadings(root, input, controller.signal);
+    const history = countHistory(readers.input);
+    if (!input.table) grid.replaceChildren();
     const { observed, now, limited } = history;
     const measured = input.mode === "reports";
     const series = input.metrics;
@@ -313,11 +524,25 @@
     const summary = find("[data-count-summary]");
     const quality = find("[data-count-quality]");
     const timeline = limited ? [limited, ...observed] : observed;
-    const freshness = measured ? "Machine reports" : "Tracked jobs";
-    const x = drawCountPlot(root, input, history);
+    const freshness = (measured ? "Machine reports" : "Tracked jobs") + (input.configured && !compact ? " · Full resolution" : "");
+    const x = compact ? () => "0%" : drawCountPlot(root, input, history);
+    if (compact) {
+      delete root.dataset.held;
+      find("[data-count-lines]").replaceChildren();
+      grid.replaceChildren();
+      find("[data-count-gap]").hidden = true;
+    }
+    summary.hidden = compact;
+    label.closest(".job-count__readout").hidden = compact;
+    if (input.configured) {
+      const heading = find(".panel__title").textContent;
+      display.setAttribute("aria-label", "Display " + heading);
+      plot.setAttribute("aria-label", "Inspect " + heading);
+      grid.setAttribute("aria-label", "Observations for " + heading);
+    }
     if (root.dataset.started !== "true") {
       root.dataset.started = "true";
-      if (input.selected !== void 0) root.dataset.held = String(input.selected);
+      if (!compact && input.selected !== void 0) root.dataset.held = String(input.selected);
       expand.setAttribute("aria-expanded", String(input.evidence));
     }
     let selected = timeline.findIndex((r) => String(r.at) === root.dataset.held);
@@ -330,13 +555,15 @@
     function updateDetails() {
       expand.setAttribute("aria-expanded", String(detail));
       holder.hidden = !detail;
-      if (detail) countDetails(holder, input, current(), history);
-      else holder.replaceChildren();
+      if (detail) {
+        countDetails(holder, input, current(), history);
+        readers.describe();
+      } else holder.replaceChildren();
     }
     function render(follow = false) {
-      const row = current();
+      const row2 = current();
       const held = selected >= 0;
-      if (held) root.dataset.held = String(row.at);
+      if (held) root.dataset.held = String(row2.at);
       else delete root.dataset.held;
       const listed = timeline.length > 0;
       const currentIndex = held ? selected : last;
@@ -355,13 +582,13 @@
       const paused = root.closest('[data-live-feed="paused"]');
       quality.dataset.quality = freshness;
       quality.textContent = paused ? "Last known" : freshness;
-      const view = held ? row === limited ? "Baseline" : "Selected" : input.archived ? "Playhead" : "Through";
-      const text = view + " " + formatUTC(row.at) + " UTC";
+      const view = held ? row2 === limited ? "Baseline" : "Selected" : input.archived ? "Playhead" : "Through";
+      const text = view + " " + formatUTC(row2.at) + " UTC";
       label.replaceChildren(part("span", "mono", text), part("span", "", source + " · jobs"));
       summary.replaceChildren();
       summary.style.setProperty("--count-series", String(series.length));
       for (const key of series) {
-        const m = row[key];
+        const m = row2[key];
         const title = part("div", "job-count__metric");
         title.dataset.countMetric = key;
         const line = part("div", "job-count__metric-head");
@@ -376,7 +603,7 @@
           const old = m.status === "Stale" ? " · Last " + displayCount(m.samples[0].value ?? null) + " · " + time : "";
           state.textContent = m.status + old + (m.coverage ? " · " + m.coverage : "");
           if (m.status === "Partial" && m.at !== void 0) state.append(part("span", "mono job-count__reported", "As of " + time + " UTC"));
-        } else if (!row.current.length) state.textContent = "No measurement";
+        } else if (!row2.current.length) state.textContent = "No measurement";
         else if (key === "waiting") {
           const queued = m.included.filter((r) => r.state === "Queued").length;
           state.textContent = queued + " queued · " + (m.included.length - queued) + " blocked";
@@ -384,27 +611,14 @@
         title.append(state);
         summary.append(title);
       }
-      if (compact) {
-        const block = part(input.format === "List" ? "ul" : "div", "job-count__list");
-        for (const key of series) {
-          const m = row[key];
-          const at = m.at === void 0 ? "No observation" : formatUTC(m.at) + " UTC";
-          const entry = part(input.format === "List" ? "li" : "div", "");
-          entry.append(
-            part("strong", "", metricName(key) + " · " + (m.value === null ? "—" : displayCount(m.value))),
-            part("span", "", m.status + " · " + at + " · " + source)
-          );
-          block.append(entry);
-        }
-        brief.replaceChildren(block);
-      }
+      if (compact) metricSummary(brief, input, history);
       if (table && !summaryOnly) {
         if (!showingTable) {
           countTable(grid, input, history);
           showingTable = true;
         }
         for (const button of grid.querySelectorAll("[data-sample]")) {
-          const matches = String(row.at) === button.dataset.sample && held;
+          const matches = String(row2.at) === button.dataset.sample && held;
           button.setAttribute("aria-pressed", String(matches));
           if (matches && follow) {
             const parent = button.closest("tr");
@@ -419,10 +633,10 @@
       plot.setAttribute("aria-valuenow", String(Math.max(0, currentIndex)));
       plot.setAttribute("aria-valuetext", describe());
       plot.title = "Select a time. Use arrow keys, Home or End to inspect observations.";
-      marker.style.left = x(row.at);
-      marker.hidden = !listed || row === limited;
+      marker.style.left = x(row2.at);
+      marker.hidden = !listed || row2 === limited;
       for (const mark of plot.querySelectorAll("[data-series-mark]")) {
-        mark.toggleAttribute("data-selected", mark.dataset.at === String(row.at));
+        mark.toggleAttribute("data-selected", mark.dataset.at === String(row2.at));
       }
       updateDetails();
     }
@@ -521,8 +735,9 @@
       input.quality = "Loading";
       change();
       attach(root);
+      const pending = root.dataset.input;
       setTimeout(() => {
-        if (!root.isConnected) return;
+        if (!root.isConnected || root.dataset.input !== pending) return;
         input.quality = "";
         change();
         attach(root);
@@ -579,9 +794,12 @@
       data.source = field.selectedOptions[0].textContent;
       data.expected = id ? [id] : initial.expected;
       data.records = initial.records.filter((r) => !id || r.source === id);
-      current.dataset.input = JSON.stringify(data);
-      delete current.dataset.held;
-      attach(current);
+      for (const panel of shell.querySelectorAll("[data-count-panel]")) {
+        const series = JSON.parse(panel.dataset.input);
+        panel.dataset.input = JSON.stringify({ ...data, format: series.format, metrics: series.metrics, table: series.table, scope: id });
+        delete panel.dataset.held;
+        attach(panel);
+      }
       for (const machine of shell.querySelectorAll("[data-live-node]")) machine.hidden = !!id && machine.dataset.liveNode !== id;
       for (const el of shell.querySelectorAll("[data-reporter]")) {
         const outside = el.hasAttribute("data-observed") && Number(el.dataset.observed) < data.until - data.duration;
@@ -599,4 +817,10 @@
     }, true);
   }
   document.addEventListener("layout-mounted", (event) => mount(event.detail));
+  document.addEventListener("layout-unmounted", (event) => {
+    for (const panel of event.detail.querySelectorAll("[data-count-panel]")) {
+      bound.get(panel)?.();
+      bound.delete(panel);
+    }
+  });
 })();
