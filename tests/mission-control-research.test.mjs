@@ -48,13 +48,17 @@ test('every reference screenshot has a source, a local preview and a specific al
   const index = readFileSync(directory + '/README.md', 'utf8')
   const files = readdirSync(directory).filter(name => name.endsWith('.png'))
   const entries = [...index.matchAll(/^\| \[!\[([^\]]+)\]\(([a-z0-9-]+\.png)\)\]\(\2\) \| (.+)$/gm)]
-  assert.ok(entries.length > 0)
+  for (const reference of ['dsn-now', 'estrack-station', 'noaa', 'datadog-map', 'honeycomb-histogram']) {
+    assert.ok(files.includes(reference + '.png'), reference + ' comparison')
+  }
   assert.deepEqual(entries.map(entry => entry[2]).sort(), files.sort())
   const descriptions = new Set()
   for (const [, alt, name, text] of entries) {
     assert.ok(alt.trim() && !descriptions.has(alt), name)
     descriptions.add(alt)
     assert.match(text, /\]\(https:\/\/[^)]+\)/, name)
+    assert.match(text, /· (Public interface|Public demo|Local demo|Publisher figure)/, name)
+    if (text.includes('Publisher figure')) assert.match(text, /\[Original figure\]\(https:\/\//, name)
     const png = readFileSync(directory + '/' + name)
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', name)
     assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(20) > 0, name)
