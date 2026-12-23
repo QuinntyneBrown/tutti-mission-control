@@ -6399,6 +6399,7 @@
   };
 
   // archive-browser.ts
+  if (window !== window.top && new URLSearchParams(location.search).get("preview") === "1") document.body.inert = true;
   var shell = document.querySelector(".console__shell");
   var get = (s) => shell.querySelector(s);
   var tags = (s) => Array.from(shell.querySelectorAll(s));

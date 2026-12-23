@@ -92,3 +92,4 @@
 - [091 Show which Live settings will reopen after a layout save](091-layout-live-settings.md)
 - [092 Find the monitoring examples by their current acceptance criteria](092-monitoring-check-links.md)
 - [093 Keep the inspected reading below the Job counts headings](093-observation-visibility.md)
+- [094 Keep keyboard navigation and bookmarks on the chosen design](094-gallery-navigation.md)

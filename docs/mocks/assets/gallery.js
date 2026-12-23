@@ -58,7 +58,19 @@
     return terms.every(term => /^ac[0-9]+$/.test(term)
       ? note.search.split(' ').includes(term) : note.search.includes(term))
   }
+  // Repeated keys can exhaust the browser's history budget. Keep rendering every
+  // selection, but save only the latest address when inputs arrive in a burst.
+  const writes = []
+  let addressTimer = 0
   function remember() {
+    const now = performance.now()
+    while (writes.length && writes[0] <= now - 1000) writes.shift()
+    clearTimeout(addressTimer)
+    if (writes.length < 6) writeAddress()
+    else addressTimer = setTimeout(writeAddress, 160)
+  }
+  function writeAddress() {
+    addressTimer = 0
     const row = matches[selected]
     const p = new URLSearchParams()
     if (mode === 'change') p.set('change', row?.note?.id || '')
@@ -71,9 +83,23 @@
     const u = new URL(location.href)
     u.search = p
     u.hash = ''
+    const fragment = '#gallery?' + p
+    if (u.href === location.href || location.hash === fragment) return
+    writes.push(performance.now())
     try { history.replaceState(null, '', u) }
-    catch { history.replaceState(null, '', '#gallery?' + p) }
+    catch {
+      try { history.replaceState(null, '', fragment) }
+      catch { get('[data-feedback]').textContent = 'The browser could not save this selection in the address.' }
+    }
   }
+  function savePendingAddress() {
+    if (!addressTimer) return
+    clearTimeout(addressTimer)
+    writeAddress()
+  }
+  open.addEventListener('click', savePendingAddress)
+  window.addEventListener('blur', savePendingAddress)
+  window.addEventListener('pagehide', savePendingAddress)
   function scale() {
     if (!stage.clientWidth) return
     const height = width === 768 ? 1024 : 800
@@ -269,6 +295,7 @@
     leaveList()
     returnToPreview()
   })
+  let heldKey = ''
   list.addEventListener('keydown', event => {
     if (event.key === 'Escape') { search.focus(); return }
     if (event.key === 'Enter') { open.click(); return }
@@ -276,8 +303,14 @@
       PageDown: selected+5, PageUp: selected-5 }[event.key]
     if (next === undefined) return
     event.preventDefault()
+    if (event.repeat) heldKey = event.key
     select(next)
     returnToPreview()
+  })
+  list.addEventListener('keyup', event => {
+    if (event.key !== heldKey) return
+    heldKey = ''
+    savePendingAddress()
   })
   get('[data-copy]').addEventListener('click', async () => {
     const target = get('[data-name]')

@@ -9,7 +9,8 @@ See [the five monitoring examples](../designs.md#five-checks-for-monitoring-and-
 
 - **Views** lists the 988 named Magic Patterns states. **Changes** lists the [1,000 review entries](../design-iterations/README.md) in order. Several checks can start on the same screen.
 - Search for [a task](index.html?change=0964&q=stationary+pointer), [a criterion](index.html?change=0642&q=L2-010+AC14), a state name or [a change number](index.html?change=1000). **L2-010 AC14** and **L2-010 AC 14** give the same results. Filter by screen when a task appears in several places.
-- Press **/** to focus search, then **Down** to enter the results. Use the arrows, Home, End or Page Up and Page Down to select a result. **Enter** opens the mock. **Escape** returns to search. **Clear filters** restores the list.
+- Press **/** to focus search, then **Down** to enter the results. Use the arrows, Home, End or Page Up and Page Down to select a result. Hold an arrow key to scan the list. When you release it, the address updates to the selected result.
+- **Enter** opens the interactive mock from the results. **Escape** returns to search. **Clear filters** restores the list.
 - The phone, tablet and desktop controls show the selected HTML file at 360 × 800, 768 × 1,024 or 1,280 × 800, scaled to fit the preview. **Open mock** opens the full interactive example. The address retains the selected state, filters, size and theme.
 - **Copy state name** gives the exact label for the [Magic Patterns dashboard selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). With scripting disabled the index still lists all 988 files.
 

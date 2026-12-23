@@ -389,6 +389,7 @@
   }
 
   // flow-browser.ts
+  if (window !== window.top && new URLSearchParams(location.search).get("preview") === "1") document.body.inert = true;
   var el = (s) => document.querySelector(s);
   var state = el('[name="mock:state"]').content;
   var screen = el('[name="mock:screen"]').content;

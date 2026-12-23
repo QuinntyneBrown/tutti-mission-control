@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-006 AC1, AC10–14 and AC18, L2-010 AC13–24 and L2-013 AC9–11
+// Traces to: L2-006 AC1–2, AC10–14 and AC18, L2-010 AC13–24 and L2-013 AC9–11
 // Description: Locate a documented design change, compare its named view and open the corresponding offline mock.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -131,6 +131,112 @@ test('The full dialog still takes keyboard focus when opened from its preview', 
   await page.waitForURL('**/dialogs/machines/stale.html?theme=*')
   assert.ok(await page.getByRole('dialog').evaluate(dialog => dialog.contains(document.activeElement)))
   assert.ok(await page.evaluate(() => !document.body.inert))
+})
+
+test('Previewing sign-in, validation and discard states keeps the keyboard in the gallery', async t => {
+  const {page,find,mock} = await visit(t, '?change=0001', 390)
+  const list = page.getByRole('listbox')
+  const checks = ['0605','0824','0825','0356','0055','0060','0057','0062','0070','0064','0050']
+  const stolen = []
+  for (const id of checks) {
+    const loaded = page.waitForEvent('framenavigated', {predicate: frame =>
+      frame.parentFrame() === page.mainFrame() && frame.url().includes('preview=1')
+    })
+    await find.fill('#' + id)
+    const frame = await loaded
+    await frame.waitForLoadState('load')
+    if (!await find.evaluate(el => el === document.activeElement)) stolen.push(id)
+  }
+  assert.deepEqual(stolen, [])
+  await find.fill('')
+  await find.fill('Sign in')
+  await find.press('ArrowDown')
+  assert.ok(await list.evaluate(el => el === document.activeElement))
+  await find.fill('#0050')
+  await mock.click()
+  await page.waitForURL('**/pages/login/default.html?theme=*')
+  assert.ok(await page.locator('#owner-password').evaluate(el => el === document.activeElement))
+})
+
+test('Rapid keyboard navigation leaves the address and the reopened change on the final result', async t => {
+  const {page,selected,mock} = await visit(t, '?change=0721&theme=light&width=768', 390)
+  const list = page.getByRole('listbox')
+  await list.focus()
+  const updates = await list.evaluate(el => {
+    let calls = 0
+    const write = history.replaceState.bind(history)
+    history.replaceState = (...args) => {
+      calls++
+      return write(...args)
+    }
+    for (let i=0; i<140; i++) el.dispatchEvent(new KeyboardEvent('keydown', {
+      key:'ArrowDown', repeat:i>0, bubbles:true, cancelable:true
+    }))
+    return calls
+  })
+  assert.ok(updates < 100, 'The browser received ' + updates + ' history updates during a burst')
+  assert.match(await selected.innerText(), /#0861/)
+  assert.ok(await list.evaluate(el => el === document.activeElement))
+  const link = await mock.getAttribute('href')
+  await page.waitForFunction(() => {
+    const params = new URLSearchParams(location.hash.startsWith('#gallery?') ? location.hash.slice(9) : location.search)
+    return params.get('change') === '0861'
+  })
+  await page.reload()
+  assert.match(await selected.innerText(), /#0861/)
+  assert.equal(await mock.getAttribute('href'), link)
+  assert.equal(await page.locator('iframe').getAttribute('width'), '768')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+})
+
+test('Releasing a held key saves the chosen result immediately and cancels an older pending address', async t => {
+  const {page,find,selected} = await visit(t, '?change=0001', 360)
+  const list = page.getByRole('listbox')
+  await list.focus()
+  const saved = await list.evaluate(el => {
+    for (let i=0; i<50; i++) el.dispatchEvent(new KeyboardEvent('keydown', {
+      key:'ArrowDown', repeat:i>0, bubbles:true, cancelable:true
+    }))
+    el.dispatchEvent(new KeyboardEvent('keyup', {key:'ArrowDown', bubbles:true}))
+    return new URLSearchParams(location.hash.startsWith('#gallery?') ? location.hash.slice(9) : location.search).get('change')
+  })
+  assert.equal(saved,'0051')
+  assert.match(await selected.innerText(), /#0051/)
+  await find.fill('L2-010 AC 22')
+  await page.getByRole('button', {name:'Switch to light theme'}).click()
+  await page.waitForFunction(() => {
+    const p = new URLSearchParams(location.hash.startsWith('#gallery?') ? location.hash.slice(9) : location.search)
+    return p.get('q') === 'L2-010 AC 22' && p.get('theme') === 'light'
+  })
+  const text = await selected.innerText()
+  await page.reload()
+  assert.equal(await selected.innerText(), text)
+  assert.equal(await find.inputValue(),'L2-010 AC 22')
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'light')
+})
+
+test('Local files can save a fragment or explain an unavailable address without blocking the example', async t => {
+  const {page,find,selected,mock} = await visit(t, '?change=0001', 360)
+  await page.evaluate(() => {
+    const write = history.replaceState.bind(history)
+    history.replaceState = (state,title,url) => {
+      if (!String(url).startsWith('#')) throw new DOMException('Fragment only', 'SecurityError')
+      return write(state,title,url)
+    }
+  })
+  await find.fill('#0679')
+  await page.waitForURL(/#gallery\?change=0679/)
+  await page.reload()
+  assert.match(await selected.innerText(), /#0679/)
+  await page.evaluate(() => {
+    history.replaceState = () => { throw new DOMException('Read only', 'SecurityError') }
+  })
+  await find.fill('#0676')
+  assert.match(await page.locator('[data-feedback]').innerText(), /could not save/)
+  assert.match(await selected.innerText(), /#0676/)
+  await mock.click()
+  await page.waitForURL('**/pages/live/point-table.html?theme=*')
+  assert.equal(await page.locator('[data-sample][aria-pressed=true]').innerText(), '10:10:05')
 })
 
 test('Every monitoring criterion opens the intended check and limits the list to related changes', async t => {

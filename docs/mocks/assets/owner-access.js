@@ -2,6 +2,8 @@
 (() => {
   const form = document.querySelector('.access__form')
   if (!form) return
+  // This script runs before mock.js sets the gallery preview to inert.
+  if (window !== window.top && new URLSearchParams(location.search).get('preview') === '1') document.body.inert = true
   const field = form.querySelector('#owner-password')
   const toggle = form.querySelector('[aria-controls="owner-password"]')
   const summary = form.querySelector('.access__error')

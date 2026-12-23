@@ -67,6 +67,7 @@ The entries reference 165 of the 187 acceptance criteria in the [19 L2 requireme
 | Dialog entry | In [2,072 paired openings](../issues/082-dialog-focus.md), both versions focused the same visible control at the same scroll position. |
 | Monitoring criteria | The [15 filtered searches](../issues/092-monitoring-check-links.md) each opened the intended example in both themes on a phone and desktop. |
 | Selected readings | In [626 paired checks](../issues/093-observation-visibility.md) across 15 Live and Review examples, the selected or focused reading remained visible below the table headings. |
+| Gallery navigation | [All 988 previews](../issues/094-gallery-navigation.md) kept focus in the gallery in Chromium and WebKit. Releasing a held arrow key saved the final selection in both browsers. |
 | Guide | The [guide review](../issues/083-readable-examples.md) covers all 118 reference pages separately. |
 
 The [selected reading review](../issues/093-observation-visibility.md) compared the HTML mocks with a local build of the Magic Patterns source at 360 × 800, 768 × 1,024 and 1,280 × 800 in both themes. Of 5,928 screenshot pairs, 5,329 were identical. The other 599 differed by at most 87 pixels per image.
