@@ -39,6 +39,7 @@ async function fixture(t,mode){
   }
   if(mode==="known" && req.url.match(/jobs\/[a-f0-9-]+$/) && !submitted.resumed){submitted.resumed=true;res.statusCode=503;return res.end()}
   if(req.url.includes("/events")){submitted.events=req.headers.accept;res.setHeader("content-type","text/event-stream");return res.end('retry: 1000\n\nevent: status\ndata: {"status":"Succeeded"}\n\n')}
+  if(mode?.waiting)return res.end(JSON.stringify({status:mode.waiting,waiting:{message:'Waiting in '+mode.waiting}}))
   res.end(JSON.stringify({status:'Succeeded',result:{summary:'private',output:'answer',outputFromSummary:false}}))
  }).listen(0,'127.0.0.1')
  await once(local,'listening')
@@ -184,4 +185,30 @@ test('opt-in factory dashboard shows real readings without job content',async t=
  await run(config)
  await page.reload()
  await page.getByText('No recent jobs',{exact:true}).first().waitFor()
+})
+
+test('the worker dates a waiting reason with its own observation, including across retries',async t=>{
+ const mode={waiting:'Blocked'}
+ const {run,read,post,page}=await fixture(t,mode)
+ const {itemId}=await (await post('boards/home/jobs',{submissionId:'hold',prompt:'Wait'})).json()
+ await run()
+ await run()
+ mode.waiting='Queued'
+ await run()
+ const observations=await read('/observations')
+ assert.deepEqual(observations.map(row=>row.data.value),[{status:'Blocked'},{status:'Queued'}])
+ const reports=(await read('/history/'+itemId)).filter(entry=>entry.report)
+ assert.equal(reports.length,2)
+ for(const [i,entry] of reports.entries()){
+   const ref=entry.report.jobs[0]
+   assert.equal(ref.id,observations[i].data.job)
+   assert.equal(ref.observedAt,observations[i].data.at)
+   assert.equal(ref.reason,'Waiting in '+ref.state)
+   assert.equal(entry.status,'Claimed')
+ }
+ await page.reload()
+ await page.getByRole('button',{name:'Wait · Claimed'}).click()
+ await page.locator('.wait-evidence__phases').getByText(/Waiting in Blocked/).waitFor()
+ await page.locator('.wait-evidence__phases').getByText(/Waiting in Queued/).waitFor()
+ assert.doesNotMatch(JSON.stringify(observations),/Waiting in|answer/)
 })

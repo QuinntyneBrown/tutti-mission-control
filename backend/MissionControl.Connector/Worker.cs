@@ -43,9 +43,13 @@ internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? prese
         if(response.StatusCode==HttpStatusCode.NoContent){Save(null);return;}
         var work=(await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Work>())!;
         if(work.Claimant!=journal["machine"])throw new InvalidOperationException("Wrong claimant.");
+        // A retry must refer to the same confirmed transition, including after a restart.
+        var confirmed=journal["confirmed"] is string saved?MessageJson.DeserializeObservation(saved):null;
         async Task Report(string status,string? result=null,string? execution=null,string? reason=null,string? jobState=null)
         {
-            var refs=state.Jobs.Select((id,i)=>new JobReference(id,i<state.Step?"Succeeded":jobState??status,reason)).ToArray();
+            var refs=state.Jobs.Select((id,i)=>i<state.Step
+                ?new JobReference(id,"Succeeded",null)
+                :new JobReference(id,jobState??status,reason,jobState==null?null:confirmed?.At)).ToArray();
             using var reply=await board.PostAsJsonAsync("/machine/report",new Report(work.Id,status,result,refs,execution));
             reply.EnsureSuccessStatusCode();
             if(status is "Failed" or "Succeeded")Save(null);
@@ -95,13 +99,16 @@ internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? prese
         var status=run.GetProperty("status").GetString();
         if(status is "Queued" or "Blocked" or "Running" or "Succeeded" or "Failed" or "Cancelled")
         {
-            var last=state.Jobs[^1]+":"+status;
-            if(journal["last"]!=last)
+            var job=state.Jobs[^1];
+            var unchanged=confirmed==null ? journal["last"]==job+":"+status :
+                confirmed.Run==work.Id && confirmed.Job==job && confirmed.Value.GetProperty("status").GetString()==status;
+            if(!unchanged)
             {
                 var observation=new ObservationMessage(Guid.NewGuid().ToString(),work.Claimant,DateTime.UtcNow.ToString("O"),
                     work.Id,state.Jobs[^1],"state",JsonSerializer.SerializeToElement(new {status}));
                 journal["pending"]=MessageJson.SerializeObservation(observation);
                 await Flush();
+                confirmed=observation;
             }
         }
         if(status is "Queued" or "Blocked")
@@ -133,8 +140,7 @@ internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? prese
         using var body=new StringContent(json,System.Text.Encoding.UTF8,"application/json");
         using var response=await board.PostAsync("/machine/observe",body);
         response.EnsureSuccessStatusCode();
-        var observation=MessageJson.DeserializeObservation(json);
-        journal["last"]=observation.Job+":"+observation.Value.GetProperty("status").GetString();
+        journal["confirmed"]=json;
         journal["pending"]=null;
     }
 }

@@ -54,7 +54,8 @@
     <div class="dialog__header"><h2 id="title" class="dialog__title">{{modal()}}</h2>
       <button class="btn btn--ghost btn--icon" aria-label="Switch theme" (click)="themeChange.emit()">◐</button>
       <button class="dialog__close" aria-label="Close" (click)="close()">×</button></div>
-    <div class="dialog__body form">
+    <div class="dialog__body form" [class.mission__run]="modal()==='Run details'"
+      [attr.tabindex]="modal()==='Run details'?0:null">
       @if(modal()==='Boards'){
         @for(b of boards(); track b.id){<button class="console__row" (click)="select(b)">{{b.name}}</button>}
         <label class="field">New private board<input #name class="input" maxlength="100"></label>
@@ -135,22 +136,29 @@
         <p>Command · {{detail()?.status}}</p>
         <p>Assignment · {{detail()?.machine||'Any eligible'}}</p>
         <p>Claimant · {{detail()?.claimant||(detail()?.status==='Unknown'?'Unknown':'Unclaimed')}}</p>
-        @if(!history().at(-1)?.report?.jobs?.length){<p>Acceptance unconfirmed</p>}
-        @if(history().at(-1)?.report?.result?.startsWith('Submission uncertain')){
-          <p role="alert">Uncertain submission. Check local Tutti before creating another job.</p>
-        }
-        @if(!review.interval()&&['Succeeded','Failed'].includes(history().at(-1)?.status||'')){
-          <button class="btn" (click)="intervalDialog(detail()!)">Review telemetry</button>
-        }
-        <ol class="console__timeline">
-          @for(entry of history();track $index){
-            <li><time>{{entry.at}}</time> {{entry.status}} {{entry.actor}}
-              @if(entry.report?.execution){<p>Execution · {{entry.report?.execution}}</p>}
-              @for(job of entry.report?.jobs;track $index){<p>{{job.id}} · {{job.state}} {{job.reason}}</p>}
-              @if(!review.interval()&&entry.report?.result){<pre class="mission__output">{{entry.report?.result}}</pre>}
-            </li>
+        @if(readingHistory()){
+          <p role="status">Loading reports…</p>
+        } @else {
+          @if (!executionKnown()) {<p>Execution · Unknown</p>}
+          @if(!history().at(-1)?.report?.jobs?.length){<p>Acceptance unconfirmed</p>}
+          @if(history().at(-1)?.report?.result?.startsWith('Submission uncertain')){
+            <p role="alert">Uncertain submission. Check local Tutti before creating another job.</p>
           }
-        </ol>
+          @if(!review.interval()&&['Succeeded','Failed'].includes(history().at(-1)?.status||'')){
+            <button class="btn" (click)="intervalDialog(detail()!)">Review telemetry</button>
+          }
+          <app-wait-evidence [samples]="runSamples()" [through]="through()" [selected]="event()"
+            [reports]="history()" [disconnected]="disconnected()&&!review.interval()"/>
+          <ol class="console__timeline">
+            @for(entry of history();track $index){
+              <li><time>{{entry.at}}</time> {{entry.status}} {{entry.actor}}
+                @if(entry.report?.execution){<p>Execution · {{entry.report?.execution}}</p>}
+                @for(job of entry.report?.jobs;track $index){<p>{{job.id}} · {{job.state}}</p>}
+                @if(!review.interval()&&entry.report?.result){<pre class="mission__output">{{entry.report?.result}}</pre>}
+              </li>
+            }
+          </ol>
+        }
       }
       @if(modal()==='Review interval'){
         <label class="field">Machine<select #machine class="select" (change)="intervalMachine.set(machine.value);intervalRun.set('')">

@@ -1,0 +1,60 @@
+@if (waits().length) {
+  <h3>Job waiting time</h3>
+  @for (wait of waits(); track wait.id) {
+    <section class="wait-evidence" [attr.data-wait-job]="wait.job" [attr.aria-current]="wait.selected?'true':null"
+      [attr.aria-label]="'Waiting time for '+wait.job">
+      <div class="wait-evidence__title">
+        <strong class="mono">{{wait.job}}</strong>
+        <strong>{{!wait.stop?'Open wait':wait.started?(wait.gap?'Start observed':'Completed wait'):wait.stop.data.value['status']}}</strong>
+      </div>
+      @if (wait.total && !wait.gap) {
+        <div class="wait-evidence__strip" aria-hidden="true">
+          @for (phase of wait.phases; track $index) {
+            <span [attr.data-phase]="phase.state" [style.flex-grow]="phase.duration"></span>
+          }
+        </div>
+      }
+      <dl class="wait-evidence__times">
+        @if (wait.started) {
+          <div><dt data-phase="Blocked">Blocked</dt><dd class="mono" data-wait="Blocked">{{elapsed(wait.blocked)}}</dd></div>
+          <div><dt data-phase="Queued">Queued</dt><dd class="mono" data-wait="Queued">{{elapsed(wait.queued)}}</dd></div>
+          <div><dt>Total waiting</dt><dd class="mono" data-wait="Total waiting">{{elapsed(wait.total)}}</dd></div>
+        } @else {
+          @if (wait.open!==null) {
+            @let label=wait.phases.at(-1)?.state==='Queued'?'Current queue age':'Current block age';
+            <div><dt>{{label}}</dt><dd class="mono" [attr.data-wait]="label">{{elapsed(wait.open)}}</dd></div>
+            <div><dt>Total open age</dt><dd class="mono" data-wait="Total open age">{{elapsed(wait.total)}}</dd></div>
+          } @else {
+            <div><dt>Wait before stop</dt><dd class="mono">{{elapsed(wait.total)}}</dd></div>
+          }
+          <div><dt>Completed queue wait</dt><dd class="mono" data-wait="Completed queue wait">Unknown</dd></div>
+        }
+      </dl>
+      @if (wait.gap) {
+        <p class="wait-evidence__gap">Queue entry missing. The time spent in each phase is unknown.</p>
+      } @else if (wait.open!==null && disconnected()) {
+        <p class="wait-evidence__gap">Estimated age while disconnected. The last report still showed this job waiting.</p>
+      }
+      @if (wait.stop) {
+        <p class="text-caption">{{wait.started?'Started':wait.stop.data.value['status']}} · <time class="mono">{{wait.stop.data.at}}</time></p>
+      }
+      @if (wait.phases.length) {
+        <ol class="wait-evidence__phases" [attr.aria-label]="'Observed waits for '+wait.job">
+          @for (phase of wait.phases; track $index) {
+            <li [attr.data-phase]="phase.state" [attr.aria-current]="phase.selected?'true':null">
+              <div class="wait-evidence__title"><strong>{{phase.state}}</strong>
+                <span class="mono">{{phase.open?'Open · ':''}}{{elapsed(phase.duration)}}</span>
+              </div>
+              <div class="mono"><time>{{phase.start}}</time>
+                {{phase.open?' through ':phase.duration===null?' · Exit unknown. Start observed at ':' → '}}<time>{{phase.end}}</time>
+              </div>
+              @for (report of phase.reasons; track $index) {
+                <p>{{report.reason}}</p><span class="mono">Report · {{report.at}}</span>
+              } @empty { <p>Reason not reported</p> }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+}

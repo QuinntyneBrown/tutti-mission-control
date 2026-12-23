@@ -1,3 +1,4 @@
+import {WaitEvidence} from '../wait-evidence/wait-evidence';
 import {FactoryOverview} from '../factory-overview/factory-overview';
 import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgTemplateOutlet} from '@angular/common';
@@ -14,7 +15,7 @@ import { Component, computed, inject,output,signal,viewChild,ElementRef,DestroyR
 
 @Component({
   selector: "app-workspace",
-  imports: [FactoryOverview,FactoryPeers,Dashboard,NgTemplateOutlet],
+  imports: [WaitEvidence,FactoryOverview,FactoryPeers,Dashboard,NgTemplateOutlet],
   providers:[Review],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",
@@ -47,11 +48,28 @@ export class Workspace {
   blocked(){return !!this.review.interval()||this.disconnected()||!this.updated();}
   event=signal<Sample|null>(null);
   private inspection=0;
+  private runArchive=signal<Sample[]>([]);
+  through=computed(()=>this.review.interval()?this.review.time():Math.max(this.now(),Date.parse(this.updated())||0));
+  runSamples=computed(()=>{
+    const item=this.detail(), scope=this.review.interval(), end=this.through();
+    if(!item)return [];
+    const rows=scope?this.review.data():this.samples();
+    const matching=rows.filter(r=>r.data.run===item.id&&r.time<=end);
+    if(scope && matching.some(row=>row.time<scope.start)){
+      const prior=this.review.prior().get(item.id);
+      return prior?[...prior,...matching.filter(row=>row.time>=scope.start)]:[];
+    }
+    if(!this.runArchive().length)return matching;
+    return [...new Map([...this.runArchive(),...matching].map(r=>[r.sequence,r])).values()]
+      .sort((a,b)=>a.time-b.time||a.sequence-b.sequence);
+  });
   samples=signal<Sample[]>([]);
   updated=signal('');
   now=signal(Date.now());
   share=signal(false);
   history=signal<Entry[]>([]);
+  readingHistory=signal(false);
+  executionKnown=computed(()=>this.history().some(entry=>entry.report?.execution));
   key=signal('');
   values=signal<Record<string,string>>({});
   stale=signal(false);
@@ -159,7 +177,7 @@ export class Workspace {
     this.dialog().nativeElement.showModal();
   }
   close(){
-    this.inspection++;
+    this.inspection++;this.runArchive.set([]);this.readingHistory.set(false);
     if(this.modal()==='Review interval')this.review.cancelLoad();
     this.dialog().nativeElement.close();this.modal.set('');this.error.set('');
   }
@@ -236,7 +254,7 @@ export class Workspace {
     const scope=this.review.interval(), through=scope?this.review.time():null;
     const valid=()=>version===this.inspection&&board===this.board()?.id&&this.review.interval()===scope&&
       (through===null||this.review.time()===through);
-    this.event.set(null);
+    this.event.set(null);this.runArchive.set([]);this.readingHistory.set(true);
     this.history.set([]);
     this.detail.set(item);
     this.open(item.status==='Backlog'&&!scope?'Issue details':'Run details');
@@ -244,8 +262,21 @@ export class Workspace {
       const response=await this.auth.request('boards/'+board+'/history/'+item.id+(through===null?'':'?through='+through));
       if(!response.ok)throw Error();
       const entries:Entry[]=await response.json();
-      if(valid())this.history.set(through===null?entries:entries.filter(e=>Date.parse(e.at)<=through));
+      if(!valid())return;
+      this.history.set(through===null?entries:entries.filter(e=>Date.parse(e.at)<=through));
+      // A single baseline per series is enough to count but can miss prior phase changes.
+      // Only inspect this run, paging to the same cutoff, if the current feed is incomplete.
+      if(scope){
+        if(this.review.data().some(row=>row.data.run===item.id&&row.time<scope.start)){
+          await this.review.earlierVisits(item.id);
+        }
+      }else if(item.status!=='Backlog'&&(this.view()==='Board'||this.samples().length>=2000||!this.dashboard()?.subscribed())){
+        const range={board,machine:'',run:item.id,start:0,end:this.through()};
+        const result=await this.review.read(range,valid);
+        if(valid())this.runArchive.set(result.rows);
+      }
     }catch{if(valid())this.error.set('Unable to read history')}
+    finally{if(valid())this.readingHistory.set(false)}
   }
   async returnLive(){
     this.review.pause();

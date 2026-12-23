@@ -1,8 +1,10 @@
-import { afterRenderEffect, ElementRef, viewChild, Component, computed, input, linkedSignal, model, signal } from '@angular/core';
+import { effect, inject, afterRenderEffect, ElementRef, viewChild, Component, computed, input, linkedSignal, model, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
+import { Review } from '../dashboard/review';
 import { Sample } from '../dashboard/sample';
 import { Machine } from '../workspace/machine';
-import { countEvidence, countHistory, freshness, isWaiting, jobKey, metrics } from './count-history';
+import { waitHistory, waitSummary, elapsed } from '../wait-evidence/wait-history';
+import { countEvidence, countHistory, freshness, isWaiting, metrics } from './count-history';
 
 @Component({
   selector: 'app-job-counts',
@@ -51,20 +53,48 @@ export class JobCounts {
     return {metric, d:segments.join(' '), marks};
   }));
 
+  readonly elapsed = elapsed;
+  private readonly review = inject(Review);
+  private readonly priorRuns = computed(() => {
+    const scope = this.review.interval();
+    if (!scope || !this.table()) return new Set<string>();
+    const rows = this.history().rows;
+    const started = new Set(rows.filter(s => s.time>=scope.start && s.data.value['status']==='Running').map(s=>s.data.run));
+    return new Set(rows.filter(s => s.time<scope.start && isWaiting(s.data.value['status']) && started.has(s.data.run))
+      .map(s=>s.data.run));
+  });
   readonly waits = computed(() => {
-    const entries = new Map<string,number>();
-    const elapsed = new Map<number,string>();
-    for (const row of this.history().rows) {
-      const key = jobKey(row);
-      const state = row.data.value['status'];
-      if (state === 'Queued' && !entries.has(key)) entries.set(key,row.time);
-      if (state === 'Running' && entries.has(key)) elapsed.set(row.sequence,(row.time-entries.get(key)!)/1000+' s');
-      if (!isWaiting(state) || state === 'Blocked') entries.delete(key);
+    const waits = new Map<number,ReturnType<typeof waitSummary>>();
+    const rows = this.history().rows;
+    const scope = this.review.interval();
+    const runs = this.priorRuns();
+    const context = this.review.prior();
+    const full = scope && runs.size ? [
+      ...[...runs].flatMap(run=>context.get(run) ?? []),
+      ...rows.filter(s=>s.time>=scope.start && (!runs.has(s.data.run)||context.has(s.data.run)))
+    ] : rows;
+    for (const attempt of waitHistory(full)) {
+      if (attempt.stop?.data.value['status'] === 'Running') {
+        waits.set(attempt.stop.sequence,waitSummary(attempt,attempt.stop.time));
+      }
     }
-    return elapsed;
+    return waits;
   });
 
   constructor() {
+    effect(onCleanup => {
+      const runs = this.priorRuns();
+      let active = true;
+      onCleanup(() => { active = false; });
+      const load = async () => {
+        for (const run of runs) {
+          if (!active) return;
+          try { await this.review.earlierVisits(run); }
+          catch { /* An unverified queue duration stays unknown. */ }
+        }
+      };
+      void load();
+    });
     afterRenderEffect(() => {
       this.jump();
       if (!this.event()) return;

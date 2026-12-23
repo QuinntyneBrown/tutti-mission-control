@@ -4,10 +4,13 @@ namespace MissionControl.Api;
 
 internal sealed class Progress(BoardStore store)
 {
-    static Report? ReadReport(string json,bool review)
+    static Report? ReadReport(string json,long? through)
     {
         var report=JsonSerializer.Deserialize<Report>(json);
-        return review && report!=null ? report with { Result=null } : report;
+        if(through==null||report==null)return report;
+        var jobs=report.Jobs?.Where(job=>job.ObservedAt==null ||
+            DateTimeOffset.Parse(job.ObservedAt).ToUnixTimeMilliseconds()<=through.Value).ToArray();
+        return report with { Result=null, Jobs=jobs };
     }
 
     public void Map(WebApplication app)
@@ -17,7 +20,8 @@ internal sealed class Progress(BoardStore store)
         db.Run("CREATE INDEX IF NOT EXISTS history_by_job ON history(job,id)");
         app.MapPost("/machine/report",(Report input,HttpRequest request)=>{
             if(input.Result?.Length>4096 || input.Jobs?.Any(j=>j==null || string.IsNullOrWhiteSpace(j.Id)
-                || string.IsNullOrWhiteSpace(j.State))==true)return Results.BadRequest();
+                || string.IsNullOrWhiteSpace(j.State) || j.ObservedAt!=null &&
+                (!j.ObservedAt.EndsWith('Z') || !DateTimeOffset.TryParse(j.ObservedAt,out _)))==true)return Results.BadRequest();
             using var db=store.Open();
             return db.Write(()=>{
                 if(MachineAccess.Authenticate(db,request) is not Machine m)return Results.StatusCode(403);
@@ -54,7 +58,7 @@ internal sealed class Progress(BoardStore store)
                 SELECT h.at,h.status,h.actor,h.report FROM history h JOIN jobs j ON h.job=j.id
                 WHERE j.board=$0 AND j.id=$1 AND ($2='' OR substr(h.at,1,23)<=$2) ORDER BY h.id
                 """,r=>new {at=r.GetString(0),status=r.GetString(1),actor=r.IsDBNull(2)?null:r.GetString(2),
-                    report=r.IsDBNull(3)?null:ReadReport(r.GetString(3),through.HasValue)},id,job,
+                    report=r.IsDBNull(3)?null:ReadReport(r.GetString(3),through)},id,job,
                 through.HasValue?Archive.Cutoff(through.Value):"");
             if(entries.Count==0&&through.HasValue&&db.Rows("SELECT id FROM jobs WHERE board=$0 AND id=$1",
                 r=>r.GetString(0),id,job).Count!=0)return Results.Ok(entries);

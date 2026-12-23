@@ -1,4 +1,4 @@
-import {computed,DestroyRef,inject,Injectable,signal} from '@angular/core';
+import {computed,DestroyRef,inject,Injectable,linkedSignal,signal} from '@angular/core';
 import {Session} from '../session';
 import {Interval} from './interval';
 import {CommandStatus} from './command-status';
@@ -10,7 +10,8 @@ export class Review {
   continuous=signal(false);
   failed=signal(false);
   earliest=0;
-  private pending?:Promise<{scope:Interval;rows:Sample[];commands:CommandStatus[]}|null>;
+  private pending?:Promise<{scope:Interval;rows:Sample[];commands:CommandStatus[];high:number}|null>;
+  private high=0;
   private commands=signal<CommandStatus[]>([]);
   statuses=computed(()=>{
     const states=new Map<string,string>();
@@ -37,7 +38,7 @@ export class Review {
     if(start>=end)return;
     const scope={...old,start,end};
     const version=this.version;
-    this.pending=this.read(scope,version).then(result=>({scope,...result})).catch(()=>null);
+    this.pending=this.read(scope,()=>version===this.version).then(result=>({scope,...result})).catch(()=>null);
   }
   async cross(time:number){
     if(this.crossing)return;
@@ -49,7 +50,8 @@ export class Review {
     this.pending=undefined;
     if(!this.playing())return;
     if(!result){this.pause();this.failed.set(true);return}
-    const {scope,rows,commands}=result;
+    const {scope,rows,commands,high}=result;
+    this.high=high;
     this.interval.set(scope);this.data.set(rows);this.commands.set(commands);
     this.time.set(Math.max(scope.start,Math.min(scope.end,time)));
     this.prefetch();
@@ -106,19 +108,44 @@ export class Review {
   loading=signal(false);
   error=signal('');
   iso(ms:number){return new Date(ms).toISOString()}
-  async read(scope:Interval,version:number){
+  // Count baselines hold only the latest state. Fetch earlier visits once per run
+  // on demand, pinned to the same archive snapshot, without extending the event list.
+  readonly prior=linkedSignal({
+    source:this.interval, computation:()=>new Map<string,Sample[]>()
+  });
+  private reads=linkedSignal({
+    source:this.interval, computation:()=>new Map<string,Promise<Sample[]>>()
+  });
+  earlierVisits(run:string){
+    const scope=this.interval();
+    if(!scope||scope.start<=1)return Promise.resolve([]);
+    const pending=this.reads();
+    const existing=pending.get(run);
+    if(existing)return existing;
+    const range={...scope,run,start:0,end:scope.start-1};
+    const request=this.read(range,()=>scope===this.interval(),this.high).then(({rows})=>{
+      if(scope!==this.interval())throw Error();
+      const visits=rows.filter(s=>s.data.key==='state');
+      this.prior.update(all=>new Map(all).set(run,visits));
+      return visits;
+    }).catch(error=>{pending.delete(run);throw error});
+    pending.set(run,request);
+    return request;
+  }
+  async read(scope:Interval,active:()=>boolean,high?:number){
     const {board,machine,run,start,end}=scope;
     const query=new URLSearchParams({machine,run,start:String(start),end:String(end)});
+    if(high!==undefined)query.set('high',String(high));
     const rows:Sample[]=[];
-    let commands:CommandStatus[]=[];
+    let commands:CommandStatus[]=[],earliest=start;
     for(let page=0;;page++){
       const response=await this.auth.request('boards/'+board+'/archive?'+query+'&page='+page);
-      if(!response.ok||version!==this.version) throw Error();
+      if(!response.ok||!active()) throw Error();
       const result=await response.json();
-      if(version!==this.version)throw Error();
-      if(page===0){this.earliest=result.earliest;commands=result.commands??[]}
+      if(!active())throw Error();
+      if(page===0){earliest=result.earliest;commands=result.commands??[]}
       rows.push(...result.baseline,...result.rows);
-      if(result.rows.length<100)return {rows,commands};
+      if(result.rows.length<100)return {rows,commands,earliest,high:Number(result.high)};
       query.set('high',String(result.high));
     }
   }
@@ -133,9 +160,9 @@ export class Review {
     this.loading.set(true);
     this.error.set('');
     try {
-      const {rows,commands}=await this.read(scope,version);
+      const {rows,commands,earliest,high}=await this.read(scope,()=>version===this.version);
       if(version!==this.version)return false;
-      this.interval.set(scope);this.time.set(end);this.data.set(rows);this.commands.set(commands);
+      this.earliest=earliest;this.high=high;this.interval.set(scope);this.time.set(end);this.data.set(rows);this.commands.set(commands);
       return true;
     }catch{if(version===this.version)this.error.set('Error loading history. Retry the same interval.');return false}
     finally{if(version===this.version)this.loading.set(false)}

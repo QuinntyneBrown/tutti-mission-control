@@ -1,0 +1,12 @@
+:host {display:grid; gap:var(--space-4); overflow-wrap:anywhere}
+:host:empty {display:none}
+h3, p, dl, dd, ol {margin:0}
+h3 {font:var(--text-label)}
+.wait-evidence__phases {list-style:none; padding:0; gap:var(--space-3)}
+.wait-evidence__phases li[aria-current] {background:var(--color-bg-subtle)}
+.wait-evidence__times {display:flex; flex-wrap:wrap; gap:var(--space-3); justify-content:space-between}
+.wait-evidence__times dt {font:var(--text-caption); color:var(--color-fg-muted)}
+.wait-evidence__times dd {font-weight:var(--font-weight-semibold)}
+.wait-evidence__title > strong:first-child {min-width:0; overflow-wrap:anywhere}
+.wait-evidence__phases p {margin-block-start:var(--space-1)}
+.wait-evidence time {display:inline-block; max-width:100%}

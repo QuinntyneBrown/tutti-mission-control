@@ -74,7 +74,12 @@
                 }
                 @if(!history().measured){
                   <td>@for (row of p.reports; track row.sequence) {
-                    <span class="job-count__sub">{{waits().get(row.sequence) ?? 'Unknown'}}</span>
+                    @if (waits().get(row.sequence); as wait) {
+                      <span>{{wait.queued===null?'Unknown':wait.queued/1000+' s'}}</span>
+                      @if (wait.total!==null) {
+                        <span class="job-count__sub">{{row.data.job}} · Total waiting {{elapsed(wait.total)}}</span>
+                      }
+                    } @else { <span class="job-count__sub">{{row.data.value['status']==='Running'?'Unknown':'—'}}</span> }
                   }</td>
                 }
               </tr>
