@@ -90,3 +90,4 @@
 - [089 Hold a dated Factory sample during inspection](089-factory-sample.md)
 - [090 Keep capacity with the chosen reporting machine](090-factory-capacity.md)
 - [091 Show which Live settings will reopen after a layout save](091-layout-live-settings.md)
+- [092 Find the monitoring examples by their current acceptance criteria](092-monitoring-check-links.md)

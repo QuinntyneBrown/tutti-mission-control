@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-006 AC1, AC10–14 and AC18
+// Traces to: L2-006 AC1, AC10–14 and AC18, L2-010 AC13–24 and L2-013 AC9–11
 // Description: Locate a documented design change, compare its named view and open the corresponding offline mock.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -131,4 +131,77 @@ test('The full dialog still takes keyboard focus when opened from its preview', 
   await page.waitForURL('**/dialogs/machines/stale.html?theme=*')
   assert.ok(await page.getByRole('dialog').evaluate(dialog => dialog.contains(document.activeElement)))
   assert.ok(await page.evaluate(() => !document.body.inert))
+})
+
+test('Every monitoring criterion opens the intended check and limits the list to related changes', async t => {
+  const {page, find, selected, mock} = await visit(t, '', 360)
+  const guide = readFileSync('docs/design-iterations/README.md','utf8')
+  const links = [...guide.matchAll(/\]\(\.\.\/mocks\/index\.html\?change=(\d{4})&q=(L2-\d{3}%20AC\d+)\)/g)]
+  const expected = new Map([
+    ['L2-010 AC13','live/threshold'], ['L2-010 AC14','live/partial'], ['L2-010 AC15','live/quiet'],
+    ['L2-010 AC16','result/wait'], ['L2-010 AC17','result/wait-gap'], ['L2-010 AC18','result/reason-verified'],
+    ['L2-010 AC19','live/factory-newer'], ['L2-010 AC20','live/factory-long'],
+    ['L2-010 AC21','live/factory-failed-long'], ['L2-010 AC22','live/factory-held-60'],
+    ['L2-010 AC23','live/factory-slots'], ['L2-010 AC24','live/factory-duplicate-peer'],
+    ['L2-013 AC9','review/before-event'], ['L2-013 AC10','review/failure-selected'],
+    ['L2-013 AC11','review/event-unknown']
+  ])
+  assert.equal(links.length, expected.size)
+  for (const [, id, query] of links) {
+    const criterion = decodeURIComponent(query)
+    const key = expected.get(criterion)
+    assert.ok(key, criterion)
+    expected.delete(criterion)
+    await page.goto(address + '?change=' + id + '&q=' + query)
+    assert.equal(await find.inputValue(), criterion)
+    assert.ok((await selected.innerText()).includes('#' + id), criterion)
+    const [screen, state] = key.split('/')
+    const record = screens.find(s => s.id === screen)
+    assert.equal(await page.locator('[data-name]').innerText(), record.prototype[state])
+    assert.equal((await mock.getAttribute('href')).split('?')[0], record.kind + 's/' + key + '.html')
+    const results = await page.locator('[role=option] .gallery__result-meta').allTextContents()
+    assert.ok(results.length > 1, criterion)
+    for (const result of results) {
+      assert.ok(result.match(/L2-\d{3} AC\d+/g).includes(criterion), result)
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360)
+  }
+  assert.equal(expected.size, 0)
+})
+
+test('A space before the criterion number keeps single and double digits distinct', async t => {
+  const {page, find, button} = await visit(t)
+  await button('Changes 1,000').click()
+  const results = () => page.locator('[role=option] .gallery__result-meta').allTextContents()
+  for (const criterion of ['L2-010 AC1', 'L2-010 AC14', 'L2-013 AC10']) {
+    await find.fill(criterion)
+    const expected = await results()
+    assert.ok(expected.length > 0)
+    await find.fill(criterion.toLowerCase().replace('ac', 'ac '))
+    assert.deepEqual(await results(), expected)
+  }
+})
+
+test('A short phone shows the whole selected result and identifies the matching criterion', async t => {
+  const {page, find, selected} = await visit(t, '?change=0993&q=L2-010+AC+22', 320, {
+    viewport: {width:320, height:480}, hasTouch:true
+  })
+  await page.evaluate(() => document.fonts.ready)
+  const fullResults = async () => page.locator('#matches').evaluate(list => {
+    const active = list.querySelector('[aria-selected="true"]')
+    const box = active.getBoundingClientRect()
+    const area = list.getBoundingClientRect()
+    return box.top >= area.top && box.bottom <= area.bottom + 1 &&
+      Array.from(list.children).every(item => item.offsetHeight <= list.clientHeight && item.scrollWidth <= item.clientWidth)
+  })
+  assert.ok(await fullResults())
+  assert.equal(await selected.locator('mark').innerText(), 'L2-010 AC22')
+  assert.ok(await selected.locator('.gallery__criterion').evaluateAll(nodes =>
+    nodes.length > 1 && nodes.every(n => n.getClientRects().length === 1)))
+  await find.press('ArrowDown')
+  await page.keyboard.press('End')
+  assert.ok(await fullResults())
+  await find.fill('')
+  assert.ok(await fullResults())
+  assert.equal(await page.locator('#matches mark').count(), 0)
 })

@@ -29,6 +29,7 @@
   let selected = -1
   let matches = []
   let related = null
+  let activeCriterion = ''
   for (const screen of screens) scope.add(new Option(screen.title, screen.id))
   for (const view of views) {
     view.notes = []
@@ -53,8 +54,7 @@
   }
   const textMatches = (note, terms, id) => {
     if (id) return note.id === id
-    const criterion = terms.join(' ').match(/\bl2 (\d{3}) ac(\d+)\b/)
-    if (criterion && !note.criteria.split(', ').includes('L2-' + criterion[1] + ' AC' + criterion[2])) return false
+    if (activeCriterion && !note.criteria.split(', ').includes(activeCriterion)) return false
     return terms.every(term => /^ac[0-9]+$/.test(term)
       ? note.search.split(' ').includes(term) : note.search.includes(term))
   }
@@ -97,6 +97,20 @@
     if (frame.getAttribute('src') !== src) frame.setAttribute('src', src)
     scale()
   }
+  function showCriteria(entry, links = false) {
+    const labels = make('span')
+    for (const [index, criterion] of entry.criteria.split(', ').entries()) {
+      if (index) labels.append(', ')
+      const label = make(criterion === activeCriterion ? 'mark' : 'span', criterion, 'gallery__criterion')
+      if (links) {
+        const link = make('a')
+        link.href = '../specs/L2.md#' + anchors[criterion.split(' ')[0]]
+        link.append(label)
+        labels.append(link)
+      } else labels.append(label)
+    }
+    return labels
+  }
   function showCheck(entry) {
     const article = make('article', '', 'gallery__check')
     const line = make('div', '', 'gallery__criteria')
@@ -105,14 +119,7 @@
     number.setAttribute('aria-label', 'Change ' + entry.id)
     const notes = make('a', 'Review notes')
     notes.href = '../design-iterations/' + entry.file
-    const requirements = make('span')
-    for (const [index, criterion] of entry.criteria.split(', ').entries()) {
-      const label = make('a', criterion)
-      label.href = '../specs/L2.md#' + anchors[criterion.split(' ')[0]]
-      if (index) requirements.append(', ')
-      requirements.append(label)
-    }
-    line.append(number, requirements, notes)
+    line.append(number, showCriteria(entry, true), notes)
     article.append(line, make('h4', entry.task), make('p', entry.check))
     return article
   }
@@ -168,7 +175,10 @@
   function render(preferred) {
     const value = search.value.trim()
     const id = /^(?:#\d{1,4}|\d{4})$/.test(value) ? value.replace('#', '').padStart(4, '0') : ''
-    const terms = normalize(value).split(' ').filter(Boolean)
+    const query = normalize(value).replace(/\bac\s+(\d+)\b/g, 'ac$1')
+    const terms = query.split(' ').filter(Boolean)
+    const criterion = query.match(/\bl2 (\d{3}) ac(\d+)\b/)
+    activeCriterion = criterion ? 'L2-' + criterion[1] + ' AC' + criterion[2] : ''
     const valid = view => (!scope.value || view.screen === scope.value) && (!related || view === related)
     matches = []
     if (mode === 'change') {
@@ -191,7 +201,7 @@
       item.setAttribute('aria-selected', 'false')
       item.id = 'result-' + i
       const meta = make('span', '', 'gallery__result-meta')
-      if (note) meta.append(make('span', '#' + note.id, 'mono'), make('span', note.criteria))
+      if (note) meta.append(make('span', '#' + note.id, 'mono'), showCriteria(note))
       else meta.append(make('span', names.get(view.screen)), make('span', notes.length ? label(notes.length, 'check') : 'View'))
       item.append(meta, make('span', note?.task || view.title, 'gallery__result-title'))
       frag.append(item)

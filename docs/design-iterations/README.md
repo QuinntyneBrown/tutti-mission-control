@@ -32,6 +32,28 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0919–0962 | J02 · Compare measurements | [Configure and compare independent telemetry tiles](077-series.md) | [#0919](../mocks/index.html?change=0919) |
 | 0963–1000 | J02 · Check Factory | [Inspect a dated Factory report and evaluate capacity](078-factory-inspection.md) | [#0963](../mocks/index.html?change=0963) |
 
+## Monitoring and review
+
+The [five monitoring examples](../designs.md#five-checks-for-monitoring-and-review) cover the main decisions. Each link below selects a starting check in the gallery and keeps the other examples for the same [acceptance criterion](../specs/L2.md) in the results.
+
+| Acceptance criterion | Owner check |
+| --- | --- |
+| [L2-010 AC13](../mocks/index.html?change=0654&q=L2-010%20AC13) | Check the reading at 120 seconds. At 121 seconds it leaves the subtotal and remains in the source details. |
+| [L2-010 AC14](../mocks/index.html?change=0642&q=L2-010%20AC14) | Find the current zero and the stale two. Only the current reporter contributes to Active. |
+| [L2-010 AC15](../mocks/index.html?change=0635&q=L2-010%20AC15) | Check why a job still counts as running after its reporter goes quiet. Compare tracked jobs with numeric readings. |
+| [L2-010 AC16](../mocks/index.html?change=0404&q=L2-010%20AC16) | Trace 405 seconds of waiting through 285 seconds blocked and 120 seconds queued. |
+| [L2-010 AC17](../mocks/index.html?change=0688&q=L2-010%20AC17) | Check the wait with a missing queue boundary. The total remains 6m 45s and both phase lengths are unknown. |
+| [L2-010 AC18](../mocks/index.html?change=0706&q=L2-010%20AC18) | Trace the wait reason to a report for the same run, job, phase and time. |
+| [L2-010 AC19](../mocks/index.html?change=0965&q=L2-010%20AC19) | Compare the held selection with a newer capacity reading. Use Show latest to release the earlier report. |
+| [L2-010 AC20](../mocks/index.html?change=0017&q=L2-010%20AC20) | Tab into activity, use the arrows, Home or End, then press Enter. Back to activity returns to the same mark. |
+| [L2-010 AC21](../mocks/index.html?change=0982&q=L2-010%20AC21) | Filter by Failed and compare five failures in the latest 100 jobs with nine in 124 finished jobs. |
+| [L2-010 AC22](../mocks/index.html?change=0993&q=L2-010%20AC22) | Inspect the held report at 60 seconds. Refresh at 61 seconds and check that the expired evidence disappears. |
+| [L2-010 AC23](../mocks/index.html?change=0984&q=L2-010%20AC23) | Compare five configured slots, three accepting slots and one confirmed opening. Total openings remain unknown. |
+| [L2-010 AC24](../mocks/index.html?change=0990&q=L2-010%20AC24) | Switch between reports for Loft N-03. Each source has its own reading and contact time. |
+| [L2-013 AC9](../mocks/index.html?change=0821&q=L2-013%20AC9) | Jump to the fault. Check that the announcement counts two events and focus stays on Jump to fault. |
+| [L2-013 AC10](../mocks/index.html?change=0748&q=L2-013%20AC10) | Choose a second delivery at the same time. Check the playhead and counts in Chart and Table, then filter by Faults. |
+| [L2-013 AC11](../mocks/index.html?change=0733&q=L2-013%20AC11) | Inspect two active jobs with no command history at the playhead. The command reads Unknown and Review stays read-only. |
+
 ## Verification
 
 All 1,000 numbered entries have distinct changes and review instructions. They start from 784 of the 988 named views. Some tasks start in the same view and take different actions. The [gallery review](../issues/079-gallery.md) checked every numbered lookup, state name and local destination. The walkthrough uses fictional jobs and UTC times. It sends no commands.
@@ -41,8 +63,9 @@ All 1,000 numbered entries have distinct changes and review instructions. They s
 | Responsive layout | All 988 HTML states passed at 13 widths from 320 to 1,280 pixels in both themes, for 25,688 checks. |
 | Automated accessibility | 3,952 Chromium scans at 320 and 1,280 pixels in both themes found no violations of the selected WCAG A and AA rules. These scans supplement the keyboard and visual checks in each review. |
 | Dialog entry | In [2,072 paired openings](../issues/082-dialog-focus.md), both versions focused the same visible control at the same scroll position. |
+| Monitoring criteria | The [15 filtered searches](../issues/092-monitoring-check-links.md) each opened the intended example in both themes on a phone and desktop. |
 | Guide | The [guide review](../issues/083-readable-examples.md) covers all 118 reference pages separately. |
 
-The screenshot comparison used the HTML mocks and a local build of the Magic Patterns source at 360 × 800, 768 × 1,024 and 1,280 × 800 in both themes. Of 5,928 pairs, 5,338 were identical. The other 590 differed by at most 81 pixels per image.
+The [dialog focus review](../issues/082-dialog-focus.md) established a baseline for the HTML mocks and a local build of the Magic Patterns source at 360 × 800, 768 × 1,024 and 1,280 × 800 in both themes. Of 5,928 screenshot pairs, 5,338 were identical. The other 590 differed by at most 81 pixels per image.
 
 After fonts and theme transitions settled, a second capture of those 590 pairs matched exactly in 213 cases. The remaining 377 differed by at most 94 pixels per image. All 590 matched on visible text, element positions, dimensions and computed colors in the active dialog or main content.

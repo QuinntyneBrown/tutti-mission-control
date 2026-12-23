@@ -7,7 +7,7 @@ It sends no commands to Tutti. Use example values in the forms.
 
 ## Five checks for monitoring and review
 
-The last row on the [Magic Patterns canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=5a28PcroZq59jtor6uQHie) follows the [five recommendations](research/mission-control/changes.md) in order. Open a view there or use its offline example.
+The last row on the [Magic Patterns canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=5a28PcroZq59jtor6uQHie) follows the [five recommendations](research/mission-control/changes.md) in order. Open a view there or use its offline example. To review a specific requirement, [choose a monitoring criterion](design-iterations/README.md#monitoring-and-review).
 
 | View | What to verify |
 | --- | --- |
