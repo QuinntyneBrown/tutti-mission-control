@@ -4,7 +4,7 @@
       <button class="btn" (click)="returnLive()">Return to live</button>
     }@else{
       <div class="segmented">
-        @if(factories().length||view()==='Factory'){
+        @if(factoryId()||view()==='Factory'){
           <button class="segmented__option" [attr.aria-pressed]="view()==='Factory'" (click)="view.set('Factory')">Factory</button>
         }
         @for(tab of ['Live','Board'];track tab){
@@ -22,7 +22,8 @@
     <div class="console__filters"><ng-container *ngTemplateOutlet="navigation"/>
       <button class="btn btn--sm" [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
     </div>
-    <app-factory-overview [sources]="disconnected()?[]:factories()"/>
+    <app-factory-overview [machines]="machines()" [sourceId]="factoryId()" [sourceName]="factoryName()"
+      [disconnected]="disconnected()" (switchSource)="chooseFactory($event)" (refresh)="refresh()"/>
   }@else if(view()==='Board'){
     <div class="console__filters"><ng-container *ngTemplateOutlet="navigation"/>
       <button class="btn" [disabled]="blocked()" (click)="open('New issue')">New issue</button>
@@ -38,7 +39,7 @@
     </div>
   }@else{
     @for(id of [current.id];track id){
-      <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [samples]="samples()" [now]="now()" [updated]="updated()"
+      <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [disconnected]="disconnected()" [samples]="samples()" [now]="now()" [updated]="updated()"
         [(selected)]="selected" (inspect)="inspect($event)" (event)="event.set($event)">
         <ng-container *ngTemplateOutlet="navigation"/>
         @if(!review.interval()){
@@ -100,9 +101,12 @@
       @if(modal()==='Machines'){
         @for(m of machines();track m.id){
           <p class="mono">{{m.name}} · {{m.id}}</p>
-          <p>{{m.online?'Online':'Offline'}} · {{m.contact||'No contact'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}} · Prompts {{m.jobs?'allowed':'disabled'}}</p>
+          <p>{{disconnected()?'Contact unknown':m.online?'Online':'Offline'}} · {{m.contact||'No contact'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}} · Prompts {{m.jobs?'allowed':'disabled'}}</p>
+          @if(m.factory;as local){
+            <p>{{local.slots}} configured · {{localAcceptance(m)}} · Free unknown</p>
+          }
           <button class="btn" (click)="target.set(m);modal.set('Revoke access')">Revoke access</button>
-          @if(m.peers; as peers){<app-factory-peers [peers]="peers"/>}
+          @if(m.peers; as peers){<app-factory-peers [reporter]="m" [peers]="peers"/>}
         }@empty{<p>No paired machines</p>}
         <button class="btn btn--primary" (click)="manage('pair')">Pair machine</button>
       }

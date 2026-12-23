@@ -1,0 +1,51 @@
+<header>
+  <h3>Computers</h3>
+  <span>Last contact · <time [attr.datetime]="source().contact">{{source().contact|date:'MMM d, HH:mm:ss':'UTC'}} UTC</time></span>
+</header>
+@let capacity = totals();
+<div data-capacity>
+  @if (source().peers===null) {
+    <p class="activity__hint">Peer report unavailable. Only the reporting computer is shown.</p>
+  }
+  <dl class="factory-review__counts">
+    <div><dt>Configured</dt><dd class="mono" data-slots="configured">{{capacity.configured}}</dd></div>
+    <div><dt>Accepting</dt><dd class="mono" data-slots="accepting">{{capacity.slots}}</dd></div>
+    @if (source().peers!==null) {
+      <div><dt>Reported free</dt><dd class="mono" data-slots="free">{{capacity.reported ?? '—'}}</dd></div>
+    }
+  </dl>
+  <p class="activity__hint">{{capacity.online}} online · {{capacity.accepting}} accepting work.
+    @if (capacity.unchecked || capacity.missing.length || source().peers===null) {
+      Total free is unknown.
+      @if (capacity.unchecked) { The local service has no reachability check. }
+      @if (capacity.missing.length) { Free slots unreported by {{capacity.missing.join(', ')}}. }
+    } @else { Total free · {{capacity.reported}}. }
+  </p>
+</div>
+<div class="factory-review__computers">
+  @for (pc of computers(); track pc.id; let first=$first) {
+    <div class="activity__computer" [attr.data-computer]="pc.id">
+      <div class="factory-review__machine">
+        <div class="factory-review__identity"><strong>{{pc.name}}</strong>
+          <small>{{first?'Reporting connector':'Peer'}}</small>
+        </div>
+        <small>{{pc.status}}</small>
+        <small>{{pc.slots}} {{pc.slots===1?'slot':'slots'}} ·
+          @if (pc.accepting) {
+            {{pc.free==null?'Free unknown':pc.free+' free'}}
+          } @else {
+            {{pc.free==null?'Free slots excluded':pc.free+' reported free · excluded'}}
+          }
+        </small>
+      </div>
+      <div class="factory-review__load">
+        @if (pc.cpu!=null) {
+          <meter min="0" max="100" [value]="pc.cpu" [attr.value]="pc.cpu" [attr.aria-label]="pc.name+' CPU usage'"></meter>
+          <span class="mono">{{pc.cpu}}%</span>
+        } @else { <span class="activity__hint">CPU unknown</span> }
+      </div>
+    </div>
+  }
+</div>
+<p class="activity__hint">Only this source and its peers are shown. Free slots on paused or unreachable computers are excluded. CPU measures load.</p>
+<ng-content/>

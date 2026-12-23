@@ -51,6 +51,9 @@ try {
         reading = machines.find(m => m.id === first.id)
       }
       assert.ok(reading)
+      assert.equal(reading.online, age<=60)
+      assert.equal(!!reading.factory, age<=60)
+      assert.equal(reading.peers?.[0]?.freeSlots ?? null, age<=60 ? 0 : null)
       console.log('Check-in age', age, { online: reading.online, factory: !!reading.factory,
         peerFree: reading.peers?.[0]?.freeSlots ?? null })
     }
@@ -58,27 +61,34 @@ try {
     await page.reload()
     const picker = page.getByLabel('Factory source')
     const filter = page.getByLabel('Filter recent jobs')
-    const panel = page.locator('.factory')
-    const current = page.locator('.factory__computer strong').first()
+    const panel = page.locator('.activity__frame')
     const record = async name => {
       await page.mouse.move(0, 0)
       await page.evaluate(() => document.fonts.ready)
-      console.log(name, { source: await current.innerText(), pickers: await picker.count(),
-        filter: await filter.inputValue(), result: await panel.locator('tbody tr').first().innerText() })
-      if (name !== 'returned') {
-        await panel.screenshot({ path: output + '/source-' + name + '.png', animations: 'disabled' })
-      }
+      const source = await picker.locator('option:checked').innerText()
+      const rows = await panel.locator('[data-row]').count()
+      console.log(name, { source, rows, filter: await filter.count() ? await filter.inputValue() : null })
+      await panel.screenshot({ path: output + '/source-' + name + '.png', animations: 'disabled' })
     }
     await picker.selectOption(second.id)
     await picker.selectOption(first.id)
     await filter.selectOption('Failed')
     await panel.locator('tbody tr').filter({ hasText: 'Failed' }).first().waitFor()
+    await host.click('Inspect sample')
     await record('selected')
     update.run(Math.floor(Date.now() / 1000) - 61, first.id)
-    await current.filter({ hasText: 'Second source' }).waitFor({ timeout: 15000 })
+    await page.getByRole('heading', { name: 'Report expired' }).waitFor({ timeout: 15000 })
+    assert.equal(await picker.inputValue(), first.id)
+    assert.equal(await panel.locator('meter, [data-slots], [data-job], [data-row]').count(), 0)
     await record('expired')
+    await host.click('Switch to Second source')
+    await page.getByText('8 of 8 recent jobs', { exact: true }).waitFor()
+    assert.equal(await filter.inputValue(), '')
     await renew()
-    await current.filter({ hasText: 'First source' }).waitFor({ timeout: 15000 })
+    await host.click('Refresh report')
+    await picker.locator('option[value="' + first.id + '"]').waitFor({ state: 'attached' })
+    assert.equal(await picker.inputValue(), second.id)
+    assert.equal(await panel.locator('[data-row]').count(), 8)
     await record('returned')
   } finally {
     db.close()

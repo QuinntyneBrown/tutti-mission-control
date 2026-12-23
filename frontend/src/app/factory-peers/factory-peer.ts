@@ -5,6 +5,6 @@ export interface FactoryPeer {
   status: 'online' | 'offline' | 'suspect' | 'incompatible';
   accepting: boolean;
   unreachable: boolean;
-  freeSlots: number;
+  freeSlots: number | null;
   totalSlots: number;
 }

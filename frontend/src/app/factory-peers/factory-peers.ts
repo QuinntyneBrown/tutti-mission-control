@@ -1,5 +1,7 @@
-import { Component, input } from '@angular/core';
-import { FactoryPeer } from './factory-peer';
+import {Component, input} from '@angular/core';
+import {FactoryPeer} from './factory-peer';
+import {peerAvailability} from './peer-availability';
+import {Machine} from '../workspace/machine';
 
 @Component({
   selector: 'app-factory-peers',
@@ -7,14 +9,7 @@ import { FactoryPeer } from './factory-peer';
   templateUrl: './factory-peers.html',
 })
 export class FactoryPeers {
-  peers = input.required<FactoryPeer[]>();
-
-  availability(peer: FactoryPeer) {
-    if (peer.status === 'offline') return 'Offline';
-    if (peer.status === 'incompatible') return 'Incompatible';
-    if (peer.status === 'suspect') return 'Contact uncertain';
-    if (peer.unreachable) return 'Unreachable';
-    if (!peer.accepting) return 'Online · Paused';
-    return `Online · ${peer.freeSlots} of ${peer.totalSlots} slots free`;
-  }
+  readonly reporter = input.required<Machine>();
+  readonly peers = input.required<FactoryPeer[]>();
+  readonly availability = peerAvailability;
 }

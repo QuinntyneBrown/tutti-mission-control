@@ -92,14 +92,14 @@
     @for(m of machines();track m.id){
       <div class="console__row dashboard__machine">
         <div class="console__grow">
-          <button class="btn btn--ghost mono" (click)="target.set(m);details.showModal()">{{m.name}}</button>
+          <button class="btn btn--ghost mono" (click)="targetId.set(m.id);details.showModal()">{{m.name}}</button>
           <span class="console__block text-caption">{{m.jobs?'Prompts':'No prompts'}} · {{m.workflows.length}} workflows · {{claims(m.id)}} outstanding</span>
         </div>
-        <div>{{m.online?(m.reachable===false?'API down':'Online'):'Offline'}}
+        <div>{{disconnected()?'Contact unknown':m.online?(m.reachable===false?'API down':'Online'):'Offline'}}
           <time class="console__block mono">{{m.contact?.slice(11,19)||'Unknown'}}</time>
         </div>
       </div>
-      @if(m.peers; as peers){<app-factory-peers [peers]="peers"/>}
+      @if(m.peers; as peers){<app-factory-peers [reporter]="m" [peers]="peers"/>}
     }@empty{<p class="empty">No machines</p>}
     }
     @case('runs'){
@@ -125,10 +125,13 @@
 <dialog #details class="dashboard__details" aria-label="Machine details">
   @if(target();as m){
     <h2 class="panel__title">{{m.name}}</h2><p class="mono">{{m.id}}</p>
-    <p>{{m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}}</p>
+    <p>{{disconnected()?'Contact unknown':m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}}</p>
     <p>Prompts {{m.jobs?'allowed':'disabled'}} · {{claims(m.id)}} outstanding claims</p>
     @for(w of m.workflows;track w.key){<p>{{w.title}} · {{w.key}}</p>}
+    @if (m.factory; as local) {
+      <p>{{local.slots}} configured · {{localAcceptance(m)}} · Free unknown</p>
+    }
     <button class="btn" (click)="filter(m.id);details.close()">Filter dashboard</button>
-  }
+  } @else { <p>Machine no longer available</p> }
   <button class="btn" (click)="details.close()">Close</button>
 </dialog>

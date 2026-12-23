@@ -1,3 +1,4 @@
+import {localAcceptance} from '../workspace/local-acceptance';
 import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
@@ -56,6 +57,7 @@ export class Dashboard {
   label(tile:Tile){return this.names[tile.type]??this.registry.entries.get(tile.type)?.label??tile.type}
   board=input.required<string>();
   auth=inject(Session);
+  readonly localAcceptance=localAcceptance;
   editing=signal(false);
   notice=signal('');
   maximized=signal('');
@@ -167,7 +169,9 @@ export class Dashboard {
   inspect=output<Item>();
   machine=signal('');
   range=signal(15);
-  target=signal<Machine|null>(null);
+  targetId=signal('');
+  target=computed(()=>this.machines().find(m=>m.id===this.targetId()));
+  disconnected=input(false);
   now=input.required<number>();
   reference=computed(()=>this.review.interval()?this.review.time():Math.max(this.now(), Date.parse(this.updated())||0));
   runs=computed(()=>this.items().filter(i=>i.status!=='Backlog'&&Date.parse(i.created)<=this.reference()&&
@@ -196,6 +200,6 @@ export class Dashboard {
   });
   history=computed(()=>this.histories()());
   countScope=computed(()=>JSON.stringify([this.scope(),this.runId(),this.basis(),this.review.interval(),this.review.interval()?this.review.time():null,this.range()]));
-  filter(id:string){this.machine.set(id);this.selected.set('');this.target.set(null)}
+  filter(id:string){this.machine.set(id);this.selected.set('');this.targetId.set('')}
   claims(id:string){return this.items().filter(i=>i.claimant===id&&['Claimed','Running'].includes(i.status)).length}
 }

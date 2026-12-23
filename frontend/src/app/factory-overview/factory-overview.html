@@ -1,38 +1,31 @@
 <div class="activity__frame">
-  @if (sample(); as reading) {
-    <div class="activity__heading">
-      <h2>Factory</h2>
-      <div class="activity__source">
-        @if (sources().length>1) {
-          <label>Source
-            <select class="select select--sm" #choice aria-label="Factory source" [value]="source().id"
-              (change)="sourceId.set(choice.value)">
-              @for (s of sources(); track s.id) { <option [value]="s.id" [selected]="s.id===source().id">{{s.name}}</option> }
-            </select>
-          </label>
-        } @else { <span>{{source().name}}</span> }
-        <time class="activity__stamp" data-ledger-stamp>{{held()?'Held':'Live'}} ledger · {{reading.contact|date:'MMM d, HH:mm:ss':'UTC'}} UTC</time>
-      </div>
+  <div class="activity__heading">
+    <h2>Factory</h2>
+    <div class="activity__source">
+      <label>Source
+        <select class="select select--sm" #choice aria-label="Factory source" [value]="sourceId()"
+          (change)="choose(choice.value)">
+          @if (!source()) { <option [value]="sourceId()" selected>{{sourceName()}}</option> }
+          @for (s of choices(); track s.id) { <option [value]="s.id" [selected]="s.id===sourceId()">{{label(s)}}</option> }
+        </select>
+      </label>
+      <button class="btn btn--sm" (click)="refresh.emit()">Refresh report</button>
     </div>
+  </div>
+  @if (sample(); as reading) {
+    <time class="activity__stamp factory-review__ledger-date" data-ledger-stamp>{{held()?'Held':'Live'}} ledger · {{reading.contact|date:'MMM d, HH:mm:ss':'UTC'}} UTC</time>
     <app-factory-summary [sample]="reading"/>
     <div class="activity__grid">
       @for (id of [identity()];track id) {
         <app-factory-activity [sample]="reading" [held]="!!held()" [newer]="newer()"
           (hold)="held.set(reading)" (release)="held.set(null)">
-          <section class="activity__panel" capacity>
-            <header><h3>Computers</h3><span>CPU usage · {{source().contact|date:'HH:mm:ss':'UTC'}} UTC</span></header>
-            @for (pc of computers(); track $index) {
-              <div class="activity__computer">
-                <div><strong>{{pc.name}}</strong><small>{{pc.status | titlecase}} · {{pc.slots}} {{pc.slots===1?'slot':'slots'}}</small></div>
-                <div class="factory-review__load">
-                @if (pc.cpu!==null) {
-                  <meter min="0" max="100" [value]="pc.cpu" [attr.aria-label]="pc.name+' CPU usage'"></meter>
-                  <span class="mono">{{pc.cpu}}%</span>
-                } @else { <span class="activity__unknown">CPU unknown</span> }
-                </div>
-              </div>
+          <app-factory-capacity capacity [source]="source()!">
+            @if (returned(); as reporter) {
+              <p class="activity__hint" data-source-returned role="status">
+                {{label(reporter)}} is reporting again. This view still shows {{label(source()!)}}.
+              </p>
             }
-          </section>
+          </app-factory-capacity>
           <section class="activity__panel" outcomes>
             <header><h3>Job outcomes</h3><span>All finished jobs</span></header>
             <time class="activity__stamp">{{held()?'Held':'Live'}} ledger · {{reading.contact|date:'MMM d, HH:mm:ss':'UTC'}} UTC</time>
@@ -55,5 +48,20 @@
         </app-factory-activity>
       }
     </div>
-  } @else { <p class="empty">Report unavailable. Waiting for the next check-in.</p> }
+  } @else {
+    <section class="activity__panel activity__empty" role="status">
+      <h3>{{expired()?'Report expired':'Report unavailable'}}</h3>
+      @if (disconnected()) {
+        <p data-contact-alert>Connection lost. Any running job’s outcome is unknown. Retry to check reports and capabilities.</p>
+      } @else {
+        <p class="activity__hint">{{source()?.name ?? sourceName()}} has no current report.
+          @if (source()?.contact) { Last contact · {{source()?.contact | date:'MMM d, HH:mm:ss':'UTC'}} UTC. }
+          @if (expired()) { Reports expire after 60 seconds. }
+        </p>
+        @for (other of alternatives();track other.id) {
+          <button class="btn" (click)="choose(other.id)">Switch to {{label(other)}}</button>
+        }
+      }
+    </section>
+  }
 </div>

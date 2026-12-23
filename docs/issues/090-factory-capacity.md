@@ -1,6 +1,6 @@
 # 090 — Keep capacity with the chosen reporting machine
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
 
 ## Goal
 
@@ -26,9 +26,15 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 4. HTML mocks match the design (UI)
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing with a green `npm test`
-- [ ] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing with a green `npm test`
+- [x] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
 
 ## Notes
 
 Part of [085 Apply the five monitoring study findings](085-monitoring-evidence.md). Verify the [research reproduction](../research/mission-control/changes.md) on the compiled dashboard.
+
+## Verification
+
+The [compiled tests](../../tests/factory-capacity.test.mjs) initially found no source-specific breakdown or recovery controls. They now confirm five configured slots, three accepting and one reported opening. Total free remains unknown when the reporting computer accepts work without reporting its own openings. Paused, disconnected, incompatible and uncertain peers contribute no openings.
+
+The [expiry check](../../tools/research/check-source-expiry.mjs) kept the first source through 60 seconds and removed its evidence at 61. When the owner chose the second source and the first returned, the selection stayed on the second. Tests also cover two sources reporting the same peer, failed reads and retries, a late response, open dialogs, board changes and sign-out. Both themes passed 112 layout checks and 32 automated accessibility scans.

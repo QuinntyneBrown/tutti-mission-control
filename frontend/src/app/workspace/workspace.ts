@@ -1,3 +1,4 @@
+import {localAcceptance} from './local-acceptance';
 import {WaitEvidence} from '../wait-evidence/wait-evidence';
 import {FactoryOverview} from '../factory-overview/factory-overview';
 import {FactoryPeers} from '../factory-peers/factory-peers';
@@ -84,7 +85,15 @@ export class Workspace {
   async reloadCatalog(){await this.refresh();this.choose('');this.stale.set(false);this.error.set('');}
   pin=signal('');
   pinned(){return this.machines().find(m=>m.id===this.pin())}
-  machines=signal<Machine[]>([]);
+  private reports=signal<Machine[]>([]);
+  machines=computed(()=>{
+    const cutoff=Math.floor(this.now()/1000)-60;
+    const disconnected=this.disconnected();
+    return this.reports().map(machine=>{
+      const current=machine.online && !!machine.contact && Math.floor(Date.parse(machine.contact)/1000)>=cutoff;
+      return current&&!disconnected?machine:{...machine,online:false,reachable:null,peers:null,factory:null};
+    });
+  });
   target=signal<Machine|null>(null);
   code=signal('');
   detail=signal<Item|null>(null);
@@ -101,10 +110,18 @@ export class Workspace {
     return this.items().filter(i=>i.status===name || (name==='In progress'?['Claimed','Running']:name==='Finished'?['Succeeded','Failed']:[]).includes(i.status));
   }
   auth=inject(Session);
+  readonly localAcceptance=localAcceptance;
   boards=signal<Board[]>([]);
   board=signal<Board|null>(null);
   lanes=['Backlog','Ready','In progress','Finished'];
-  factories=computed(()=>this.machines().filter(m=>m.factory));
+  factoryId=signal('');
+  factoryName=signal('');
+  chooseFactory(id:string){
+    const machine=this.machines().find(m=>m.id===id&&m.factory);
+    if(!machine)return;
+    this.factoryId.set(id);this.factoryName.set(machine.name);
+    void this.refresh();
+  }
   view=signal('Live');
   modal=signal('');
   error=signal('');
@@ -132,7 +149,8 @@ export class Workspace {
     this.view.set('Live');
     this.board.set(board);
     this.samples.set([]);this.updated.set('');
-    this.machines.set([]);this.target.set(null);this.code.set('');this.detail.set(null);
+    this.reports.set([]);this.factoryId.set('');this.factoryName.set('');
+    this.target.set(null);this.code.set('');this.detail.set(null);
     this.items.set([]);this.selected.set('');
     localStorage.setItem('board',board.id);
     void this.refresh();
@@ -143,6 +161,7 @@ export class Workspace {
       const response=await this.auth.request('boards/'+this.board()!.id);
       if(!response.ok) throw Error();
       const data=await response.json();
+      if(version!==this.generation||data.id!==this.board()?.id)return false;
       const path='boards/'+data.id+'/observations';
       let previous=this.samples();
       const high=Math.max(0,...previous.map(s=>s.sequence));
@@ -159,8 +178,14 @@ export class Workspace {
 
       if(version!==this.generation)return false;
       this.items.set(data.items);
-      this.machines.set(data.machines);
-      if(!this.updated() && this.factories().length)this.view.set('Factory');
+      this.now.set(Date.now());
+      this.reports.set(data.machines);
+      // Choose once per board. A refresh cannot silently replace a missing source.
+      const reporter=this.factoryId()?this.machines().find(m=>m.id===this.factoryId()):this.machines().find(m=>m.factory);
+      if(reporter){
+        this.factoryId.set(reporter.id);this.factoryName.set(reporter.name);
+        if(!this.updated())this.view.set('Factory');
+      }
       this.updated.set(new Date().toISOString());
       this.board.set(this.boards().find(b=>b.id===data.id)!);
       return true;
