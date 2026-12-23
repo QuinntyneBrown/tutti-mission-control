@@ -111,11 +111,6 @@
       select(field.value.trim(), true)
     })
   }
-  if (id === 'pair' && state === 'first') {
-    find('[role="dialog"] input').addEventListener('input', e => {
-      find('[role="dialog"] .btn--primary').disabled = !e.target.value.trim()
-    })
-  }
   const back = id === 'boards' && state === 'empty' ? 'live/unselected' :
     id === 'detail' && state === 'first' ? 'board/drafts' :
     paired && id === 'machines' ? 'live/paired' :

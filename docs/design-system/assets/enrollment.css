@@ -1,0 +1,70 @@
+.dialog__panel:has(.pair-machine,.revoke-machine) [hidden] { display: none; }
+.pair-machine, .revoke-machine, .pair-machine__handoff, .pair-machine__replace, .pair-machine__verified, .pair-machine__code,
+.revoke-machine__work, .revoke-machine__work ul, .pair-machine__steps {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+.pair-machine, .revoke-machine { overflow-wrap: anywhere; font: var(--text-body-sm); }
+:is(.pair-machine,.revoke-machine) :where(p,ol,ul,h3,h4) { margin: 0; }
+:is(.pair-machine,.revoke-machine) h3 { font: var(--text-body-lg); font-weight: var(--font-weight-semibold); }
+:is(.pair-machine,.revoke-machine) h4 { font: var(--text-label); margin-bottom: var(--space-2); }
+.pair-machine__scope, .pair-machine__identity, .pair-machine__expires, .pair-machine__controls, .pair-machine__setup summary, .revoke-machine__identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pair-machine__scope, .revoke-machine__board, .pair-machine__hint, .pair-machine__example,
+.pair-machine__expires, .pair-machine__setup, .revoke-machine__work li span, .pair-machine__code > span:first-child {
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+}
+.pair-machine__scope svg { color: var(--color-fg-accent); }
+.pair-machine__identity svg { color: var(--color-success-fg); }
+.revoke-machine__identity svg { color: var(--color-danger-fg); }
+.pair-machine__scope > span, .pair-machine__identity > span, .revoke-machine__identity > span { margin-inline-start: auto; }
+.pair-machine__identity h3, .revoke-machine__identity h3 { min-width: 0; }
+.pair-machine__notice, .pair-machine__code, .revoke-machine__work ul {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+}
+.pair-machine__notice[data-tone="danger"] { color: var(--color-danger-fg); background: var(--color-danger-bg); }
+.pair-machine__notice[data-tone="success"] { color: var(--color-success-fg); background: var(--color-success-bg); }
+.pair-machine__notice[data-tone="warning"] { color: var(--color-warning-fg); background: var(--color-warning-bg); }
+.pair-machine__code { gap: var(--space-2); border: var(--mission-1,thin) solid var(--color-border-default); }
+.pair-machine__code > .mono {
+  font-size: var(--font-size-lg);
+  letter-spacing: var(--letter-spacing-wide,0.04em);
+  user-select: all;
+  direction: ltr;
+}
+.pair-machine__controls .btn { flex: 1 1 auto; }
+.pair-machine__handoff > .btn { justify-self: start; }
+.pair-machine__setup { border-block: var(--mission-1,thin) solid var(--color-border-default); }
+.pair-machine__setup summary {
+  cursor: pointer;
+  justify-content: space-between;
+  color: var(--color-fg-default);
+  min-height: var(--target-min);
+  padding-block: var(--space-2);
+}
+.pair-machine__setup summary::-webkit-details-marker { display: none; }
+.pair-machine__setup[open] summary svg { rotate: 180deg; }
+.pair-machine__setup p { margin-bottom: var(--space-2); }
+.pair-machine__setup code { font-family: var(--font-family-mono); color: var(--color-fg-default); }
+.pair-machine__steps { gap: var(--space-2); padding-inline-start: var(--space-5); }
+.pair-machine__steps li::marker { color: var(--color-fg-muted); }
+.revoke-machine__work, .revoke-machine__work ul { gap: var(--space-2); list-style: none; }
+.revoke-machine__work h4 { margin-bottom: 0; }
+.revoke-machine__work li { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--space-1); }
+.revoke-machine__work li + li { border-top: var(--mission-1,thin) solid var(--color-border-default); padding-top: var(--space-2); }
+@media (max-width: 47.99rem) {
+  .pair-machine :is(.btn,.pair-machine__setup summary), .revoke-machine .pair-machine__setup summary,
+  .dialog__panel:has(.pair-machine,.revoke-machine) :is(.dialog__close,.dialog__footer .btn) { min-height: var(--target-comfortable); }
+  .dialog__panel:has(.pair-machine,.revoke-machine) .dialog__close { min-width: var(--target-comfortable); }
+  .dialog__panel:has(.pair-machine,.revoke-machine) .dialog__header { align-items: center; padding-block: var(--space-2); }
+  .dialog__panel:has(.pair-machine,.revoke-machine) .dialog__footer :is(.btn--danger,.btn--primary) { flex: 1 0 auto; }
+}

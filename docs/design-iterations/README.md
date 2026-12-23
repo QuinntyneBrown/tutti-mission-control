@@ -16,3 +16,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0309–0369 | J01 · Run a workflow | [Choose a versioned workflow](065-workflows.md) |
 | 0370–0437 | J01 and J02 · Check a run | [Follow a claim and inspect local jobs](066-inspection.md) |
 | 0438–0503 | J02 · Inspect machines | [Find a machine and check peer capacity](067-machines.md) |
+| 0504–0564 | J01 · Manage access | [Pair a connector and review revocation](068-enrollment.md) |

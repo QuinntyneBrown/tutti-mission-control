@@ -64,3 +64,4 @@
 - [065 Choose an advertised workflow and validate the exact version](065-workflow.md)
 - [066 Inspect a claim, its jobs and its outcome](066-run-evidence.md)
 - [067 Compare paired machines and inspect reported Tutti peers](067-machines.md)
+- [068 Hand off one pairing code and inspect revocation impact](068-pairing.md)
