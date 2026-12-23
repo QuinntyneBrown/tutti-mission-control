@@ -10,6 +10,8 @@ test('research workflows are finite, portable and end with a review of every bra
   const files = readdirSync(directory).filter(name => name.endsWith('.workflow.json'))
   assert.ok(files.includes('01-interfaces.workflow.json'))
   assert.ok(files.includes('02-charts.workflow.json'))
+  assert.ok(files.includes('03-decisions.workflow.json'))
+  const guide = readFileSync(directory + '/README.md', 'utf8')
   for (const file of files) {
     const bytes = readFileSync(directory + '/' + file)
     assert.ok(bytes.length <= 1024 * 1024, file)
@@ -18,6 +20,9 @@ test('research workflows are finite, portable and end with a review of every bra
     assert.equal(version, 1)
     const { cards } = definition
     assert.ok(cards.length > 1 && cards.length <= 32, file)
+    const independent = cards.filter(card => card.after.length === 0).length
+    assert.ok(guide.includes('](' + file + ') | ' + independent + ' | ' +
+      (cards.length - independent - 1) + ' | 1 |'), file + ' guide counts')
     const seen = new Set()
     const leaves = new Set()
     for (const card of cards) {

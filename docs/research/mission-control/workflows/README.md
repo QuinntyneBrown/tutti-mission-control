@@ -8,6 +8,9 @@ Use a public web connection and an agent that supports research. Each file is a 
 | --- | ---: | ---: | ---: |
 | [Compare operational interfaces](01-interfaces.workflow.json) | 12 | 4 | 1 |
 | [Choose charts](02-charts.workflow.json) | 15 | 5 | 1 |
+| [Test operator decisions](03-decisions.workflow.json) | 15 | 5 | 1 |
+
+The third workflow includes a description of [the measured Tutti behavior](../tutti.md) and its data limits. Its first fifteen cards turn these into design questions, including what a free slot proves, how to inspect anonymous rows as they refresh and why a fault can disappear in a group of simultaneous events. Refresh the scenario if the data model changes.
 
 ## Run and inspect
 
