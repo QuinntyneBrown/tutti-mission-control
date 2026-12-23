@@ -1,399 +1,42 @@
 // Offline Review. Interval edits use illustrative archive observations. No machine or server is contacted.
 "use strict";
 (() => {
-  // shared/mission/intervalTime.ts
-  var origin = Date.UTC(2026, 11, 22, 10);
-  var dateTime = (at) => new Date(origin + at * 1e3).toISOString().slice(0, 19).replace("T", " ");
-  function readTime(raw) {
-    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d\d:\d\d)(:\d\d)?Z?$/.exec(raw.trim());
-    if (!match) return NaN;
-    const full = match[1] + "T" + match[2] + (match[3] || ":00");
-    const value = Date.parse(full + "Z");
-    return Number.isFinite(value) && value >= 0 && new Date(value).toISOString().slice(0, 19) === full ? (value - origin) / 1e3 : NaN;
-  }
-  function intervalDuration(seconds) {
-    if (!Number.isFinite(seconds) || seconds < 1) return "Check the times";
-    const values = [Math.floor(seconds / 86400), Math.floor(seconds % 86400 / 3600), Math.floor(seconds % 3600 / 60), seconds % 60];
-    return values.flatMap((n, i) => n ? [n + ["d", "h", "m", "s"][i]] : []).join(" ");
-  }
-  function timeError(value, name, now) {
-    const n = readTime(value);
-    if (!value.trim()) return "Enter " + (name === "start" ? "a start" : "an end") + " time.";
-    if (/[+-]\d\d:?\d\d$/.test(value.trim())) return "Convert the " + name + " to UTC. Remove the local offset.";
-    if (!Number.isFinite(n)) return "Enter a valid UTC " + name + " as YYYY-MM-DD HH:MM:SS.";
-    if (n > now) return "The " + name + " exceeds the current time of " + dateTime(now) + " UTC.";
-    return "";
-  }
-
-  // shared/mission/intervalExamples.ts
-  function initialDraft(config) {
-    const { loaded: loaded2, scene: scene2, now } = config;
-    const data = { machine: loaded2.machine, run: loaded2.run, from: dateTime(loaded2.start), until: dateTime(loaded2.end) };
-    const set = (a, b) => ({ from: dateTime(a), until: dateTime(b) });
-    switch (scene2) {
-      case "end before start":
-        return { ...data, ...set(360, 300) };
-      case "past current time":
-        return { ...data, ...set(600, now + 1) };
-      case "upper bound exceeded":
-        return { ...data, ...set(now + 1, now + 61) };
-      case "equal endpoints":
-        return { ...data, ...set(300, 300) };
-      case "missing start":
-        return { ...data, from: "" };
-      case "missing end":
-        return { ...data, until: "" };
-      case "impossible date":
-        return { ...data, from: "2026-02-30 10:00:00" };
-      case "invalid clock":
-        return { ...data, until: "2026-12-22 24:06:77" };
-      case "local offset":
-        return { ...data, until: "2026-12-22T05:11:00-05:00" };
-      case "two date errors":
-        return { ...data, from: "", until: "2026-12-22 10:18:59" };
-      case "scope required":
-        return { ...data, machine: "", run: 0 };
-      case "Air only":
-      case "incompatible run cleared":
-        return { ...data, machine: "MC-12", run: 0 };
-      case "compatible run":
-      case "offline source":
-        return { ...data, machine: "MC-18", run: 30 };
-      case "unreachable service":
-        return { ...data, machine: "MC-24", run: 31 };
-      case "no run choices":
-        return { ...data, machine: "MC-46", run: 0 };
-      case "reading another run":
-      case "retry Air":
-      case "completed check":
-        return { ...data, machine: "MC-12", run: 28, ...set(240, 540) };
-      case "one second":
-        return { ...data, ...set(119, 120) };
-      case "through current time":
-        return { ...data, machine: "MC-07", run: 0, ...set(0, now) };
-      case "last five minutes":
-        return { ...data, ...set(now - 300, now) };
-      case "same display name":
-        return { ...data, machine: "MC-07", run: 29 };
-      case "unfinished work":
-        return { ...data, machine: "MC-12", run: 33, ...set(615, now) };
-      case "previous date":
-        return { ...data, ...set(-36060, 60) };
-      case "submission to completion":
-        return { ...data, machine: "MC-18", run: 30, ...set(0, 660) };
-      case "full board selection":
-        return { ...data, machine: "", run: 27, ...set(15, 480) };
-      case "pasted timestamp":
-        return { ...data, from: "2026-12-22T10:02:00Z" };
-      case "before this run":
-        return { ...data, ...set(-300, -60) };
-      case "after completion":
-        return { ...data, ...set(670, 810) };
-      case "corrected timestamp":
-        return { ...data, ...set(116, 300) };
-      default:
-        return data;
-    }
-  }
-
-  // shared/mission/bindInterval.ts
-  function bindInterval(form, apply) {
-    const config = JSON.parse(form.dataset.settings);
-    const { loaded: loaded2, scene: scene2, now, items, sources: sources2 } = config;
-    const find = (s) => form.querySelector(s);
-    const controller = new AbortController(), opts = { signal: controller.signal };
-    const dialog = form.closest("[role=dialog]");
-    const submit = dialog.querySelector("[data-read-interval]");
-    const restore = find("[data-restore-interval]");
-    const machine = find("[data-archive-machine]");
-    const run2 = find("[data-archive-run]");
-    const start = find("#archive-start"), end = find("#archive-end");
-    const field = (key) => find("#archive-" + key);
-    const errors = find("[data-interval-errors]"), failure = find("[data-read-failure]");
-    const progress = find("[data-interval-busy]"), notice = find("[data-scope-change]");
-    const scopeName = (id) => sources2.find((m) => m.id === id)?.name || "Recorded source";
-    let pending = scene2 === "reading history" || scene2 === "reading another run";
-    let failed = scene2 === "read failed" || scene2 === "retry Air";
-    const denied = scene2 === "access ended";
-    let reads = pending || failed ? 1 : 0, timer = 0;
-    let touched = false;
-    form.dataset.reads = String(reads);
-    const chosen = () => items.find((r) => r.id === Number(run2.value));
-    const assign = (from, until) => {
-      start.value = dateTime(from);
-      end.value = dateTime(until);
-    };
-    const options = (selected) => {
-      const matches = items.filter((r) => !machine.value || machine.value === r.source);
-      run2.replaceChildren(new Option("All runs", "0"));
-      for (const r of matches) run2.add(new Option("#" + r.id + " · " + r.name + " · " + r.source, String(r.id)));
-      const keep = matches.some((r) => r.id === selected);
-      run2.value = keep ? String(selected) : "0";
-      notice.textContent = selected && !keep ? "Run #" + selected + " cleared. It belongs to another machine." : "";
-    };
-    function preview() {
-      const a = readTime(start.value), b = readTime(end.value), r = chosen();
-      const source = sources2.find((m) => m.id === (machine.value || r?.source));
-      const options2 = run2.options.length - 1;
-      const readable = source ? [source.name, source.id, source.health + " now"].join(" · ") : "Choose a machine or a run.";
-      find("[data-machine-feedback]").textContent = readable + (source ? " · Archive only" : "");
-      find("[data-run-feedback]").textContent = r ? (r.complete ? "Completed · " + dateTime(r.end) : "Submitted · " + dateTime(r.start)) + " UTC" + (r.complete ? "" : " · In progress") : !options2 ? "No runs on this machine. You can still check its measurements." : options2 + (options2 === 1 ? " run" : " runs") + " in scope";
-      find('[data-span="run"]').disabled = !r;
-      const valid = Number.isFinite(a + b) && a < b && b <= now;
-      const label = r ? "Run #" + r.id : source ? scopeName(source.id) + " · " + source.id : "Choose a scope";
-      find("[data-duration]").textContent = label + " · " + (valid ? intervalDuration(b - a) : "Check the times");
-      find("[data-interval-coverage]").textContent = !valid ? "Use two ordered endpoints through the current time." : r && b < r.start ? "This interval ends before submission. No run activity is expected." : r && r.complete && a > r.end ? "This interval starts after completion. Earlier readings may supply a baseline." : r && b < r.end ? "Through " + dateTime(b) + " UTC. Later reports stay hidden." : r && !r.complete ? "Includes both endpoints. This run has no completion report." : "Includes both endpoints. Review opens paused at the end.";
-      restore.disabled = pending || denied || machine.value === loaded2.machine && Number(run2.value) === loaded2.run && a === loaded2.start && b === loaded2.end && !failed;
-      find("[data-use-now]").disabled = b === now;
-    }
-    function validate(show) {
-      const a = readTime(start.value), b = readTime(end.value);
-      const issues = {
-        machine: machine.value || chosen() ? "" : "Select a machine or a run before loading.",
-        start: timeError(start.value, "start", now),
-        end: timeError(end.value, "end", now)
-      };
-      if (!issues.end && !issues.start && a >= b) issues.end = "End must be later than start.";
-      const invalid = Object.entries(issues).filter((pair) => pair[1]);
-      errors.replaceChildren();
-      errors.hidden = !show || !invalid.length;
-      if (!errors.hidden) {
-        const text = document.createElement("strong");
-        text.textContent = invalid.length === 1 ? "Correct one field" : "Correct " + invalid.length + " fields";
-        errors.append(text);
-      }
-      for (const [key, message] of Object.entries(issues)) {
-        const problem = find('[data-problem="' + key + '"]');
-        const shown = !!message && show;
-        if (shown) {
-          field(key).setAttribute("aria-invalid", "true");
-          field(key).setAttribute("aria-errormessage", problem.id);
-          const b2 = document.createElement("button");
-          b2.type = "button";
-          b2.dataset.fix = key;
-          b2.textContent = message;
-          errors.append(b2);
-        } else {
-          field(key).removeAttribute("aria-invalid");
-          field(key).removeAttribute("aria-errormessage");
-        }
-        problem.hidden = !shown;
-        problem.textContent = shown ? message : "";
-      }
-      if (show && issues.machine) run2.setAttribute("aria-invalid", "true");
-      else run2.removeAttribute("aria-invalid");
-      preview();
-      return !invalid.length;
-    }
-    function paint() {
-      form.setAttribute("aria-busy", String(pending));
-      find("fieldset").disabled = pending || denied;
-      progress.hidden = !pending;
-      submit.disabled = pending || denied;
-      submit.textContent = pending ? "Loading…" : failed ? "Retry interval" : "Load interval";
-      submit.hidden = denied;
-      restore.hidden = denied;
-      find("fieldset").hidden = denied;
-      find(".archive-interval__loaded").hidden = denied;
-      failure.hidden = !failed && !denied;
-      failure.textContent = denied ? "Review access ended. Close this dialog and sign in again." : failed ? "History could not be read. The previous interval is unchanged. Retry this interval or edit the selection." : "";
-      form.dataset.reads = String(reads);
-      preview();
-    }
-    const reset = (initial2 = false) => {
-      const draft = initial2 ? initialDraft(config) : { machine: loaded2.machine, run: loaded2.run, from: dateTime(loaded2.start), until: dateTime(loaded2.end) };
-      machine.value = draft.machine;
-      options(draft.run);
-      if (initial2 && scene2 === "incompatible run cleared") notice.textContent = "Run #30 cleared. It belongs to another machine.";
-      start.value = draft.from;
-      end.value = draft.until;
-      touched = initial2 && !validate(false);
-      validate(touched);
-      paint();
-    };
-    function edited() {
-      failed = false;
-      validate(touched);
-      paint();
-    }
-    const loadedScope = loaded2.run ? "#" + loaded2.run : loaded2.machine || "Board";
-    find("[data-loaded-summary]").textContent = loadedScope + " · " + dateTime(loaded2.start) + " – " + (dateTime(loaded2.end).slice(0, 10) === dateTime(loaded2.start).slice(0, 10) ? dateTime(loaded2.end).slice(11) : dateTime(loaded2.end)) + " UTC";
-    machine.replaceChildren(new Option("All machines", ""));
-    for (const m of sources2) machine.add(new Option(m.name + " · " + m.id, m.id));
-    reset(true);
-    form.addEventListener("input", (e) => {
-      if (e.target === start || e.target === end) edited();
-    }, opts);
-    form.addEventListener("change", (e) => {
-      if (e.target === machine) options(Number(run2.value));
-      if (e.target === run2) notice.textContent = "";
-      edited();
-    }, opts);
-    form.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn || pending || denied) return;
-      const { span, fix } = btn.dataset;
-      if (fix) {
-        field(fix).focus();
-        return;
-      }
-      if (btn === restore) {
-        failed = false;
-        reset();
-        notice.textContent = "Loaded selection restored.";
-        machine.focus();
-        return;
-      }
-      if (btn.hasAttribute("data-use-now")) {
-        end.value = dateTime(now);
-        end.focus();
-      } else if (span === "run") {
-        const r = chosen();
-        if (r) assign(r.start, r.complete && r.end > r.start ? r.end : now);
-      } else if (span) assign(now - Number(span), now);
-      else return;
-      edited();
-    }, opts);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (pending || denied) return;
-      touched = true;
-      if (!validate(true)) {
-        errors.focus();
-        return;
-      }
-      const request = { machine: machine.value, run: Number(run2.value), start: readTime(start.value), end: readTime(end.value) };
-      const fail = scene2 === "connection loss" && reads === 0;
-      reads++;
-      pending = true;
-      failed = false;
-      paint();
-      progress.focus();
-      timer = window.setTimeout(() => {
-        if (!form.isConnected || controller.signal.aborted) return;
-        pending = false;
-        if (fail) {
-          failed = true;
-          paint();
-          failure.focus();
-        } else apply(request);
-      }, 540);
-    }, opts);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }
-
-  // shared/mission/eventViews.ts
-  var reviewEvents = [
-    "Archive events · simultaneous observations",
-    "Archive events · failed job selected",
-    "Archive events · job start selected",
-    "Archive events · fault remains selected",
-    "Archive events · selected in table",
-    "Archive events · before the exchange",
-    "Archive events · after the exchange",
-    "Archive events · new job queued",
-    "Archive events · command unavailable",
-    "Archive events · parallel failures",
-    "Archive events · interruption selected",
-    "Archive events · late receipt",
-    "Archive events · only the boundary",
-    "Archive events · no faults at playhead"
+  // shared/mission/playbackViews.ts
+  var playbackViews = [
+    "Playback · table at current time",
+    "Playback · playing forward",
+    "Playback · playing backward",
+    "Playback · offline at completion",
+    "Playback · completion",
+    "Playback · submission",
+    "Playback · telemetry interruption",
+    "Playback · before the fault",
+    "Playback · execution begins",
+    "Playback · local queue entry",
+    "Playback · backward paused",
+    "Playback · fast review",
+    "Playback · edit UTC time",
+    "Playback · invalid UTC time",
+    "Playback · time outside interval",
+    "Playback · clean run",
+    "Playback · only one event",
+    "Playback · triple speed",
+    "Playback · reverse limit",
+    "Playback · one second left",
+    "Playback · one second after fault",
+    "Playback · reading at threshold",
+    "Playback · reading just stale",
+    "Playback · no reading yet",
+    "Playback · start without sampling",
+    "Playback · fresh reading",
+    "Playback · current contact separated",
+    "Playback · wrap to failure",
+    "Playback · several failures",
+    "Playback · overnight interval",
+    "Playback · exactly at the interval end"
   ];
-  var liveEvents = [
-    "Events · selected queue",
-    "Events · job started before report",
-    "Events · delayed observation",
-    "Events · equal observation times",
-    "Events · same delivery repeated",
-    "Events · no command history",
-    "Events · no faults for run",
-    "Events · waiting on approval",
-    "Events · unreported wait cause",
-    "Events · interrupted claimant",
-    "Events · resumed report",
-    "Events · command confirmed later",
-    "Events · matching machine names",
-    "Events · busy event log",
-    "Events · several faults",
-    "Events · outside the short range",
-    "Events · failed check",
-    "Events · failure evidence"
-  ];
-  var eventMode = (s) => liveEvents.includes(s) || reviewEvents.includes(s);
-
-  // shared/mission/eventExamples.ts
-  var entry = (delivery, at, text, job, received = at) => ({
-    delivery,
-    at,
-    text,
-    job,
-    received,
-    fault: /^(Failed|Interrupted)/.test(text)
-  });
-  function eventExamples(scene2, items) {
-    if (!eventMode(scene2)) return items;
-    const base = items.find((r) => r.id === 30);
-    const name = scene2.split(" · ")[1];
-    const other = items.find((r) => r.id === 33);
-    const make = (history2, jobs) => ({
-      ...base,
-      ref: jobs[0]?.id || "",
-      name: "Check release assets",
-      version: "Build v3.4",
-      assignment: "MC-07",
-      source: "MC-07",
-      executor: "",
-      history: history2,
-      jobs,
-      shared: void 0
-    });
-    const local = (rows2, id) => ({ id, executor: id === "C" ? "MC-12" : "MC-07", reports: rows2.filter((r) => r.job === id) });
-    if (reviewEvents.includes(scene2)) {
-      const failure = name === "parallel failures";
-      const delayed = name === "late receipt";
-      const rows2 = [
-        entry(1, 0, "Ready · Receipt saved"),
-        entry(2, 0, "Claimed · Connector confirmed"),
-        entry(3, 0, "Accepted · Checks created", "B"),
-        entry(4, 0, "Running · Check started", "B"),
-        entry(5, 0, "Accepted · Verification created", "C"),
-        entry(6, 0, "Queued · Waiting for capacity", "C"),
-        entry(7, 0, "Accepted · Preview created", "D"),
-        entry(8, 0, "Queued · Waiting for capacity", "D"),
-        entry(9, 0, "Running · Preview started", "D"),
-        entry(10, 55, "Failed · A required check failed", "B", delayed ? 97 : 55),
-        entry(11, 55, failure ? "Failed · Verification refused" : "Running · Verification started", "C", delayed ? 98 : 55),
-        name === "interruption selected" ? entry(12, 85, "Interrupted · Claimant disconnected") : entry(12, 105, "Queued · Waiting for approval", "E")
-      ].filter((e) => name !== "command unavailable" || !!e.job);
-      return [make(rows2, ["B", "C", "D", "E"].map((id) => local(rows2, id))), other];
-    }
-    const rows = [
-      entry(1, 250, "Ready · Receipt saved"),
-      entry(2, 300, "Claimed · Connector confirmed"),
-      entry(3, 320, "Accepted · Job created", "T-7830"),
-      entry(4, 410, "Blocked · Checking required approvals", "T-7830"),
-      entry(5, 650, name === "unreported wait cause" ? "Blocked" : "Blocked · Waiting for approval", "T-7830")
-    ];
-    if (!["waiting on approval", "unreported wait cause"].includes(name)) rows.push(entry(6, 700, "Queued · Waiting for capacity", "T-7830"));
-    if (!["waiting on approval", "unreported wait cause", "selected queue"].includes(name)) rows.push(
-      entry(7, name === "equal observation times" ? 700 : 735, "Running · Check started", "T-7830")
-    );
-    if (name === "delayed observation") rows.push(entry(8, 675, "Blocked · Approval pending", "T-7830", 815));
-    if (name === "same delivery repeated") rows.push({ ...rows[rows.length - 1] });
-    if (name === "command confirmed later") rows.push(entry(8, 810, "Running · Claim holder confirmed execution"));
-    if (["interrupted claimant", "resumed report", "several faults"].includes(name)) rows.push(entry(8, 755, "Interrupted · Lost contact with Studio"));
-    if (["resumed report", "several faults"].includes(name)) rows.push(entry(9, 800, "Resumed · Existing claim verified"));
-    if (["failed check", "failure evidence", "several faults"].includes(name)) rows.push(
-      entry(name === "several faults" ? 10 : 9, 849, "Failed · A required check failed", "T-7830")
-    );
-    if (name === "busy event log") for (let i = 0; i < 68; i++) rows.push(entry(i + 8, 748 + i * 2, "Running · File " + (i + 1) + " of 72 checked", "T-7830"));
-    const ordered = rows.filter((e) => name !== "no command history" || !!e.job).sort((a, b) => a.at - b.at || a.delivery - b.delivery);
-    return [make(ordered, [local(ordered, "T-7830")]), other];
-  }
+  var playbackMode = (s) => playbackViews.includes(s) ? s.split(" · ")[1] : "";
+  var sampleMode = (s) => ["reading at threshold", "reading just stale", "no reading yet", "start without sampling", "fresh reading"].includes(playbackMode(s));
 
   // shared/mission/intervalViews.ts
   var intervalViews = [
@@ -435,6 +78,45 @@
     "Interval · upper bound exceeded",
     "Interval · connection loss"
   ];
+
+  // shared/mission/eventViews.ts
+  var reviewEvents = [
+    "Archive events · simultaneous observations",
+    "Archive events · failed job selected",
+    "Archive events · job start selected",
+    "Archive events · fault remains selected",
+    "Archive events · selected in table",
+    "Archive events · before the exchange",
+    "Archive events · after the exchange",
+    "Archive events · new job queued",
+    "Archive events · command unavailable",
+    "Archive events · parallel failures",
+    "Archive events · interruption selected",
+    "Archive events · late receipt",
+    "Archive events · only the boundary",
+    "Archive events · no faults at playhead"
+  ];
+  var liveEvents = [
+    "Events · selected queue",
+    "Events · job started before report",
+    "Events · delayed observation",
+    "Events · equal observation times",
+    "Events · same delivery repeated",
+    "Events · no command history",
+    "Events · no faults for run",
+    "Events · waiting on approval",
+    "Events · unreported wait cause",
+    "Events · interrupted claimant",
+    "Events · resumed report",
+    "Events · command confirmed later",
+    "Events · matching machine names",
+    "Events · busy event log",
+    "Events · several faults",
+    "Events · outside the short range",
+    "Events · failed check",
+    "Events · failure evidence"
+  ];
+  var eventMode = (s) => liveEvents.includes(s) || reviewEvents.includes(s);
 
   // shared/mission/countViews.ts
   var countViews = [
@@ -1193,8 +875,10 @@
       cap: "Prompts · Test v2.0"
     }
   ];
+  var day = "2026-12-22";
   var clock = (t) => new Date(Date.UTC(2026, 11, 22, 10, 0, t)).toISOString().slice(11, 19);
   var stamp = (t) => new Date(Date.UTC(2026, 11, 22, 10, 0, t)).toISOString().slice(0, 19);
+  var seconds = (v) => (Date.parse(v + "Z") - Date.parse(day + "T10:00:00Z")) / 1e3;
   function history(start, queued, active, end, fail = "") {
     const list = [
       { at: start, text: "Ready · Receipt saved" },
@@ -1361,6 +1045,7 @@
     "Session expired",
     "Empty board",
     "Invalid issue",
+    ...playbackViews,
     ...intervalViews,
     ...inspectionViews.filter((s) => ["Run · missing phase boundary", "Run · queue entered twice", "Run · cancelled while blocked", "Run · unobserved middle", "Run · job ended before start", "Run · no open waits", "Run · start without queue", "Run · blocked after queue", "Run · replaced phase reason", "Run · blocked then queued", "Run · unknown queue entry", "Run · start unobserved", "Run · immediate start", "Run · workflow refused", "Run · permission withdrawn", "Run · answer private", "Run · explicit answer", "Run · bounded answer", "Run · sharing blocked", "Run · answer unavailable", "Run · reported failure", "Run · execution unreported", "Run · remote executor", "Run · same instant", "Run · repeat acknowledged", "Run · released issue", "Run · translated result", "Run · long local ID", "Run · many reports", "Run · same name", "Run · previous claimant"].includes(s)).map((s) => s.replace("Run · ", "Trace · ")),
     ...liveEvents,
@@ -1394,6 +1079,3311 @@
     ...boardChoices.slice(1),
     ...accessStates.filter((s) => !["Sign in", "Session expired", "Access denied"].includes(s))
   ];
+
+  // shared/mission/bindPlayback.ts
+  function bindPlayback(root, input, apply, interval) {
+    let s = { ...input };
+    const controller = new AbortController();
+    const opts = { signal: controller.signal };
+    const get2 = (selector) => root.querySelector(selector);
+    const field = (name) => get2('[aria-label="' + name + '"]');
+    const axis = field("Playhead"), time = field("Review time (UTC)");
+    const speed = field("Playback speed"), direction = field("Playback direction");
+    const previous = get2("[data-previous]"), next = get2("[data-next]");
+    const jump = get2("[data-jump-fault]"), play = get2("[data-play]");
+    const continuous = get2("[data-continuous]");
+    const note = get2("[data-playback-note]"), error = get2("[data-replay-error]");
+    const date = (v) => stamp(v).slice(0, 10);
+    const edge = () => s.direction > 0 ? s.end : s.start;
+    const limit = () => s.direction > 0 ? s.now : Math.min(0, s.start);
+    const inWindow = () => s.events.filter((e) => e.at >= s.start && e.at <= s.end);
+    const mode = playbackMode(input.scene);
+    let timer = 0, editing = false, cache = "";
+    const validate = (text = "") => {
+      error.hidden = !text;
+      error.textContent = text;
+      if (text) time.setAttribute("aria-invalid", "true");
+      else time.removeAttribute("aria-invalid");
+    };
+    function render() {
+      root.dataset.reviewSettings = JSON.stringify(s);
+      const events = inWindow();
+      previous.disabled = !events.some((e) => e.at < s.point);
+      next.disabled = !events.some((e) => e.at > s.point);
+      jump.disabled = !events.some((e) => e.fault);
+      play.disabled = s.continuous && s.point === limit();
+      const both = date(s.start) !== date(s.end);
+      const label = (v) => (both ? date(v).slice(5) + " · " : "") + clock(v);
+      get2("[data-replay-start]").textContent = label(s.start);
+      get2("[data-replay-end]").textContent = label(s.end);
+      get2("[data-review-date]").textContent = date(s.point);
+      axis.min = String(s.start);
+      axis.max = String(s.end);
+      axis.value = String(s.point);
+      axis.setAttribute("aria-valuetext", date(s.point) + " · " + clock(s.point) + " UTC");
+      if (!editing) time.value = clock(s.point);
+      direction.value = String(s.direction);
+      speed.value = String(s.rate);
+      continuous.checked = s.continuous;
+      get2("[data-playing]").hidden = !s.playing;
+      get2("[data-paused]").hidden = s.playing;
+      const elapsed2 = s.point - s.start;
+      const duration = (v) => Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0");
+      get2("[data-replay-position]").textContent = (s.playing ? "Playing" : "Paused") + " · " + duration(elapsed2) + " / " + duration(s.end - s.start);
+      const marker = [s.start, s.end, JSON.stringify(events)].join("|");
+      if (cache !== marker) {
+        cache = marker;
+        const ticks = get2("[data-ticks]");
+        ticks.replaceChildren();
+        const points = /* @__PURE__ */ new Map();
+        for (const e of events) points.set(e.at, e.fault || !!points.get(e.at));
+        for (const [v, fault] of points) {
+          const tick2 = document.createElement("span");
+          tick2.className = "replay-bar__tick" + (fault ? " replay-bar__tick--fault" : "");
+          tick2.style.left = 100 * (v - s.start) / Math.max(1, s.end - s.start) + "%";
+          ticks.append(tick2);
+        }
+      }
+      if (s.playing && !timer) timer = window.setInterval(tick, 1e3);
+      if (!s.playing && timer) {
+        clearInterval(timer);
+        timer = 0;
+      }
+    }
+    function send(message) {
+      if (message !== void 0) note.textContent = message;
+      render();
+      apply({ ...s });
+    }
+    function pause() {
+      if (s.playing) {
+        s.playing = false;
+        send("Paused at " + clock(s.point) + " UTC.");
+      }
+    }
+    function tick() {
+      if (!s.playing) return;
+      const v = s.point + s.direction * s.rate;
+      const bound = edge();
+      s.choice = 0;
+      if (s.continuous && s.direction * (v - bound) > 0 && bound !== limit()) {
+        const size = Math.max(1, s.end - s.start);
+        if (s.direction > 0) {
+          s.start = bound;
+          s.end = Math.min(s.now, bound + size);
+        } else {
+          s.end = bound;
+          s.start = Math.max(0, bound - size);
+        }
+      }
+      s.point = Math.min(s.end, Math.max(s.start, v));
+      if (s.point === edge() && (!s.continuous || edge() === limit())) {
+        s.playing = false;
+        send(s.direction > 0 ? "Reached the end." : "Reached the start.");
+      } else send();
+    }
+    function reset() {
+      editing = false;
+      validate();
+      time.value = clock(s.point);
+    }
+    function seek(v, seq = 0, prefix = "") {
+      reset();
+      s.playing = false;
+      s.point = v;
+      s.choice = seq;
+      const n = inWindow().filter((e) => e.at === v).length;
+      send(prefix + clock(v) + " UTC" + (n ? " · " + n + (n === 1 ? " event" : " events") : ""));
+    }
+    function typed() {
+      const value = time.value.trim();
+      const valid = /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(value);
+      const initial2 = seconds(date(s.point) + "T" + value);
+      const first = seconds(date(s.start) + "T" + value);
+      const v = initial2 >= s.start && initial2 <= s.end ? initial2 : first < s.start ? first + 86400 : first;
+      if (!valid || v < s.start || v > s.end) {
+        editing = true;
+        validate(!valid ? "Enter a UTC time as HH:MM:SS." : "Choose a time between " + clock(s.start) + " and " + clock(s.end) + " UTC.");
+        time.focus();
+        return;
+      }
+      seek(v);
+    }
+    root.addEventListener("click", (e) => e.stopPropagation(), opts);
+    root.addEventListener("change", (e) => e.stopPropagation(), opts);
+    get2("[data-interval-opener]").addEventListener("click", () => {
+      pause();
+      interval();
+    }, opts);
+    time.addEventListener("input", () => {
+      editing = true;
+      pause();
+      validate();
+    }, opts);
+    time.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "Escape") reset();
+        else typed();
+      }
+    }, opts);
+    get2("[data-apply-time]").addEventListener("click", typed, opts);
+    axis.addEventListener("input", (e) => {
+      e.stopPropagation();
+      seek(+axis.value);
+    }, opts);
+    previous.addEventListener("click", () => {
+      const e = inWindow().filter((e2) => e2.at < s.point).pop();
+      if (e) seek(e.at);
+    }, opts);
+    next.addEventListener("click", () => {
+      const e = inWindow().find((e2) => e2.at > s.point);
+      if (e) seek(e.at);
+    }, opts);
+    jump.addEventListener("click", () => {
+      const faults = inWindow().filter((e2) => e2.fault);
+      const after = faults.find((e2) => e2.at > s.point || e2.at === s.point && s.choice > 0 && e2.seq > s.choice);
+      const e = after || faults[0];
+      if (e) seek(e.at, e.seq, after ? "Fault · " : "First fault · ");
+    }, opts);
+    direction.addEventListener("change", () => {
+      s.direction = +direction.value;
+      send((s.direction > 0 ? "Forward" : "Backward") + " from " + clock(s.point) + " UTC.");
+    }, opts);
+    speed.addEventListener("change", () => {
+      s.rate = +speed.value;
+      send("Playback speed " + s.rate + "×.");
+    }, opts);
+    continuous.addEventListener("change", () => {
+      s.continuous = continuous.checked;
+      send(s.continuous ? "Continuous playback." : "Stop at interval edge.");
+    }, opts);
+    play.addEventListener("click", () => {
+      if (s.playing) {
+        pause();
+        return;
+      }
+      reset();
+      if (!s.continuous && s.point === edge()) s.point = s.direction > 0 ? s.start : s.end;
+      s.choice = 0;
+      s.playing = true;
+      send((s.direction > 0 ? "Forward" : "Backward") + " at " + s.rate + "×.");
+    }, opts);
+    render();
+    if (["invalid UTC time", "time outside interval", "edit UTC time"].includes(mode)) {
+      editing = true;
+      time.value = mode === "invalid UTC time" ? "10:62:11" : mode === "time outside interval" ? "10:11:01" : "10:02:50";
+      if (mode !== "edit UTC time") typed();
+      else note.textContent = "Enter to seek · Escape to cancel.";
+    }
+    return { pause, sync(next2) {
+      if (next2.start !== s.start || next2.end !== s.end || next2.run !== s.run || next2.machine !== s.machine) {
+        reset();
+        note.textContent = "";
+      }
+      s = { ...next2 };
+      render();
+    }, dispose() {
+      clearInterval(timer);
+      controller.abort();
+    } };
+  }
+
+  // trace-records.ts
+  var traceRecords = {
+    "Trace · blocked then queued": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · unknown queue entry": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · start unobserved": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · immediate start": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Running · Immediate start",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · workflow refused": {
+      "record": {
+        "id": 30,
+        "name": "Publish changes",
+        "source": "MC-07",
+        "executor": "",
+        "kind": "Workflow",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 241,
+            "text": "Failed · Build v3.4 is no longer approved on this machine",
+            "fault": true
+          }
+        ],
+        "ref": "",
+        "assignment": "Any eligible",
+        "version": "Build v3.4",
+        "refused": true
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · permission withdrawn": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 248,
+            "text": "Failed · Prompt permission withdrawn before start",
+            "fault": true
+          }
+        ],
+        "ref": "",
+        "assignment": "Any eligible",
+        "version": "",
+        "refused": true
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · answer private": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · explicit answer": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "shareRequested": true
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · bounded answer": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "shareRequested": true
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · sharing blocked": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "shareRequested": true,
+        "resultPolicy": "blocked"
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · answer unavailable": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "shareRequested": true
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · reported failure": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 50,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 56,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 66,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 70,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 100,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 400,
+            "text": "Failed · One required check failed",
+            "fault": true
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · execution unreported": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · remote executor": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "node-east-14",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · same instant": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 200,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 200,
+            "text": "Accepted · Local job confirmed",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · repeat acknowledged": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · released issue": {
+      "record": {
+        "id": 30,
+        "name": "Check the settings panel",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Issue",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "MC-07",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · translated result": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "shareRequested": true
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · long local ID": {
+      "record": {
+        "id": 30,
+        "name": "Check the release navigation on all supported screen widths",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 340,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 346,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 355,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 359,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 400,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 658,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "local-run-1c05874c-02b9-4171-9ba4-9beffacec15e",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · many reports": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 670,
+            "text": "Running · 1 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 675,
+            "text": "Running · 2 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 680,
+            "text": "Running · 3 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 685,
+            "text": "Running · 4 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 690,
+            "text": "Running · 5 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 695,
+            "text": "Running · 6 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 700,
+            "text": "Running · 7 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 705,
+            "text": "Running · 8 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 710,
+            "text": "Running · 9 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 715,
+            "text": "Running · 10 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 720,
+            "text": "Running · 11 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 725,
+            "text": "Running · 12 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 730,
+            "text": "Running · 13 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 735,
+            "text": "Running · 14 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 740,
+            "text": "Running · 15 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 745,
+            "text": "Running · 16 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 750,
+            "text": "Running · 17 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 755,
+            "text": "Running · 18 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 760,
+            "text": "Running · 19 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 765,
+            "text": "Running · 20 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 770,
+            "text": "Running · 21 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 775,
+            "text": "Running · 22 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Running · 23 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 785,
+            "text": "Running · 24 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 790,
+            "text": "Running · 25 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 795,
+            "text": "Running · 26 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 800,
+            "text": "Running · 27 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 805,
+            "text": "Running · 28 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 810,
+            "text": "Running · 29 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 815,
+            "text": "Running · 30 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 820,
+            "text": "Running · 31 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 825,
+            "text": "Running · 32 of 32 checks complete",
+            "fault": false
+          },
+          {
+            "at": 840,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": ""
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · same name": {
+      "record": {
+        "id": 30,
+        "name": "Generate release notes",
+        "source": "MC-18",
+        "executor": "MC-07",
+        "kind": "Workflow",
+        "history": [
+          {
+            "at": 0,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 6,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 116,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 120,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 170,
+            "text": "Interrupted · Telemetry gap",
+            "fault": true
+          },
+          {
+            "at": 300,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 360,
+            "text": "Resumed · Job status reconciled"
+          },
+          {
+            "at": 420,
+            "text": "Accepted · Verification job created",
+            "job": "T-7830B"
+          },
+          {
+            "at": 660,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "MC-18",
+        "version": "Build v3.4"
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Office",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Office",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · previous claimant": {
+      "record": {
+        "id": 30,
+        "name": "Generate release notes",
+        "source": "MC-18",
+        "executor": "MC-07",
+        "kind": "Workflow",
+        "history": [
+          {
+            "at": 0,
+            "text": "Ready · Receipt saved"
+          },
+          {
+            "at": 6,
+            "text": "Claimed · Connector confirmed"
+          },
+          {
+            "at": 116,
+            "text": "Accepted · Tutti job created"
+          },
+          {
+            "at": 120,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 170,
+            "text": "Interrupted · Telemetry gap",
+            "fault": true
+          },
+          {
+            "at": 300,
+            "text": "Running · Capacity available"
+          },
+          {
+            "at": 360,
+            "text": "Resumed · Job status reconciled"
+          },
+          {
+            "at": 420,
+            "text": "Accepted · Verification job created",
+            "job": "T-7830B"
+          },
+          {
+            "at": 660,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "MC-18",
+        "version": "Build v3.4"
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · missing phase boundary": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 260,
+                "text": "Blocked · Waiting for a prerequisite",
+                "fault": false
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · queue entered twice": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 350,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 410,
+            "text": "Blocked · Waiting for approval"
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 260,
+                "text": "Blocked · Waiting for a prerequisite",
+                "fault": false
+              },
+              {
+                "at": 350,
+                "text": "Queued · Waiting for capacity"
+              },
+              {
+                "at": 410,
+                "text": "Blocked · Waiting for approval"
+              },
+              {
+                "at": 545,
+                "text": "Queued · Waiting for capacity",
+                "fault": false
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · cancelled while blocked": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 350,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 410,
+            "text": "Blocked · Waiting for approval"
+          },
+          {
+            "at": 557,
+            "text": "Failed · Job stopped before it started",
+            "fault": true
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 260,
+                "text": "Blocked · Waiting for a prerequisite",
+                "fault": false
+              },
+              {
+                "at": 350,
+                "text": "Queued · Waiting for capacity"
+              },
+              {
+                "at": 410,
+                "text": "Blocked · Waiting for approval"
+              },
+              {
+                "at": 545,
+                "text": "Cancelled · Cancelled locally"
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · unobserved middle": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 340,
+            "text": "Gap · Local history incomplete"
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 260,
+                "text": "Blocked · Waiting for a prerequisite",
+                "fault": false
+              },
+              {
+                "at": 340,
+                "text": "Gap · Local history incomplete"
+              },
+              {
+                "at": 545,
+                "text": "Queued · Waiting for capacity",
+                "fault": false
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · job ended before start": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 755,
+            "text": "Failed · Job stopped before it started",
+            "fault": true
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 545,
+                "text": "Queued · Waiting for capacity",
+                "fault": false
+              },
+              {
+                "at": 749,
+                "text": "Failed · Resource unavailable"
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · no open waits": {
+      "record": {
+        "id": 30,
+        "name": "Verify the build",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Workflow",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "Build v3.4",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 260,
+                "text": "Blocked · Waiting for a prerequisite",
+                "fault": false
+              },
+              {
+                "at": 350,
+                "text": "Queued · Waiting for capacity"
+              },
+              {
+                "at": 410,
+                "text": "Blocked · Waiting for approval"
+              },
+              {
+                "at": 545,
+                "text": "Queued · Waiting for capacity",
+                "fault": false
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          },
+          {
+            "id": "T-7830B",
+            "executor": "MC-07",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 545,
+                "text": "Queued · Waiting for capacity",
+                "fault": false
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · start without queue": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · blocked after queue": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 270,
+            "text": "Queued · Waiting for capacity"
+          },
+          {
+            "at": 369,
+            "text": "Blocked · Waiting for approval"
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 270,
+                "text": "Queued · Waiting for capacity"
+              },
+              {
+                "at": 369,
+                "text": "Blocked · Waiting for approval"
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    },
+    "Trace · replaced phase reason": {
+      "record": {
+        "id": 30,
+        "name": "Check the release preview",
+        "source": "MC-07",
+        "executor": "MC-12",
+        "kind": "Job",
+        "history": [
+          {
+            "at": 200,
+            "text": "Ready · Receipt saved",
+            "fault": false
+          },
+          {
+            "at": 206,
+            "text": "Claimed · Connector confirmed",
+            "fault": false
+          },
+          {
+            "at": 244,
+            "text": "Accepted · Tutti job created",
+            "fault": false
+          },
+          {
+            "at": 260,
+            "text": "Blocked · Waiting for a prerequisite",
+            "fault": false
+          },
+          {
+            "at": 545,
+            "text": "Queued · Waiting for capacity",
+            "fault": false
+          },
+          {
+            "at": 579,
+            "text": "Queued · Waiting for a compatible machine"
+          },
+          {
+            "at": 665,
+            "text": "Running · Capacity available",
+            "fault": false
+          },
+          {
+            "at": 780,
+            "text": "Succeeded · Work complete",
+            "fault": false
+          }
+        ],
+        "ref": "T-7830",
+        "assignment": "Any eligible",
+        "version": "",
+        "jobs": [
+          {
+            "id": "T-7830",
+            "executor": "MC-12",
+            "reports": [
+              {
+                "at": 244,
+                "text": "Accepted · Tutti job created",
+                "fault": false
+              },
+              {
+                "at": 260,
+                "text": "Blocked · Waiting for a prerequisite",
+                "fault": false
+              },
+              {
+                "at": 545,
+                "text": "Queued · Waiting for capacity",
+                "fault": false
+              },
+              {
+                "at": 579,
+                "text": "Queued · Waiting for a compatible machine"
+              },
+              {
+                "at": 665,
+                "text": "Running · Capacity available",
+                "fault": false
+              },
+              {
+                "at": 780,
+                "text": "Succeeded · Work complete",
+                "fault": false
+              }
+            ]
+          }
+        ]
+      },
+      "fleet": [
+        {
+          "id": "MC-07",
+          "name": "Studio",
+          "health": "Online",
+          "age": 3,
+          "cap": "Prompts · Build v3.4 · Test v2.1"
+        },
+        {
+          "id": "MC-12",
+          "name": "Air",
+          "health": "Online",
+          "age": 8,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-18",
+          "name": "Mini",
+          "health": "Offline",
+          "age": 218,
+          "cap": "Prompts · Build v3.4"
+        },
+        {
+          "id": "MC-24",
+          "name": "Pro",
+          "health": "Unreachable",
+          "age": 12,
+          "cap": "Prompts · Test v2.0"
+        }
+      ]
+    }
+  };
+
+  // shared/mission/intervalTime.ts
+  var origin = Date.UTC(2026, 11, 22, 10);
+  var dateTime = (at) => new Date(origin + at * 1e3).toISOString().slice(0, 19).replace("T", " ");
+  function readTime(raw) {
+    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d\d:\d\d)(:\d\d)?Z?$/.exec(raw.trim());
+    if (!match) return NaN;
+    const full = match[1] + "T" + match[2] + (match[3] || ":00");
+    const value = Date.parse(full + "Z");
+    return Number.isFinite(value) && value >= 0 && new Date(value).toISOString().slice(0, 19) === full ? (value - origin) / 1e3 : NaN;
+  }
+  function intervalDuration(seconds2) {
+    if (!Number.isFinite(seconds2) || seconds2 < 1) return "Check the times";
+    const values = [Math.floor(seconds2 / 86400), Math.floor(seconds2 % 86400 / 3600), Math.floor(seconds2 % 3600 / 60), seconds2 % 60];
+    return values.flatMap((n, i) => n ? [n + ["d", "h", "m", "s"][i]] : []).join(" ");
+  }
+  function timeError(value, name, now) {
+    const n = readTime(value);
+    if (!value.trim()) return "Enter " + (name === "start" ? "a start" : "an end") + " time.";
+    if (/[+-]\d\d:?\d\d$/.test(value.trim())) return "Convert the " + name + " to UTC. Remove the local offset.";
+    if (!Number.isFinite(n)) return "Enter a valid UTC " + name + " as YYYY-MM-DD HH:MM:SS.";
+    if (n > now) return "The " + name + " exceeds the current time of " + dateTime(now) + " UTC.";
+    return "";
+  }
+
+  // shared/mission/intervalExamples.ts
+  function initialDraft(config) {
+    const { loaded: loaded2, scene: scene2, now } = config;
+    const data = { machine: loaded2.machine, run: loaded2.run, from: dateTime(loaded2.start), until: dateTime(loaded2.end) };
+    const set = (a, b) => ({ from: dateTime(a), until: dateTime(b) });
+    switch (scene2) {
+      case "end before start":
+        return { ...data, ...set(360, 300) };
+      case "past current time":
+        return { ...data, ...set(600, now + 1) };
+      case "upper bound exceeded":
+        return { ...data, ...set(now + 1, now + 61) };
+      case "equal endpoints":
+        return { ...data, ...set(300, 300) };
+      case "missing start":
+        return { ...data, from: "" };
+      case "missing end":
+        return { ...data, until: "" };
+      case "impossible date":
+        return { ...data, from: "2026-02-30 10:00:00" };
+      case "invalid clock":
+        return { ...data, until: "2026-12-22 24:06:77" };
+      case "local offset":
+        return { ...data, until: "2026-12-22T05:11:00-05:00" };
+      case "two date errors":
+        return { ...data, from: "", until: "2026-12-22 10:18:59" };
+      case "scope required":
+        return { ...data, machine: "", run: 0 };
+      case "Air only":
+      case "incompatible run cleared":
+        return { ...data, machine: "MC-12", run: 0 };
+      case "compatible run":
+      case "offline source":
+        return { ...data, machine: "MC-18", run: 30 };
+      case "unreachable service":
+        return { ...data, machine: "MC-24", run: 31 };
+      case "no run choices":
+        return { ...data, machine: "MC-46", run: 0 };
+      case "reading another run":
+      case "retry Air":
+      case "completed check":
+        return { ...data, machine: "MC-12", run: 28, ...set(240, 540) };
+      case "one second":
+        return { ...data, ...set(119, 120) };
+      case "through current time":
+        return { ...data, machine: "MC-07", run: 0, ...set(0, now) };
+      case "last five minutes":
+        return { ...data, ...set(now - 300, now) };
+      case "same display name":
+        return { ...data, machine: "MC-07", run: 29 };
+      case "unfinished work":
+        return { ...data, machine: "MC-12", run: 33, ...set(615, now) };
+      case "previous date":
+        return { ...data, ...set(-36060, 60) };
+      case "submission to completion":
+        return { ...data, machine: "MC-18", run: 30, ...set(0, 660) };
+      case "full board selection":
+        return { ...data, machine: "", run: 27, ...set(15, 480) };
+      case "pasted timestamp":
+        return { ...data, from: "2026-12-22T10:02:00Z" };
+      case "before this run":
+        return { ...data, ...set(-300, -60) };
+      case "after completion":
+        return { ...data, ...set(670, 810) };
+      case "corrected timestamp":
+        return { ...data, ...set(116, 300) };
+      default:
+        return data;
+    }
+  }
+
+  // shared/mission/bindInterval.ts
+  function bindInterval(form, apply) {
+    const config = JSON.parse(form.dataset.settings);
+    const { loaded: loaded2, scene: scene2, now, items, sources: sources2 } = config;
+    const find = (s) => form.querySelector(s);
+    const controller = new AbortController(), opts = { signal: controller.signal };
+    const dialog = form.closest("[role=dialog]");
+    const submit = dialog.querySelector("[data-read-interval]");
+    const restore = find("[data-restore-interval]");
+    const machine = find("[data-archive-machine]");
+    const run2 = find("[data-archive-run]");
+    const start = find("#archive-start"), end = find("#archive-end");
+    const field = (key) => find("#archive-" + key);
+    const errors = find("[data-interval-errors]"), failure = find("[data-read-failure]");
+    const progress = find("[data-interval-busy]"), notice = find("[data-scope-change]");
+    const scopeName = (id) => sources2.find((m) => m.id === id)?.name || "Recorded source";
+    let pending = scene2 === "reading history" || scene2 === "reading another run";
+    let failed = scene2 === "read failed" || scene2 === "retry Air";
+    const denied = scene2 === "access ended";
+    let reads = pending || failed ? 1 : 0, timer = 0;
+    let touched = false;
+    form.dataset.reads = String(reads);
+    const chosen = () => items.find((r) => r.id === Number(run2.value));
+    const assign = (from, until) => {
+      start.value = dateTime(from);
+      end.value = dateTime(until);
+    };
+    const options = (selected) => {
+      const matches = items.filter((r) => !machine.value || machine.value === r.source);
+      run2.replaceChildren(new Option("All runs", "0"));
+      for (const r of matches) run2.add(new Option("#" + r.id + " · " + r.name + " · " + r.source, String(r.id)));
+      const keep = matches.some((r) => r.id === selected);
+      run2.value = keep ? String(selected) : "0";
+      notice.textContent = selected && !keep ? "Run #" + selected + " cleared. It belongs to another machine." : "";
+    };
+    function preview() {
+      const a = readTime(start.value), b = readTime(end.value), r = chosen();
+      const source = sources2.find((m) => m.id === (machine.value || r?.source));
+      const options2 = run2.options.length - 1;
+      const readable = source ? [source.name, source.id, source.health + " now"].join(" · ") : "Choose a machine or a run.";
+      find("[data-machine-feedback]").textContent = readable + (source ? " · Archive only" : "");
+      find("[data-run-feedback]").textContent = r ? (r.complete ? "Completed · " + dateTime(r.end) : "Submitted · " + dateTime(r.start)) + " UTC" + (r.complete ? "" : " · In progress") : !options2 ? "No runs on this machine. You can still check its measurements." : options2 + (options2 === 1 ? " run" : " runs") + " in scope";
+      find('[data-span="run"]').disabled = !r;
+      const valid = Number.isFinite(a + b) && a < b && b <= now;
+      const label = r ? "Run #" + r.id : source ? scopeName(source.id) + " · " + source.id : "Choose a scope";
+      find("[data-duration]").textContent = label + " · " + (valid ? intervalDuration(b - a) : "Check the times");
+      find("[data-interval-coverage]").textContent = !valid ? "Use two ordered endpoints through the current time." : r && b < r.start ? "This interval ends before submission. No run activity is expected." : r && r.complete && a > r.end ? "This interval starts after completion. Earlier readings may supply a baseline." : r && b < r.end ? "Through " + dateTime(b) + " UTC. Later reports stay hidden." : r && !r.complete ? "Includes both endpoints. This run has no completion report." : "Includes both endpoints. Review opens paused at the end.";
+      restore.disabled = pending || denied || machine.value === loaded2.machine && Number(run2.value) === loaded2.run && a === loaded2.start && b === loaded2.end && !failed;
+      find("[data-use-now]").disabled = b === now;
+    }
+    function validate(show) {
+      const a = readTime(start.value), b = readTime(end.value);
+      const issues = {
+        machine: machine.value || chosen() ? "" : "Select a machine or a run before loading.",
+        start: timeError(start.value, "start", now),
+        end: timeError(end.value, "end", now)
+      };
+      if (!issues.end && !issues.start && a >= b) issues.end = "End must be later than start.";
+      const invalid = Object.entries(issues).filter((pair) => pair[1]);
+      errors.replaceChildren();
+      errors.hidden = !show || !invalid.length;
+      if (!errors.hidden) {
+        const text = document.createElement("strong");
+        text.textContent = invalid.length === 1 ? "Correct one field" : "Correct " + invalid.length + " fields";
+        errors.append(text);
+      }
+      for (const [key, message] of Object.entries(issues)) {
+        const problem = find('[data-problem="' + key + '"]');
+        const shown = !!message && show;
+        if (shown) {
+          field(key).setAttribute("aria-invalid", "true");
+          field(key).setAttribute("aria-errormessage", problem.id);
+          const b2 = document.createElement("button");
+          b2.type = "button";
+          b2.dataset.fix = key;
+          b2.textContent = message;
+          errors.append(b2);
+        } else {
+          field(key).removeAttribute("aria-invalid");
+          field(key).removeAttribute("aria-errormessage");
+        }
+        problem.hidden = !shown;
+        problem.textContent = shown ? message : "";
+      }
+      if (show && issues.machine) run2.setAttribute("aria-invalid", "true");
+      else run2.removeAttribute("aria-invalid");
+      preview();
+      return !invalid.length;
+    }
+    function paint() {
+      form.setAttribute("aria-busy", String(pending));
+      find("fieldset").disabled = pending || denied;
+      progress.hidden = !pending;
+      submit.disabled = pending || denied;
+      submit.textContent = pending ? "Loading…" : failed ? "Retry interval" : "Load interval";
+      submit.hidden = denied;
+      restore.hidden = denied;
+      find("fieldset").hidden = denied;
+      find(".archive-interval__loaded").hidden = denied;
+      failure.hidden = !failed && !denied;
+      failure.textContent = denied ? "Review access ended. Close this dialog and sign in again." : failed ? "History could not be read. The previous interval is unchanged. Retry this interval or edit the selection." : "";
+      form.dataset.reads = String(reads);
+      preview();
+    }
+    const reset = (initial2 = false) => {
+      const draft = initial2 ? initialDraft(config) : { machine: loaded2.machine, run: loaded2.run, from: dateTime(loaded2.start), until: dateTime(loaded2.end) };
+      machine.value = draft.machine;
+      options(draft.run);
+      if (initial2 && scene2 === "incompatible run cleared") notice.textContent = "Run #30 cleared. It belongs to another machine.";
+      start.value = draft.from;
+      end.value = draft.until;
+      touched = initial2 && !validate(false);
+      validate(touched);
+      paint();
+    };
+    function edited() {
+      failed = false;
+      validate(touched);
+      paint();
+    }
+    const loadedScope = loaded2.run ? "#" + loaded2.run : loaded2.machine || "Board";
+    find("[data-loaded-summary]").textContent = loadedScope + " · " + dateTime(loaded2.start) + " – " + (dateTime(loaded2.end).slice(0, 10) === dateTime(loaded2.start).slice(0, 10) ? dateTime(loaded2.end).slice(11) : dateTime(loaded2.end)) + " UTC";
+    machine.replaceChildren(new Option("All machines", ""));
+    for (const m of sources2) machine.add(new Option(m.name + " · " + m.id, m.id));
+    reset(true);
+    form.addEventListener("input", (e) => {
+      if (e.target === start || e.target === end) edited();
+    }, opts);
+    form.addEventListener("change", (e) => {
+      if (e.target === machine) options(Number(run2.value));
+      if (e.target === run2) notice.textContent = "";
+      edited();
+    }, opts);
+    form.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || pending || denied) return;
+      const { span, fix } = btn.dataset;
+      if (fix) {
+        field(fix).focus();
+        return;
+      }
+      if (btn === restore) {
+        failed = false;
+        reset();
+        notice.textContent = "Loaded selection restored.";
+        machine.focus();
+        return;
+      }
+      if (btn.hasAttribute("data-use-now")) {
+        end.value = dateTime(now);
+        end.focus();
+      } else if (span === "run") {
+        const r = chosen();
+        if (r) assign(r.start, r.complete && r.end > r.start ? r.end : now);
+      } else if (span) assign(now - Number(span), now);
+      else return;
+      edited();
+    }, opts);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (pending || denied) return;
+      touched = true;
+      if (!validate(true)) {
+        errors.focus();
+        return;
+      }
+      const request = { machine: machine.value, run: Number(run2.value), start: readTime(start.value), end: readTime(end.value) };
+      const fail = scene2 === "connection loss" && reads === 0;
+      reads++;
+      pending = true;
+      failed = false;
+      paint();
+      progress.focus();
+      timer = window.setTimeout(() => {
+        if (!form.isConnected || controller.signal.aborted) return;
+        pending = false;
+        if (fail) {
+          failed = true;
+          paint();
+          failure.focus();
+        } else apply(request);
+      }, 540);
+    }, opts);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }
+
+  // shared/mission/eventExamples.ts
+  var entry = (delivery, at, text, job, received = at) => ({
+    delivery,
+    at,
+    text,
+    job,
+    received,
+    fault: /^(Failed|Interrupted)/.test(text)
+  });
+  function eventExamples(scene2, items) {
+    if (!eventMode(scene2)) return items;
+    const base = items.find((r) => r.id === 30);
+    const name = scene2.split(" · ")[1];
+    const other = items.find((r) => r.id === 33);
+    const make = (history2, jobs) => ({
+      ...base,
+      ref: jobs[0]?.id || "",
+      name: "Check release assets",
+      version: "Build v3.4",
+      assignment: "MC-07",
+      source: "MC-07",
+      executor: "",
+      history: history2,
+      jobs,
+      shared: void 0
+    });
+    const local = (rows2, id) => ({ id, executor: id === "C" ? "MC-12" : "MC-07", reports: rows2.filter((r) => r.job === id) });
+    if (reviewEvents.includes(scene2)) {
+      const failure = name === "parallel failures";
+      const delayed = name === "late receipt";
+      const rows2 = [
+        entry(1, 0, "Ready · Receipt saved"),
+        entry(2, 0, "Claimed · Connector confirmed"),
+        entry(3, 0, "Accepted · Checks created", "B"),
+        entry(4, 0, "Running · Check started", "B"),
+        entry(5, 0, "Accepted · Verification created", "C"),
+        entry(6, 0, "Queued · Waiting for capacity", "C"),
+        entry(7, 0, "Accepted · Preview created", "D"),
+        entry(8, 0, "Queued · Waiting for capacity", "D"),
+        entry(9, 0, "Running · Preview started", "D"),
+        entry(10, 55, "Failed · A required check failed", "B", delayed ? 97 : 55),
+        entry(11, 55, failure ? "Failed · Verification refused" : "Running · Verification started", "C", delayed ? 98 : 55),
+        name === "interruption selected" ? entry(12, 85, "Interrupted · Claimant disconnected") : entry(12, 105, "Queued · Waiting for approval", "E")
+      ].filter((e) => name !== "command unavailable" || !!e.job);
+      return [make(rows2, ["B", "C", "D", "E"].map((id) => local(rows2, id))), other];
+    }
+    const rows = [
+      entry(1, 250, "Ready · Receipt saved"),
+      entry(2, 300, "Claimed · Connector confirmed"),
+      entry(3, 320, "Accepted · Job created", "T-7830"),
+      entry(4, 410, "Blocked · Checking required approvals", "T-7830"),
+      entry(5, 650, name === "unreported wait cause" ? "Blocked" : "Blocked · Waiting for approval", "T-7830")
+    ];
+    if (!["waiting on approval", "unreported wait cause"].includes(name)) rows.push(entry(6, 700, "Queued · Waiting for capacity", "T-7830"));
+    if (!["waiting on approval", "unreported wait cause", "selected queue"].includes(name)) rows.push(
+      entry(7, name === "equal observation times" ? 700 : 735, "Running · Check started", "T-7830")
+    );
+    if (name === "delayed observation") rows.push(entry(8, 675, "Blocked · Approval pending", "T-7830", 815));
+    if (name === "same delivery repeated") rows.push({ ...rows[rows.length - 1] });
+    if (name === "command confirmed later") rows.push(entry(8, 810, "Running · Claim holder confirmed execution"));
+    if (["interrupted claimant", "resumed report", "several faults"].includes(name)) rows.push(entry(8, 755, "Interrupted · Lost contact with Studio"));
+    if (["resumed report", "several faults"].includes(name)) rows.push(entry(9, 800, "Resumed · Existing claim verified"));
+    if (["failed check", "failure evidence", "several faults"].includes(name)) rows.push(
+      entry(name === "several faults" ? 10 : 9, 849, "Failed · A required check failed", "T-7830")
+    );
+    if (name === "busy event log") for (let i = 0; i < 68; i++) rows.push(entry(i + 8, 748 + i * 2, "Running · File " + (i + 1) + " of 72 checked", "T-7830"));
+    const ordered = rows.filter((e) => name !== "no command history" || !!e.job).sort((a, b) => a.at - b.at || a.delivery - b.delivery);
+    return [make(ordered, [local(ordered, "T-7830")]), other];
+  }
 
   // shared/mission/runEvidence.ts
   var kind = (row) => row?.text.split(" · ")[0] || "";
@@ -2154,7 +5144,523 @@
     '<li data-history-row="true" data-fault="true" data-delivery="11" data-sequence="11" tabindex="-1" data-at="55"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>C · Failed</strong><time class="mono" dateTime="2026-12-22T10:00:55Z">10:00:55</time></div><p>Verification refused</p><small>#30 · Studio · MC-07 · Report 11 · Delivery 11</small></div></li>',
     '<div class="run-inspection__notice" data-tone="warning"><p>Reporting interrupted. The original claim is retained. Do not start a replacement.</p></div>',
     '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Studio · MC-07</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:01:25 UTC</dd></div></dl>',
-    '<li data-history-row="true" data-fault="true" data-delivery="12" data-sequence="12" tabindex="-1" data-at="85"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Interrupted</strong><time class="mono" dateTime="2026-12-22T10:01:25Z">10:01:25</time></div><p>Claimant disconnected</p><small>#30 · Studio · MC-07 · Report 12 · Delivery 12</small></div></li>'
+    '<li data-history-row="true" data-fault="true" data-delivery="12" data-sequence="12" tabindex="-1" data-at="85"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Interrupted</strong><time class="mono" dateTime="2026-12-22T10:01:25Z">10:01:25</time></div><p>Claimant disconnected</p><small>#30 · Studio · MC-07 · Report 12 · Delivery 12</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="normal">Ready</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release preview</bdi></h3>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Receipt</span><span class="mono">10:03:20</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Awaiting claim</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="14" data-sequence="1" tabindex="-1" data-at="200"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Ready</strong><time class="mono" dateTime="2026-12-22T10:03:20Z">10:03:20</time></div><p>Receipt saved</p><small>#30 · Board · Report 1 · Delivery 14</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="warning">Claimed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release preview</bdi></h3>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:03:26 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Claim</span><span class="mono">10:03:26</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="16" data-sequence="2" tabindex="-1" data-at="206"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Claimed</strong><time class="mono" dateTime="2026-12-22T10:03:26Z">10:03:26</time></div><p>Connector confirmed</p><small>#30 · Studio · MC-07 · Report 2 · Delivery 16</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:04:04 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Tutti job</span><span class="mono">10:04:04</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:04 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:04:04 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Awaiting a job report</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl></details></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="19" data-sequence="3" tabindex="-1" data-at="244"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Accepted</strong><time class="mono" dateTime="2026-12-22T10:04:04Z">10:04:04</time></div><p>Tutti job created</p><small>#30 · Studio · MC-07 · Report 3 · Delivery 19</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="warning"><p>Blocked · Waiting for a prerequisite. The board still holds the claim.</p></div><button class="btn btn--sm" data-find-waits="true">Inspect wait</button>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:20 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="true" data-oldest="true" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="warning">Blocked</strong></div><p class="run-jobs__reason">Waiting for a prerequisite</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:04:20 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:04:20 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:04:20 UTC → 10:04:20 UTC</span><p>Waiting for a prerequisite</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="21" data-sequence="4" tabindex="-1" data-at="260"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Blocked</strong><time class="mono" dateTime="2026-12-22T10:04:20Z">10:04:20</time></div><p>Waiting for a prerequisite</p><small>#30 · Studio · MC-07 · Report 4 · Delivery 21</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:09:05 UTC</p>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">4m 45s</span></div><div class="wait-evidence__open"><p>Queued for <strong data-phase-age="true">0s</strong> in this phase</p><p class="run-inspection__muted">Open at playhead · 10:09:05 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:09:05 UTC</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked</strong><span class="mono" data-wait-span="true">4m 45s</span></div><span class="mono">10:04:20 UTC → 10:09:05 UTC</span><p>Waiting for a prerequisite</p></li>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:09:05 UTC → 10:09:05 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="29" data-sequence="5" tabindex="-1" data-at="545"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:09:05Z">10:09:05</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 29</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="normal">Running</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release preview</bdi></h3>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:05 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Start</span><span class="mono">10:11:05</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div><div class="wait-evidence__strip" aria-hidden="true"><span data-phase="Blocked" style="flex-grow:285"></span><span data-phase="Queued" style="flex-grow:120"></span></div>',
+    '<dl class="run-jobs__times"><div><dt data-phase="Blocked">Blocked</dt><dd class="mono" data-wait="Blocked">4m 45s</dd></div><div><dt data-phase="Queued">Queued</dt><dd class="mono" data-wait="Queued">2m</dd></div><div><dt data-phase="Total waiting">Total waiting</dt><dd class="mono" data-wait="Total waiting">6m 45s</dd></div></dl><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:09:05 UTC</dd></div><div><dt>Started</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">2m</span></div><span class="mono">10:09:05 UTC → 10:11:05 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="39" data-sequence="6" tabindex="-1" data-at="665"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:05Z">10:11:05</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 39</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="success">Succeeded</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release preview</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div><div class="wait-evidence__strip" aria-hidden="true"><span data-phase="Blocked" style="flex-grow:285"></span><span data-phase="Queued" style="flex-grow:120"></span></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="44" data-sequence="7" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 7 · Delivery 44</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Incomplete timing</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div></dl><p>Queue entry not observed.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>10:11:05 UTC</dd></div></dl></details></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="37" data-sequence="4" tabindex="-1" data-at="665"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:05Z">10:11:05</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 4 · Delivery 37</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Incomplete timing</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="42" data-sequence="5" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 42</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:09:05 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-history-row="true" data-fault="false" data-delivery="28" data-sequence="4" tabindex="-1" data-at="545"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:09:05Z">10:09:05</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 4 · Delivery 28</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Incomplete timing</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div></dl><p>Start time not reported.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">Unknown</span></div><span class="mono">10:09:05 UTC → Unknown</span><p>Waiting for capacity</p></li>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>Immediate start</p></div>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Start</span><span class="mono">10:09:05</span></li>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">Immediate start</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">0s</dd></div></dl><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:09:05 UTC</dd></div><div><dt>Started</dt><dd>10:09:05 UTC</dd></div></dl>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:09:05 UTC → 10:09:05 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="29" data-sequence="5" tabindex="-1" data-at="545"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:09:05Z">10:09:05</time></div><p>Immediate start</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 29</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="43" data-sequence="6" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 43</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="normal">Ready</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Publish changes</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Awaiting claim</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="warning">Claimed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Publish changes</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="danger">Failed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Publish changes</bdi></h3>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:04:01 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="danger"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><p>Build v3.4 is no longer approved on this machine. No Tutti job was created.</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:01 UTC</dd></div></dl>',
+    '<section class="run-jobs" aria-labelledby="run-jobs"><h3 tabindex="-1" id="run-jobs">Confirmed Tutti jobs <span class="mono">0</span></h3><p class="run-inspection__empty">Start refused before creating a local job.</p>',
+    '<li data-history-row="true" data-fault="true" data-delivery="19" data-sequence="3" tabindex="-1" data-at="241"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Failed</strong><time class="mono" dateTime="2026-12-22T10:04:01Z">10:04:01</time></div><p>Build v3.4 is no longer approved on this machine</p><small>#30 · Studio · MC-07 · Report 3 · Delivery 19</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="danger">Failed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release preview</bdi></h3>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:04:08 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="danger"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><p>Prompt permission withdrawn before start. No Tutti job was created.</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:08 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="true" data-delivery="20" data-sequence="3" tabindex="-1" data-at="248"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Failed</strong><time class="mono" dateTime="2026-12-22T10:04:08Z">10:04:08</time></div><p>Prompt permission withdrawn before start</p><small>#30 · Studio · MC-07 · Report 3 · Delivery 20</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:05:40 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Receipt</span><span class="mono">10:05:40</span></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="22" data-sequence="1" tabindex="-1" data-at="340"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Ready</strong><time class="mono" dateTime="2026-12-22T10:05:40Z">10:05:40</time></div><p>Receipt saved</p><small>#30 · Board · Report 1 · Delivery 22</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:05:46 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Claim</span><span class="mono">10:05:46</span></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="23" data-sequence="2" tabindex="-1" data-at="346"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Claimed</strong><time class="mono" dateTime="2026-12-22T10:05:46Z">10:05:46</time></div><p>Connector confirmed</p><small>#30 · Studio · MC-07 · Report 2 · Delivery 23</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:05:55 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Tutti job</span><span class="mono">10:05:55</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:55 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:05:55 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Awaiting a job report</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:05:55 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl></details></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="24" data-sequence="3" tabindex="-1" data-at="355"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Accepted</strong><time class="mono" dateTime="2026-12-22T10:05:55Z">10:05:55</time></div><p>Tutti job created</p><small>#30 · Studio · MC-07 · Report 3 · Delivery 24</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:05:59 UTC</p>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:59 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:05:59 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:05:59 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:05:55 UTC</dd></div><div><dt>First queue entry</dt><dd>10:05:59 UTC</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:05:59 UTC → 10:05:59 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="25" data-sequence="4" tabindex="-1" data-at="359"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:05:59Z">10:05:59</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 4 · Delivery 25</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:06:40 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Start</span><span class="mono">10:06:40</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:06:40 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:06:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">41s</dd></div></dl><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:05:55 UTC</dd></div><div><dt>First queue entry</dt><dd>10:05:59 UTC</dd></div><div><dt>Started</dt><dd>10:06:40 UTC</dd></div></dl>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">41s</span></div><span class="mono">10:05:59 UTC → 10:06:40 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="27" data-sequence="5" tabindex="-1" data-at="400"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:06:40Z">10:06:40</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 27</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:10:58 UTC</p>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:10:58 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:10:58 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="39" data-sequence="6" tabindex="-1" data-at="658"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:10:58Z">10:10:58</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 39</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:00:50 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Receipt</span><span class="mono">10:00:50</span></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="5" data-sequence="1" tabindex="-1" data-at="50"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Ready</strong><time class="mono" dateTime="2026-12-22T10:00:50Z">10:00:50</time></div><p>Receipt saved</p><small>#30 · Board · Report 1 · Delivery 5</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:00:56 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Claim</span><span class="mono">10:00:56</span></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="6" data-sequence="2" tabindex="-1" data-at="56"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Claimed</strong><time class="mono" dateTime="2026-12-22T10:00:56Z">10:00:56</time></div><p>Connector confirmed</p><small>#30 · Studio · MC-07 · Report 2 · Delivery 6</small></div></li>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Tutti job</span><span class="mono">10:01:06</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:01:06 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:01:06 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Awaiting a job report</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:01:06 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl></details></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="8" data-sequence="3" tabindex="-1" data-at="66"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Accepted</strong><time class="mono" dateTime="2026-12-22T10:01:06Z">10:01:06</time></div><p>Tutti job created</p><small>#30 · Studio · MC-07 · Report 3 · Delivery 8</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:01:10 UTC</p>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:01:10 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:01:10 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:01:10 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:01:06 UTC</dd></div><div><dt>First queue entry</dt><dd>10:01:10 UTC</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:01:10 UTC → 10:01:10 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="10" data-sequence="4" tabindex="-1" data-at="70"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:01:10Z">10:01:10</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 4 · Delivery 10</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:01:40 UTC</p>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Start</span><span class="mono">10:01:40</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:01:40 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:01:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">30s</dd></div></dl><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:01:06 UTC</dd></div><div><dt>First queue entry</dt><dd>10:01:10 UTC</dd></div><div><dt>Started</dt><dd>10:01:40 UTC</dd></div></dl>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">30s</span></div><span class="mono">10:01:10 UTC → 10:01:40 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="14" data-sequence="5" tabindex="-1" data-at="100"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:01:40Z">10:01:40</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 14</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="danger"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><p>One required check failed</p></div>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="danger">Failed</strong></div><p class="run-jobs__reason">One required check failed</p>',
+    '<li data-history-row="true" data-fault="true" data-delivery="28" data-sequence="6" tabindex="-1" data-at="400"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Failed</strong><time class="mono" dateTime="2026-12-22T10:06:40Z">10:06:40</time></div><p>One required check failed</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 28</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:06:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:10:58 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Reported node · node-east-14</dd></div><div><dt>Last report</dt><dd>10:06:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Reported node · node-east-14</dd></div><div><dt>Last report</dt><dd>10:10:58 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Claim</span><span class="mono">10:03:20</span></li>',
+    '<li data-known="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Tutti job</span><span class="mono">10:03:20</span></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:03:20 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:03:20 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Awaiting a job report</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:03:20 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl></details></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="15" data-sequence="2" tabindex="-1" data-at="200"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Claimed</strong><time class="mono" dateTime="2026-12-22T10:03:20Z">10:03:20</time></div><p>Connector confirmed</p><small>#30 · Studio · MC-07 · Report 2 · Delivery 15</small></div></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="16" data-sequence="3" tabindex="-1" data-at="200"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Accepted</strong><time class="mono" dateTime="2026-12-22T10:03:20Z">10:03:20</time></div><p>Local job confirmed</p><small>#30 · Studio · MC-07 · Report 3 · Delivery 16</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:03:20 UTC</dd></div><div><dt>First queue entry</dt><dd>10:09:05 UTC</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">2m</dd></div></dl><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:03:20 UTC</dd></div><div><dt>First queue entry</dt><dd>10:09:05 UTC</dd></div><div><dt>Started</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="38" data-sequence="5" tabindex="-1" data-at="665"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:05Z">10:11:05</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 38</small></div></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="44" data-sequence="6" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 44</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Issue</span><strong data-run-state="true" data-tone="normal">Ready</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the settings panel</bdi></h3>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Issue</span><strong data-run-state="true" data-tone="warning">Claimed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the settings panel</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Studio · MC-07</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:55 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Studio · MC-07</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:59 UTC</dd></div></dl>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Issue</span><strong data-run-state="true" data-tone="normal">Running</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the settings panel</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Studio · MC-07</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:06:40 UTC</dd></div></dl>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Issue</span><strong data-run-state="true" data-tone="success">Succeeded</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the settings panel</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Studio · MC-07</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:10:58 UTC</dd></div></dl>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="normal">Ready</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release navigation on all supported screen widths</bdi></h3>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="warning">Claimed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release navigation on all supported screen widths</bdi></h3>',
+    '<article tabindex="-1" data-job-ref="local-run-1c05874c-02b9-4171-9ba4-9beffacec15e" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job local-run-1c05874c-02b9-4171-9ba4-9beffacec15e"><div class="run-jobs__title"><bdi class="mono">local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</bdi><strong data-tone="normal">Accepted</strong></div><p class="run-jobs__reason">Waiting for a start report</p>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div></dl><details><summary>Timing for local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</summary>',
+    '<article tabindex="-1" data-job-ref="local-run-1c05874c-02b9-4171-9ba4-9beffacec15e" data-pending="true" data-oldest="true" class="run-jobs__item" aria-label="Job local-run-1c05874c-02b9-4171-9ba4-9beffacec15e"><div class="run-jobs__title"><bdi class="mono">local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</bdi><strong data-tone="warning">Queued</strong></div><p class="run-jobs__reason">Waiting for capacity</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:05:59 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:05:59 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</summary>',
+    '<ol class="wait-evidence__phases" aria-label="Observed waits for local-run-1c05874c-02b9-4171-9ba4-9beffacec15e">',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="normal">Running</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release navigation on all supported screen widths</bdi></h3>',
+    '<article tabindex="-1" data-job-ref="local-run-1c05874c-02b9-4171-9ba4-9beffacec15e" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job local-run-1c05874c-02b9-4171-9ba4-9beffacec15e"><div class="run-jobs__title"><bdi class="mono">local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">Capacity available</p>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">41s</dd></div></dl><details><summary>Timing for local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</summary>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="success">Succeeded</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release navigation on all supported screen widths</bdi></h3>',
+    '<article tabindex="-1" data-job-ref="local-run-1c05874c-02b9-4171-9ba4-9beffacec15e" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job local-run-1c05874c-02b9-4171-9ba4-9beffacec15e"><div class="run-jobs__title"><bdi class="mono">local-run-1c05874c-02b9-4171-9ba4-9beffacec15e</bdi><strong data-tone="success">Succeeded</strong></div><p class="run-jobs__reason">Work complete</p>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:10 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>1 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:10 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">1 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:10 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="39" data-sequence="6" tabindex="-1" data-at="670"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:10Z">10:11:10</time></div><p>1 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 39</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:15 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>2 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:15 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">2 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:15 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="40" data-sequence="7" tabindex="-1" data-at="675"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:15Z">10:11:15</time></div><p>2 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 7 · Delivery 40</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:20 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>3 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:20 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">3 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:20 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="41" data-sequence="8" tabindex="-1" data-at="680"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:20Z">10:11:20</time></div><p>3 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 8 · Delivery 41</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:25 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>4 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:25 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">4 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:25 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="42" data-sequence="9" tabindex="-1" data-at="685"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:25Z">10:11:25</time></div><p>4 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 9 · Delivery 42</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:30 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>5 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:30 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">5 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:30 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="43" data-sequence="10" tabindex="-1" data-at="690"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:30Z">10:11:30</time></div><p>5 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 10 · Delivery 43</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:35 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>6 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:35 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">6 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:35 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="44" data-sequence="11" tabindex="-1" data-at="695"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:35Z">10:11:35</time></div><p>6 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 11 · Delivery 44</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:40 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>7 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:40 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">7 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="45" data-sequence="12" tabindex="-1" data-at="700"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:40Z">10:11:40</time></div><p>7 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 12 · Delivery 45</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:45 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>8 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:45 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">8 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:45 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">13 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="46" data-sequence="13" tabindex="-1" data-at="705"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:45Z">10:11:45</time></div><p>8 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 13 · Delivery 46</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:50 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>9 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:50 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">9 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:50 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">14 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="47" data-sequence="14" tabindex="-1" data-at="710"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:50Z">10:11:50</time></div><p>9 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 14 · Delivery 47</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:11:55 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>10 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:55 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">10 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:55 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">15 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="48" data-sequence="15" tabindex="-1" data-at="715"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:55Z">10:11:55</time></div><p>10 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 15 · Delivery 48</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>11 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:00 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">11 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">16 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="50" data-sequence="16" tabindex="-1" data-at="720"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:00Z">10:12:00</time></div><p>11 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 16 · Delivery 50</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:05 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>12 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:05 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">12 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">17 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="51" data-sequence="17" tabindex="-1" data-at="725"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:05Z">10:12:05</time></div><p>12 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 17 · Delivery 51</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>13 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:10 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">13 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:10 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">18 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="53" data-sequence="18" tabindex="-1" data-at="730"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:10Z">10:12:10</time></div><p>13 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 18 · Delivery 53</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:15 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>14 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:15 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">14 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:15 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">19 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="54" data-sequence="19" tabindex="-1" data-at="735"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:15Z">10:12:15</time></div><p>14 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 19 · Delivery 54</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:20 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>15 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:20 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">15 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:20 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">20 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="55" data-sequence="20" tabindex="-1" data-at="740"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:20Z">10:12:20</time></div><p>15 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 20 · Delivery 55</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>16 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:25 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">16 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:25 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">21 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="57" data-sequence="21" tabindex="-1" data-at="745"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:25Z">10:12:25</time></div><p>16 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 21 · Delivery 57</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:30 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>17 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:30 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">17 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:30 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">22 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="58" data-sequence="22" tabindex="-1" data-at="750"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:30Z">10:12:30</time></div><p>17 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 22 · Delivery 58</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:35 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>18 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:35 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">18 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:35 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">23 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="59" data-sequence="23" tabindex="-1" data-at="755"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:35Z">10:12:35</time></div><p>18 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 23 · Delivery 59</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:40 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>19 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:40 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">19 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">24 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="60" data-sequence="24" tabindex="-1" data-at="760"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:40Z">10:12:40</time></div><p>19 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 24 · Delivery 60</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:45 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>20 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:45 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">20 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:45 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">25 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="61" data-sequence="25" tabindex="-1" data-at="765"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:45Z">10:12:45</time></div><p>20 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 25 · Delivery 61</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:50 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>21 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:50 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">21 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:50 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">26 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="62" data-sequence="26" tabindex="-1" data-at="770"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:50Z">10:12:50</time></div><p>21 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 26 · Delivery 62</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:12:55 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>22 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:12:55 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">22 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:12:55 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">27 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="63" data-sequence="27" tabindex="-1" data-at="775"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:12:55Z">10:12:55</time></div><p>22 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 27 · Delivery 63</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>23 of 32 checks complete</p></div>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">23 of 32 checks complete</p>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">28 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="65" data-sequence="28" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>23 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 28 · Delivery 65</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:05 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>24 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:05 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">24 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">29 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="66" data-sequence="29" tabindex="-1" data-at="785"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:05Z">10:13:05</time></div><p>24 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 29 · Delivery 66</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:10 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>25 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:10 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">25 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:10 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">30 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="67" data-sequence="30" tabindex="-1" data-at="790"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:10Z">10:13:10</time></div><p>25 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 30 · Delivery 67</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:15 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>26 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:15 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">26 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:15 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">31 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="68" data-sequence="31" tabindex="-1" data-at="795"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:15Z">10:13:15</time></div><p>26 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 31 · Delivery 68</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:20 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>27 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:20 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">27 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:20 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">32 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="69" data-sequence="32" tabindex="-1" data-at="800"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:20Z">10:13:20</time></div><p>27 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 32 · Delivery 69</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:25 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>28 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:25 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">28 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:25 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">33 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="70" data-sequence="33" tabindex="-1" data-at="805"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:25Z">10:13:25</time></div><p>28 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 33 · Delivery 70</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:30 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>29 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:30 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">29 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:30 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">34 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="71" data-sequence="34" tabindex="-1" data-at="810"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:30Z">10:13:30</time></div><p>29 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 34 · Delivery 71</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:35 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>30 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:35 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">30 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:35 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">35 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="72" data-sequence="35" tabindex="-1" data-at="815"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:35Z">10:13:35</time></div><p>30 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 35 · Delivery 72</small></div></li>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>31 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:40 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">31 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">36 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="74" data-sequence="36" tabindex="-1" data-at="820"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:40Z">10:13:40</time></div><p>31 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 36 · Delivery 74</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:13:45 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>32 of 32 checks complete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:45 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">32 of 32 checks complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:45 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">37 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="76" data-sequence="37" tabindex="-1" data-at="825"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:13:45Z">10:13:45</time></div><p>32 of 32 checks complete</p><small>#30 · Studio · MC-07 · Report 37 · Delivery 76</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:14:00 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:14:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<section class="run-history" aria-labelledby="run-history"><h3 id="run-history" tabindex="-1">Activity timeline</h3><p class="run-inspection__muted">2026-12-22 · UTC · Oldest first</p><div class="run-history__tools" role="group" aria-label="Filter history"><button class="btn btn--sm" data-history-mode="all" aria-pressed="true">All reports</button><button class="btn btn--sm" data-history-mode="faults" aria-pressed="false">Faults only</button></div><p role="status" data-history-total="true" class="run-inspection__muted">38 reports</p><button class="btn btn--ghost btn--sm" data-jump-report="true">Latest report</button>',
+    '<li data-history-row="true" data-fault="false" data-delivery="80" data-sequence="38" tabindex="-1" data-at="840"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:14:00Z">10:14:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 38 · Delivery 80</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Awaiting claim</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="2" data-sequence="2" tabindex="-1" data-at="6"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Claimed</strong><time class="mono" dateTime="2026-12-22T10:00:06Z">10:00:06</time></div><p>Connector confirmed</p><small>#30 · Office · MC-18 · Report 2 · Delivery 2</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:01:56 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="12" data-sequence="3" tabindex="-1" data-at="116"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Accepted</strong><time class="mono" dateTime="2026-12-22T10:01:56Z">10:01:56</time></div><p>Tutti job created</p><small>#30 · Office · MC-18 · Report 3 · Delivery 12</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:02:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="13" data-sequence="4" tabindex="-1" data-at="120"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:02:00Z">10:02:00</time></div><p>Waiting for capacity</p><small>#30 · Office · MC-18 · Report 4 · Delivery 13</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:02:50 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="true" data-delivery="15" data-sequence="5" tabindex="-1" data-at="170"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Interrupted</strong><time class="mono" dateTime="2026-12-22T10:02:50Z">10:02:50</time></div><p>Telemetry gap</p><small>#30 · Office · MC-18 · Report 5 · Delivery 15</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:05:00 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Office · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="26" data-sequence="6" tabindex="-1" data-at="300"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:05:00Z">10:05:00</time></div><p>Capacity available</p><small>#30 · Office · MC-18 · Report 6 · Delivery 26</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:06:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="28" data-sequence="7" tabindex="-1" data-at="360"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Resumed</strong><time class="mono" dateTime="2026-12-22T10:06:00Z">10:06:00</time></div><p>Job status reconciled</p><small>#30 · Office · MC-18 · Report 7 · Delivery 28</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:07:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="30" data-sequence="8" tabindex="-1" data-at="420"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>T-7830B · Accepted</strong><time class="mono" dateTime="2026-12-22T10:07:00Z">10:07:00</time></div><p>Verification job created</p><small>#30 · Office · MC-18 · Report 8 · Delivery 30</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Office · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Office · MC-18</dd></div><div><dt>Last report</dt><dd>10:11:00 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Office · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="42" data-sequence="9" tabindex="-1" data-at="660"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:11:00Z">10:11:00</time></div><p>Work complete</p><small>#30 · Office · MC-18 · Report 9 · Delivery 42</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Awaiting claim</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>None yet</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="2" data-sequence="2" tabindex="-1" data-at="6"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Claimed</strong><time class="mono" dateTime="2026-12-22T10:00:06Z">10:00:06</time></div><p>Connector confirmed</p><small>#30 · Removed · MC-18 · Report 2 · Delivery 2</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:01:56 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="12" data-sequence="3" tabindex="-1" data-at="116"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Accepted</strong><time class="mono" dateTime="2026-12-22T10:01:56Z">10:01:56</time></div><p>Tutti job created</p><small>#30 · Removed · MC-18 · Report 3 · Delivery 12</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:02:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="13" data-sequence="4" tabindex="-1" data-at="120"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:02:00Z">10:02:00</time></div><p>Waiting for capacity</p><small>#30 · Removed · MC-18 · Report 4 · Delivery 13</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:02:50 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="true" data-delivery="15" data-sequence="5" tabindex="-1" data-at="170"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Interrupted</strong><time class="mono" dateTime="2026-12-22T10:02:50Z">10:02:50</time></div><p>Telemetry gap</p><small>#30 · Removed · MC-18 · Report 5 · Delivery 15</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:05:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="26" data-sequence="6" tabindex="-1" data-at="300"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:05:00Z">10:05:00</time></div><p>Capacity available</p><small>#30 · Removed · MC-18 · Report 6 · Delivery 26</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:06:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="28" data-sequence="7" tabindex="-1" data-at="360"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Resumed</strong><time class="mono" dateTime="2026-12-22T10:06:00Z">10:06:00</time></div><p>Job status reconciled</p><small>#30 · Removed · MC-18 · Report 7 · Delivery 28</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:07:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="30" data-sequence="8" tabindex="-1" data-at="420"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>T-7830B · Accepted</strong><time class="mono" dateTime="2026-12-22T10:07:00Z">10:07:00</time></div><p>Verification job created</p><small>#30 · Removed · MC-18 · Report 8 · Delivery 30</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Removed · MC-18</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Removed · MC-18</dd></div><div><dt>Last report</dt><dd>10:11:00 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="42" data-sequence="9" tabindex="-1" data-at="660"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:11:00Z">10:11:00</time></div><p>Work complete</p><small>#30 · Removed · MC-18 · Report 9 · Delivery 42</small></div></li>',
+    '<dl class="run-jobs__times"><div><dt>Blocked</dt><dd class="mono" data-wait="Blocked">Unknown</dd></div><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div><div><dt>Total waiting</dt><dd class="mono" data-wait="Total waiting">6m 45s</dd></div></dl><p class="wait-evidence__gap">Missing queue entry after a block. Only the full wait is known.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>Unknown</dd></div><div><dt>Started</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked</strong><span class="mono" data-wait-span="true">Unknown</span></div><span class="mono">10:04:20 UTC → Unknown</span><p>Waiting for a prerequisite</p></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:05:50 UTC</p>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:50 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:05:50 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">1m 30s</span></div><div class="wait-evidence__open"><p>Queued for <strong data-phase-age="true">0s</strong> in this phase</p><p class="run-inspection__muted">Open at playhead · 10:05:50 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:05:50 UTC</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked</strong><span class="mono" data-wait-span="true">1m 30s</span></div><span class="mono">10:04:20 UTC → 10:05:50 UTC</span><p>Waiting for a prerequisite</p></li>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:05:50 UTC → 10:05:50 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="26" data-sequence="5" tabindex="-1" data-at="350"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:05:50Z">10:05:50</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 26</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:06:50 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="warning"><p>Blocked · Waiting for approval. The board still holds the claim.</p></div><button class="btn btn--sm" data-find-waits="true">Inspect wait</button>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:06:50 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="true" data-oldest="true" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="warning">Blocked</strong></div><p class="run-jobs__reason">Waiting for approval</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:06:50 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">2m 30s</span></div><div class="wait-evidence__open"><p>Blocked for <strong data-phase-age="true">0s</strong> in this phase</p><p class="run-inspection__muted">Open at playhead · 10:06:50 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">1m</span></div><span class="mono">10:05:50 UTC → 10:06:50 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:06:50 UTC → 10:06:50 UTC</span><p>Waiting for approval</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="28" data-sequence="6" tabindex="-1" data-at="410"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Blocked</strong><time class="mono" dateTime="2026-12-22T10:06:50Z">10:06:50</time></div><p>Waiting for approval</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 28</small></div></li>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked</strong><span class="mono" data-wait-span="true">2m 15s</span></div><span class="mono">10:06:50 UTC → 10:09:05 UTC</span><p>Waiting for approval</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="31" data-sequence="7" tabindex="-1" data-at="545"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:09:05Z">10:09:05</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 7 · Delivery 31</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div><div class="wait-evidence__strip" aria-hidden="true"><span data-phase="Blocked" style="flex-grow:90"></span><span data-phase="Queued" style="flex-grow:60"></span><span data-phase="Blocked" style="flex-grow:135"></span><span data-phase="Queued" style="flex-grow:120"></span></div>',
+    '<dl class="run-jobs__times"><div><dt data-phase="Blocked">Blocked</dt><dd class="mono" data-wait="Blocked">3m 45s</dd></div><div><dt data-phase="Queued">Queued</dt><dd class="mono" data-wait="Queued">3m</dd></div><div><dt data-phase="Total waiting">Total waiting</dt><dd class="mono" data-wait="Total waiting">6m 45s</dd></div></dl><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:05:50 UTC</dd></div><div><dt>Started</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="41" data-sequence="8" tabindex="-1" data-at="665"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:05Z">10:11:05</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 8 · Delivery 41</small></div></li>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Air · MC-12</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div><div class="wait-evidence__strip" aria-hidden="true"><span data-phase="Blocked" style="flex-grow:90"></span><span data-phase="Queued" style="flex-grow:60"></span><span data-phase="Blocked" style="flex-grow:135"></span><span data-phase="Queued" style="flex-grow:120"></span></div>',
+    '<li data-history-row="true" data-fault="false" data-delivery="46" data-sequence="9" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 9 · Delivery 46</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:09:17 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="danger"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><p>Job stopped before it started</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:09:17 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Cancelled</strong></div><p class="run-jobs__reason">Cancelled locally</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Cancelled before start</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Blocked</dt><dd class="mono" data-wait="Blocked">Unknown</dd></div><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div><div><dt>Total waiting</dt><dd class="mono" data-wait="Total waiting">Unknown</dd></div></dl><p>Stopped at 10:09:05 UTC · 4m 45s observed before stopping. No completed queue wait.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-history-row="true" data-fault="true" data-delivery="33" data-sequence="7" tabindex="-1" data-at="557"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Failed</strong><time class="mono" dateTime="2026-12-22T10:09:17Z">10:09:17</time></div><p>Job stopped before it started</p><small>#30 · Studio · MC-07 · Report 7 · Delivery 33</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Job</span><strong data-run-state="true" data-tone="normal">Gap</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Check the release preview</bdi></h3>',
+    '<div class="run-inspection__notice" data-tone="normal"><p>Local history incomplete</p></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:05:40 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="normal">Gap</strong></div><p class="run-jobs__reason">Local history incomplete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:05:40 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Incomplete timing</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Blocked</dt><dd class="mono" data-wait="Blocked">Unknown</dd></div><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div><div><dt>Total waiting</dt><dd class="mono" data-wait="Total waiting">Unknown</dd></div></dl><p class="wait-evidence__gap">The history has a gap. A continuous wait cannot be verified.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-history-row="true" data-fault="false" data-delivery="26" data-sequence="5" tabindex="-1" data-at="340"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Gap</strong><time class="mono" dateTime="2026-12-22T10:05:40Z">10:05:40</time></div><p>Local history incomplete</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 26</small></div></li>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="true" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="warning">Queued</strong></div><p class="run-jobs__reason">Waiting for capacity</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">Unknown</span></div><div class="wait-evidence__open"><p>Queued for <strong data-phase-age="true">0s</strong> in this phase</p><p class="run-inspection__muted">Open at playhead · 10:09:05 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><p class="wait-evidence__gap">The history has a gap. A continuous wait cannot be verified.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-history-row="true" data-fault="false" data-delivery="30" data-sequence="6" tabindex="-1" data-at="545"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:09:05Z">10:09:05</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 30</small></div></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="40" data-sequence="7" tabindex="-1" data-at="665"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Running</strong><time class="mono" dateTime="2026-12-22T10:11:05Z">10:11:05</time></div><p>Capacity available</p><small>#30 · Studio · MC-07 · Report 7 · Delivery 40</small></div></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="45" data-sequence="8" tabindex="-1" data-at="780"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check icon" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div><div><div class="run-history__name"><strong>Succeeded</strong><time class="mono" dateTime="2026-12-22T10:13:00Z">10:13:00</time></div><p>Work complete</p><small>#30 · Studio · MC-07 · Report 8 · Delivery 45</small></div></li>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="danger">Failed</strong></div><p class="run-jobs__reason">Resource unavailable</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:12:29 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Failed before start</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div></dl><p>Stopped at 10:12:29 UTC · 3m 24s observed before stopping. No completed queue wait.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">3m 24s</span></div><span class="mono">10:09:05 UTC → 10:12:29 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-history-row="true" data-fault="true" data-delivery="41" data-sequence="5" tabindex="-1" data-at="755"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert icon" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></div><div><div class="run-history__name"><strong>Failed</strong><time class="mono" dateTime="2026-12-22T10:12:35Z">10:12:35</time></div><p>Job stopped before it started</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 41</small></div></li>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="normal">Ready</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Verify the build</bdi></h3>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="warning">Claimed</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Verify the build</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:04 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830B" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830B"><div class="run-jobs__title"><bdi class="mono">T-7830B</bdi><strong data-tone="normal">Accepted</strong></div><p class="run-jobs__reason">Waiting for a start report</p>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div></dl><details><summary>Timing for T-7830B</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:20 UTC</dd></div></dl>',
+    '<section class="run-jobs" aria-labelledby="run-jobs"><h3 tabindex="-1" id="run-jobs">Confirmed Tutti jobs <span class="mono">2</span></h3><div class="job-finder"><p>0 queued · 1 blocked</p><div class="run-history__tools" role="group" aria-label="Filter local jobs"><button class="btn btn--sm" data-jobs-mode="all" aria-pressed="true">All jobs</button><button class="btn btn--sm" data-jobs-mode="waiting" aria-pressed="false">Waiting only</button></div><div class="job-finder__oldest"><button class="btn btn--ghost btn--sm" data-longest="true">Longest wait</button><span>0s · T-7830</span></div><p role="status" class="run-inspection__muted" data-jobs-shown="true">2 jobs shown</p></div>',
+    '<div class="run-inspection__notice" data-tone="warning"><p>Queued · Waiting for capacity. The board still holds the claim.</p></div><button class="btn btn--sm" data-find-waits="true">Inspect 2 waiting jobs</button>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl>',
+    '<section class="run-jobs" aria-labelledby="run-jobs"><h3 tabindex="-1" id="run-jobs">Confirmed Tutti jobs <span class="mono">2</span></h3><div class="job-finder"><p>2 queued · 0 blocked</p><div class="run-history__tools" role="group" aria-label="Filter local jobs"><button class="btn btn--sm" data-jobs-mode="all" aria-pressed="true">All jobs</button><button class="btn btn--sm" data-jobs-mode="waiting" aria-pressed="false">Waiting only</button></div><div class="job-finder__oldest"><button class="btn btn--ghost btn--sm" data-longest="true">Longest wait</button><span>4m 45s · T-7830</span></div><p role="status" class="run-inspection__muted" data-jobs-shown="true">2 jobs shown</p></div>',
+    '<article tabindex="-1" data-job-ref="T-7830B" data-pending="true" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830B"><div class="run-jobs__title"><bdi class="mono">T-7830B</bdi><strong data-tone="warning">Queued</strong></div><p class="run-jobs__reason">Waiting for capacity</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:09:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:09:05 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830B</summary>',
+    '<ol class="wait-evidence__phases" aria-label="Observed waits for T-7830B">',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="normal">Running</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Verify the build</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830B" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830B"><div class="run-jobs__title"><bdi class="mono">T-7830B</bdi><strong data-tone="normal">Running</strong></div><p class="run-jobs__reason">Capacity available</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:11:05 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-jobs__times"><div><dt>Queued</dt><dd class="mono" data-wait="Queued">2m</dd></div></dl><details><summary>Timing for T-7830B</summary>',
+    '<div class="run-inspection__meta"><bdi data-command-board="true">Home lab</bdi> · <span>#30 · Workflow</span><strong data-run-state="true" data-tone="success">Succeeded</strong></div><h3 id="run-summary" tabindex="-1"><bdi>Verify the build</bdi></h3>',
+    '<dl class="run-inspection__facts"><div><dt>Workflow</dt><dd>Build v3.4</dd></div><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830B" data-pending="false" data-oldest="false" class="run-jobs__item" aria-label="Job T-7830B"><div class="run-jobs__title"><bdi class="mono">T-7830B</bdi><strong data-tone="success">Succeeded</strong></div><p class="run-jobs__reason">Work complete</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:13:00 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Completed wait</strong></div>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:04:30 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:04:30 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">0s</span></div><div class="wait-evidence__open"><p class="run-inspection__muted">Open at playhead · 10:04:30 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:04:30 UTC</dd></div><div><dt>Started</dt><dd>Unknown</dd></div></dl>',
+    '<li data-history-row="true" data-fault="false" data-delivery="23" data-sequence="4" tabindex="-1" data-at="270"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:04:30Z">10:04:30</time></div><p>Waiting for capacity</p><small>#30 · Studio · MC-07 · Report 4 · Delivery 23</small></div></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:06:09 UTC</p>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:06:09 UTC</dd></div></dl>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:06:09 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">1m 39s</span></div><div class="wait-evidence__open"><p>Blocked for <strong data-phase-age="true">0s</strong> in this phase</p><p class="run-inspection__muted">Open at playhead · 10:06:09 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">1m 39s</span></div><span class="mono">10:04:30 UTC → 10:06:09 UTC</span><p>Waiting for capacity</p></li>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked · Open</strong><span class="mono" data-wait-span="true">0s</span></div><span class="mono">10:06:09 UTC → 10:06:09 UTC</span><p>Waiting for approval</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="26" data-sequence="5" tabindex="-1" data-at="369"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Blocked</strong><time class="mono" dateTime="2026-12-22T10:06:09Z">10:06:09</time></div><p>Waiting for approval</p><small>#30 · Studio · MC-07 · Report 5 · Delivery 26</small></div></li>',
+    '<dl class="run-jobs__times"><div><dt>Blocked</dt><dd class="mono" data-wait="Blocked">Unknown</dd></div><div><dt>Queued</dt><dd class="mono" data-wait="Queued">Unknown</dd></div><div><dt>Total waiting</dt><dd class="mono" data-wait="Total waiting">6m 35s</dd></div></dl><p class="wait-evidence__gap">Missing queue entry after a block. Only the full wait is known.</p><details><summary>Timing for T-7830</summary>',
+    '<dl class="run-inspection__facts"><div><dt>Accepted</dt><dd>10:04:04 UTC</dd></div><div><dt>First queue entry</dt><dd>10:04:30 UTC</dd></div><div><dt>Started</dt><dd>10:11:05 UTC</dd></div></dl>',
+    '<li data-phase="Blocked"><div class="wait-evidence__title"><strong>Blocked</strong><span class="mono" data-wait-span="true">Unknown</span></div><span class="mono">10:06:09 UTC → Unknown</span><p>Waiting for approval</p></li>',
+    '<p class="run-inspection__saved">Recorded through 2026-12-22 · 10:09:39 UTC</p>',
+    '<div class="run-inspection__notice" data-tone="warning"><p>Queued · Waiting for a compatible machine. The board still holds the claim.</p></div><button class="btn btn--sm" data-find-waits="true">Inspect wait</button>',
+    '<dl class="run-inspection__facts"><div><dt>Assignment</dt><dd data-command-pin="true">Any eligible</dd></div><div><dt>Claimant</dt><dd data-claim-holder="true">Studio · MC-07</dd></div><div><dt>Last report</dt><dd>10:09:39 UTC</dd></div></dl>',
+    '<article tabindex="-1" data-job-ref="T-7830" data-pending="true" data-oldest="true" class="run-jobs__item" aria-label="Job T-7830"><div class="run-jobs__title"><bdi class="mono">T-7830</bdi><strong data-tone="warning">Queued</strong></div><p class="run-jobs__reason">Waiting for a compatible machine</p>',
+    '<dl class="run-inspection__facts"><div><dt>Execution</dt><dd>Unconfirmed</dd></div><div><dt>Last report</dt><dd>10:09:39 UTC</dd></div></dl><div class="wait-evidence"><div class="wait-evidence__title"><strong data-wait-kind="true">Waiting so far</strong><span class="mono" data-wait-age="true">5m 19s</span></div><div class="wait-evidence__open"><p>Queued for <strong data-phase-age="true">34s</strong> in this phase</p><p class="run-inspection__muted">Open at playhead · 10:09:39 UTC</p></div><p class="run-inspection__muted">Still waiting. Completed queue time needs a start.</p><details><summary>Timing for T-7830</summary>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued · Open</strong><span class="mono" data-wait-span="true">34s</span></div><span class="mono">10:09:05 UTC → 10:09:39 UTC</span><p>Waiting for capacity</p><p>Updated 10:09:39 UTC · Waiting for a compatible machine</p></li>',
+    '<li data-history-row="true" data-fault="false" data-delivery="33" data-sequence="6" tabindex="-1" data-at="579"><div class="run-history__axis"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio icon" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></svg></div><div><div class="run-history__name"><strong>Queued</strong><time class="mono" dateTime="2026-12-22T10:09:39Z">10:09:39</time></div><p>Waiting for a compatible machine</p><small>#30 · Studio · MC-07 · Report 6 · Delivery 33</small></div></li>',
+    '<li data-phase="Queued"><div class="wait-evidence__title"><strong>Queued</strong><span class="mono" data-wait-span="true">2m</span></div><span class="mono">10:09:05 UTC → 10:11:05 UTC</span><p>Waiting for capacity</p><p>Updated 10:09:39 UTC · Waiting for a compatible machine</p></li>'
   ];
   var timelineIndex = {
     "Review|34": { "820": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 13, 15, 16, 17, 11, 18, 19], "826": [0, 1, 2, 20, 21, 22, 6, 7, 23, 9, 10, 11, 24, 13, 25, 13, 26, 16, 17, 27, 11, 18, 19], "836": [0, 1, 2, 20, 28, 29, 6, 7, 23, 30, 10, 11, 31, 13, 32, 33, 34, 35, 36, 37, 13, 38, 16, 17, 27, 39, 11, 18, 19], "840": [0, 1, 2, 20, 40, 41, 6, 7, 23, 30, 10, 11, 42, 13, 32, 43, 44, 45, 46, 47, 48, 37, 13, 49, 16, 17, 27, 39, 50, 11, 18, 19] },
@@ -2194,7 +5700,38 @@
     "Archive events · only the boundary|30": { "0": [0, 145, 2, 388, 147, 389, 6, 148, 390, 391, 10, 11, 392, 13, 393, 394, 395, 396, 397, 37, 398, 399, 400, 401, 402, 48, 37, 403, 404, 405, 406, 407, 408, 88, 37, 13, 213, 16, 150, 409, 410, 411, 412, 413, 414, 415, 416, 11, 18, 19], "55": [0, 145, 2, 388, 417, 418, 6, 148, 390, 391, 10, 11, 419, 13, 420, 421, 422, 396, 397, 37, 423, 424, 425, 426, 401, 427, 88, 37, 403, 404, 405, 406, 407, 408, 88, 37, 13, 428, 16, 150, 409, 410, 411, 412, 413, 414, 415, 416, 429, 430, 11, 18, 19], "105": [0, 145, 2, 388, 431, 389, 6, 148, 390, 391, 10, 11, 432, 13, 433, 421, 422, 396, 397, 37, 423, 424, 425, 426, 401, 427, 88, 37, 403, 404, 405, 406, 407, 408, 88, 37, 434, 435, 436, 437, 438, 48, 37, 13, 439, 16, 150, 409, 410, 411, 412, 413, 414, 415, 416, 429, 430, 440, 11, 18, 19] },
     "Archive events · only the boundary|33": { "615": [0, 51, 2, 52, 53, 5, 6, 54, 8, 9, 10, 11, 55, 13, 14, 13, 15, 16, 441, 11, 18, 19], "621": [0, 51, 2, 57, 58, 22, 6, 54, 59, 9, 10, 11, 60, 13, 25, 13, 26, 16, 441, 442, 11, 18, 19], "646": [0, 51, 2, 57, 62, 29, 6, 54, 59, 63, 10, 11, 64, 13, 32, 65, 66, 67, 68, 37, 13, 38, 16, 441, 442, 443, 11, 18, 19], "650": [0, 51, 2, 57, 70, 41, 6, 54, 59, 63, 10, 11, 71, 13, 32, 72, 73, 74, 75, 76, 48, 37, 13, 49, 16, 441, 442, 443, 444, 11, 18, 19], "720": [0, 51, 2, 78, 79, 80, 6, 54, 59, 63, 81, 11, 82, 13, 32, 83, 84, 85, 86, 75, 87, 88, 37, 13, 89, 16, 441, 442, 443, 444, 445, 11, 18, 19] },
     "Archive events · no faults at playhead|30": { "0": [0, 145, 2, 388, 147, 389, 6, 148, 390, 391, 10, 11, 392, 13, 393, 394, 395, 396, 397, 37, 398, 399, 400, 401, 402, 48, 37, 403, 404, 405, 406, 407, 408, 88, 37, 13, 213, 16, 150, 409, 410, 411, 412, 413, 414, 415, 416, 11, 18, 19], "55": [0, 145, 2, 388, 417, 418, 6, 148, 390, 391, 10, 11, 419, 13, 420, 421, 422, 396, 397, 37, 423, 424, 425, 426, 401, 427, 88, 37, 403, 404, 405, 406, 407, 408, 88, 37, 13, 428, 16, 150, 409, 410, 411, 412, 413, 414, 415, 416, 429, 430, 11, 18, 19], "105": [0, 145, 2, 388, 431, 389, 6, 148, 390, 391, 10, 11, 432, 13, 433, 421, 422, 396, 397, 37, 423, 424, 425, 426, 401, 427, 88, 37, 403, 404, 405, 406, 407, 408, 88, 37, 434, 435, 436, 437, 438, 48, 37, 13, 439, 16, 150, 409, 410, 411, 412, 413, 414, 415, 416, 429, 430, 440, 11, 18, 19] },
-    "Archive events · no faults at playhead|33": { "615": [0, 51, 2, 52, 53, 5, 6, 54, 8, 9, 10, 11, 55, 13, 14, 13, 15, 16, 441, 11, 18, 19], "621": [0, 51, 2, 57, 58, 22, 6, 54, 59, 9, 10, 11, 60, 13, 25, 13, 26, 16, 441, 442, 11, 18, 19], "646": [0, 51, 2, 57, 62, 29, 6, 54, 59, 63, 10, 11, 64, 13, 32, 65, 66, 67, 68, 37, 13, 38, 16, 441, 442, 443, 11, 18, 19], "650": [0, 51, 2, 57, 70, 41, 6, 54, 59, 63, 10, 11, 71, 13, 32, 72, 73, 74, 75, 76, 48, 37, 13, 49, 16, 441, 442, 443, 444, 11, 18, 19], "720": [0, 51, 2, 78, 79, 80, 6, 54, 59, 63, 81, 11, 82, 13, 32, 83, 84, 85, 86, 75, 87, 88, 37, 13, 89, 16, 441, 442, 443, 444, 445, 11, 18, 19] }
+    "Archive events · no faults at playhead|33": { "615": [0, 51, 2, 52, 53, 5, 6, 54, 8, 9, 10, 11, 55, 13, 14, 13, 15, 16, 441, 11, 18, 19], "621": [0, 51, 2, 57, 58, 22, 6, 54, 59, 9, 10, 11, 60, 13, 25, 13, 26, 16, 441, 442, 11, 18, 19], "646": [0, 51, 2, 57, 62, 29, 6, 54, 59, 63, 10, 11, 64, 13, 32, 65, 66, 67, 68, 37, 13, 38, 16, 441, 442, 443, 11, 18, 19], "650": [0, 51, 2, 57, 70, 41, 6, 54, 59, 63, 10, 11, 71, 13, 32, 72, 73, 74, 75, 76, 48, 37, 13, 49, 16, 441, 442, 443, 444, 11, 18, 19], "720": [0, 51, 2, 78, 79, 80, 6, 54, 59, 63, 81, 11, 82, 13, 32, 83, 84, 85, 86, 75, 87, 88, 37, 13, 89, 16, 441, 442, 443, 444, 445, 11, 18, 19] },
+    "Trace · blocked then queued|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 496, 497, 169, 498, 499, 48, 37, 13, 89, 16, 475, 480, 486, 493, 500, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 505, 506, 507, 169, 498, 508, 88, 37, 13, 187, 16, 475, 480, 486, 493, 500, 509, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 512, 506, 507, 169, 498, 508, 88, 37, 13, 192, 16, 475, 480, 486, 493, 500, 509, 513, 11, 13, 215, 18, 19] },
+    "Trace · unknown queue entry|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 514, 515, 516, 37, 13, 49, 16, 475, 480, 486, 517, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 518, 515, 516, 37, 13, 89, 16, 475, 480, 486, 517, 519, 11, 13, 215, 18, 19] },
+    "Trace · start unobserved|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 520, 497, 169, 499, 48, 37, 13, 49, 16, 475, 480, 486, 521, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 10, 11, 511, 13, 32, 209, 522, 523, 497, 169, 524, 88, 37, 13, 89, 16, 475, 480, 486, 521, 519, 11, 13, 215, 18, 19] },
+    "Trace · immediate start|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "545": [0, 145, 2, 501, 494, 525, 6, 473, 478, 482, 526, 11, 495, 13, 32, 527, 528, 529, 530, 169, 531, 88, 37, 13, 89, 16, 475, 480, 486, 521, 532, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 526, 11, 511, 13, 32, 209, 533, 529, 530, 169, 531, 88, 37, 13, 187, 16, 475, 480, 486, 521, 532, 534, 11, 13, 215, 18, 19] },
+    "Trace · workflow refused|30": { "200": [0, 145, 2, 535, 235, 5, 6, 473, 8, 9, 10, 11, 536, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 537, 477, 22, 6, 473, 478, 9, 10, 11, 538, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "241": [0, 204, 2, 539, 540, 541, 6, 473, 478, 9, 10, 11, 542, 13, 543, 13, 38, 16, 475, 480, 544, 11, 13, 144, 18, 19] },
+    "Trace · permission withdrawn|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "248": [0, 204, 2, 545, 546, 547, 6, 473, 478, 9, 10, 11, 548, 13, 543, 13, 38, 16, 475, 480, 549, 11, 13, 144, 18, 19] },
+    "Trace · answer private|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · explicit answer|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · bounded answer|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · sharing blocked|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · answer unavailable|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · reported failure|30": { "50": [0, 145, 2, 472, 580, 5, 6, 581, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 582, 11, 18, 19], "56": [0, 145, 2, 476, 583, 22, 6, 581, 584, 9, 10, 11, 479, 13, 25, 13, 26, 16, 582, 585, 11, 18, 19], "66": [0, 145, 2, 476, 347, 29, 6, 581, 584, 586, 10, 11, 587, 13, 32, 159, 588, 161, 589, 37, 13, 38, 16, 582, 585, 590, 11, 18, 19], "70": [0, 145, 2, 476, 591, 41, 6, 581, 584, 586, 10, 11, 592, 13, 32, 166, 593, 594, 169, 595, 48, 37, 13, 49, 16, 582, 585, 590, 596, 11, 18, 19], "100": [0, 145, 2, 501, 597, 80, 6, 581, 584, 586, 598, 11, 599, 13, 32, 182, 600, 601, 602, 169, 603, 88, 37, 13, 89, 16, 582, 585, 590, 596, 604, 11, 18, 19], "400": [0, 204, 2, 545, 568, 605, 6, 581, 584, 586, 598, 11, 570, 13, 32, 606, 571, 601, 602, 169, 603, 88, 37, 13, 187, 16, 582, 585, 590, 596, 604, 607, 11, 13, 144, 18, 19] },
+    "Trace · execution unreported|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 608, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 609, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · remote executor|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 610, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 611, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · same instant|30": { "200": [0, 145, 2, 476, 235, 29, 6, 473, 612, 613, 10, 11, 614, 13, 32, 159, 615, 161, 616, 37, 13, 38, 16, 475, 617, 618, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 612, 613, 10, 11, 495, 13, 32, 166, 520, 619, 169, 499, 48, 37, 13, 49, 16, 475, 617, 618, 521, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 612, 613, 503, 11, 504, 13, 32, 182, 620, 621, 622, 169, 508, 88, 37, 13, 89, 16, 475, 617, 618, 521, 623, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 612, 613, 503, 11, 511, 13, 32, 209, 533, 621, 622, 169, 508, 88, 37, 13, 187, 16, 475, 617, 618, 521, 623, 534, 11, 13, 215, 18, 19] },
+    "Trace · repeat acknowledged|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 520, 497, 169, 499, 48, 37, 13, 49, 16, 475, 480, 486, 521, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 620, 621, 507, 169, 508, 88, 37, 13, 89, 16, 475, 480, 486, 521, 623, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 533, 621, 507, 169, 508, 88, 37, 13, 187, 16, 475, 480, 486, 521, 623, 624, 11, 13, 215, 18, 19] },
+    "Trace · released issue|30": { "340": [0, 145, 2, 625, 550, 5, 6, 551, 8, 9, 10, 11, 220, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 626, 553, 22, 6, 551, 554, 9, 10, 11, 225, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 626, 556, 29, 6, 551, 554, 557, 10, 11, 627, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 626, 562, 41, 6, 551, 554, 557, 10, 11, 628, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 629, 568, 80, 6, 551, 554, 557, 569, 11, 630, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 631, 576, 207, 6, 551, 554, 557, 569, 11, 632, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · translated result|30": { "340": [0, 145, 2, 472, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 476, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 476, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 159, 559, 161, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 476, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 166, 564, 565, 169, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 501, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 182, 571, 572, 573, 169, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 510, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 209, 578, 572, 573, 169, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · long local ID|30": { "340": [0, 145, 2, 633, 550, 5, 6, 551, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 552, 11, 18, 19], "346": [0, 145, 2, 634, 553, 22, 6, 551, 554, 9, 10, 11, 479, 13, 25, 13, 26, 16, 552, 555, 11, 18, 19], "355": [0, 145, 2, 634, 556, 29, 6, 551, 554, 557, 10, 11, 558, 13, 32, 635, 559, 636, 560, 37, 13, 38, 16, 552, 555, 561, 11, 18, 19], "359": [0, 145, 2, 634, 562, 41, 6, 551, 554, 557, 10, 11, 563, 13, 32, 637, 638, 565, 639, 566, 48, 37, 13, 49, 16, 552, 555, 561, 567, 11, 18, 19], "400": [0, 145, 2, 640, 568, 80, 6, 551, 554, 557, 569, 11, 570, 13, 32, 641, 571, 642, 573, 639, 574, 88, 37, 13, 89, 16, 552, 555, 561, 567, 575, 11, 18, 19], "658": [0, 204, 2, 643, 576, 207, 6, 551, 554, 557, 569, 11, 577, 13, 32, 644, 578, 642, 573, 639, 574, 88, 37, 13, 187, 16, 552, 555, 561, 567, 575, 579, 11, 13, 215, 18, 19] },
+    "Trace · many reports|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 520, 497, 169, 499, 48, 37, 13, 49, 16, 475, 480, 486, 521, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 620, 621, 507, 169, 508, 88, 37, 13, 89, 16, 475, 480, 486, 521, 623, 11, 18, 19], "670": [0, 145, 2, 501, 645, 646, 6, 473, 478, 482, 503, 11, 647, 13, 32, 648, 649, 621, 507, 169, 508, 88, 37, 13, 187, 16, 475, 480, 486, 521, 623, 650, 11, 18, 19], "675": [0, 145, 2, 501, 651, 652, 6, 473, 478, 482, 503, 11, 653, 13, 32, 654, 655, 621, 507, 169, 508, 88, 37, 13, 192, 16, 475, 480, 486, 521, 623, 650, 656, 11, 18, 19], "680": [0, 145, 2, 501, 657, 658, 6, 473, 478, 482, 503, 11, 659, 13, 32, 660, 661, 621, 507, 169, 508, 88, 37, 13, 202, 16, 475, 480, 486, 521, 623, 650, 656, 662, 11, 18, 19], "685": [0, 145, 2, 501, 663, 664, 6, 473, 478, 482, 503, 11, 665, 13, 32, 666, 667, 621, 507, 169, 508, 88, 37, 13, 213, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 11, 18, 19], "690": [0, 145, 2, 501, 669, 670, 6, 473, 478, 482, 503, 11, 671, 13, 32, 672, 673, 621, 507, 169, 508, 88, 37, 13, 462, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 11, 18, 19], "695": [0, 145, 2, 501, 675, 676, 6, 473, 478, 482, 503, 11, 677, 13, 32, 678, 679, 621, 507, 169, 508, 88, 37, 13, 428, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 11, 18, 19], "700": [0, 145, 2, 501, 681, 682, 6, 473, 478, 482, 503, 11, 683, 13, 32, 684, 685, 621, 507, 169, 508, 88, 37, 13, 439, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 11, 18, 19], "705": [0, 145, 2, 501, 687, 688, 6, 473, 478, 482, 503, 11, 689, 13, 32, 690, 691, 621, 507, 169, 508, 88, 37, 13, 692, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 11, 18, 19], "710": [0, 145, 2, 501, 694, 695, 6, 473, 478, 482, 503, 11, 696, 13, 32, 697, 698, 621, 507, 169, 508, 88, 37, 13, 699, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 11, 18, 19], "715": [0, 145, 2, 501, 701, 702, 6, 473, 478, 482, 503, 11, 703, 13, 32, 704, 705, 621, 507, 169, 508, 88, 37, 13, 706, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 11, 18, 19], "720": [0, 145, 2, 501, 79, 708, 6, 473, 478, 482, 503, 11, 709, 13, 32, 710, 711, 621, 507, 169, 508, 88, 37, 13, 712, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 11, 18, 19], "725": [0, 145, 2, 501, 714, 715, 6, 473, 478, 482, 503, 11, 716, 13, 32, 717, 718, 621, 507, 169, 508, 88, 37, 13, 719, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 11, 18, 19], "730": [0, 145, 2, 501, 128, 721, 6, 473, 478, 482, 503, 11, 722, 13, 32, 723, 724, 621, 507, 169, 508, 88, 37, 13, 725, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 11, 18, 19], "735": [0, 145, 2, 501, 727, 728, 6, 473, 478, 482, 503, 11, 729, 13, 32, 730, 731, 621, 507, 169, 508, 88, 37, 13, 732, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 11, 18, 19], "740": [0, 145, 2, 501, 734, 735, 6, 473, 478, 482, 503, 11, 736, 13, 32, 737, 738, 621, 507, 169, 508, 88, 37, 13, 739, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 11, 18, 19], "745": [0, 145, 2, 501, 133, 741, 6, 473, 478, 482, 503, 11, 742, 13, 32, 743, 744, 621, 507, 169, 508, 88, 37, 13, 745, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 11, 18, 19], "750": [0, 145, 2, 501, 747, 748, 6, 473, 478, 482, 503, 11, 749, 13, 32, 750, 751, 621, 507, 169, 508, 88, 37, 13, 752, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 11, 18, 19], "755": [0, 145, 2, 501, 754, 755, 6, 473, 478, 482, 503, 11, 756, 13, 32, 757, 758, 621, 507, 169, 508, 88, 37, 13, 759, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 11, 18, 19], "760": [0, 145, 2, 501, 761, 762, 6, 473, 478, 482, 503, 11, 763, 13, 32, 764, 765, 621, 507, 169, 508, 88, 37, 13, 766, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 11, 18, 19], "765": [0, 145, 2, 501, 768, 769, 6, 473, 478, 482, 503, 11, 770, 13, 32, 771, 772, 621, 507, 169, 508, 88, 37, 13, 773, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 11, 18, 19], "770": [0, 145, 2, 501, 775, 776, 6, 473, 478, 482, 503, 11, 777, 13, 32, 778, 779, 621, 507, 169, 508, 88, 37, 13, 780, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 11, 18, 19], "775": [0, 145, 2, 501, 782, 783, 6, 473, 478, 482, 503, 11, 784, 13, 32, 785, 786, 621, 507, 169, 508, 88, 37, 13, 787, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 11, 18, 19], "780": [0, 145, 2, 501, 139, 789, 6, 473, 478, 482, 503, 11, 511, 13, 32, 790, 533, 621, 507, 169, 508, 88, 37, 13, 791, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 11, 18, 19], "785": [0, 145, 2, 501, 793, 794, 6, 473, 478, 482, 503, 11, 795, 13, 32, 796, 797, 621, 507, 169, 508, 88, 37, 13, 798, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 11, 18, 19], "790": [0, 145, 2, 501, 800, 801, 6, 473, 478, 482, 503, 11, 802, 13, 32, 803, 804, 621, 507, 169, 508, 88, 37, 13, 805, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 11, 18, 19], "795": [0, 145, 2, 501, 807, 808, 6, 473, 478, 482, 503, 11, 809, 13, 32, 810, 811, 621, 507, 169, 508, 88, 37, 13, 812, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 11, 18, 19], "800": [0, 145, 2, 501, 814, 815, 6, 473, 478, 482, 503, 11, 816, 13, 32, 817, 818, 621, 507, 169, 508, 88, 37, 13, 819, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 11, 18, 19], "805": [0, 145, 2, 501, 821, 822, 6, 473, 478, 482, 503, 11, 823, 13, 32, 824, 825, 621, 507, 169, 508, 88, 37, 13, 826, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 827, 11, 18, 19], "810": [0, 145, 2, 501, 828, 829, 6, 473, 478, 482, 503, 11, 830, 13, 32, 831, 832, 621, 507, 169, 508, 88, 37, 13, 833, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 827, 834, 11, 18, 19], "815": [0, 145, 2, 501, 835, 836, 6, 473, 478, 482, 503, 11, 837, 13, 32, 838, 839, 621, 507, 169, 508, 88, 37, 13, 840, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 827, 834, 841, 11, 18, 19], "820": [0, 145, 2, 501, 4, 842, 6, 473, 478, 482, 503, 11, 843, 13, 32, 844, 845, 621, 507, 169, 508, 88, 37, 13, 846, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 827, 834, 841, 847, 11, 18, 19], "825": [0, 145, 2, 501, 848, 849, 6, 473, 478, 482, 503, 11, 850, 13, 32, 851, 852, 621, 507, 169, 508, 88, 37, 13, 853, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 827, 834, 841, 847, 854, 11, 18, 19], "840": [0, 204, 2, 510, 40, 207, 6, 473, 478, 482, 503, 11, 855, 13, 32, 209, 856, 621, 507, 169, 508, 88, 37, 13, 857, 16, 475, 480, 486, 521, 623, 650, 656, 662, 668, 674, 680, 686, 693, 700, 707, 713, 720, 726, 733, 740, 746, 753, 760, 767, 774, 781, 788, 792, 799, 806, 813, 820, 827, 834, 841, 847, 854, 858, 11, 13, 215, 18, 19] },
+    "Trace · same name|30": { "0": [0, 145, 2, 146, 147, 5, 6, 148, 8, 9, 10, 11, 859, 13, 14, 13, 15, 16, 150, 11, 18, 19], "6": [0, 145, 2, 151, 152, 22, 6, 148, 153, 9, 10, 11, 860, 13, 25, 13, 26, 16, 150, 861, 11, 18, 19], "116": [0, 145, 2, 151, 156, 29, 6, 148, 153, 157, 10, 11, 862, 13, 32, 159, 160, 161, 162, 37, 13, 38, 16, 150, 861, 863, 11, 18, 19], "120": [0, 145, 2, 151, 164, 41, 6, 148, 153, 157, 10, 11, 864, 13, 32, 166, 167, 168, 169, 170, 48, 37, 13, 49, 16, 150, 861, 863, 865, 11, 18, 19], "170": [0, 145, 2, 151, 172, 173, 6, 148, 153, 157, 10, 11, 866, 13, 32, 166, 175, 168, 169, 176, 48, 37, 13, 89, 16, 150, 861, 863, 865, 867, 11, 18, 19], "300": [0, 145, 2, 178, 179, 80, 6, 148, 153, 157, 180, 11, 868, 13, 32, 182, 869, 184, 185, 169, 186, 88, 37, 13, 187, 16, 150, 861, 863, 865, 867, 870, 11, 18, 19], "360": [0, 145, 2, 178, 189, 190, 6, 148, 153, 157, 180, 11, 871, 13, 32, 182, 869, 184, 185, 169, 186, 88, 37, 13, 192, 16, 150, 861, 863, 865, 867, 870, 872, 11, 18, 19], "420": [0, 145, 2, 178, 194, 195, 6, 148, 153, 157, 180, 11, 873, 13, 197, 182, 869, 184, 185, 169, 186, 88, 37, 198, 199, 200, 201, 37, 13, 202, 16, 150, 861, 863, 865, 867, 870, 872, 874, 11, 18, 19], "660": [0, 204, 2, 205, 206, 207, 6, 148, 153, 157, 180, 11, 875, 13, 197, 209, 876, 184, 185, 169, 186, 88, 37, 211, 212, 200, 201, 37, 13, 213, 16, 150, 861, 863, 865, 867, 870, 872, 874, 877, 11, 13, 215, 18, 19] },
+    "Trace · previous claimant|30": { "0": [0, 145, 2, 146, 147, 5, 6, 148, 8, 9, 10, 11, 878, 13, 14, 13, 15, 16, 150, 11, 18, 19], "6": [0, 145, 2, 151, 152, 22, 6, 148, 153, 9, 10, 11, 879, 13, 25, 13, 26, 16, 150, 880, 11, 18, 19], "116": [0, 145, 2, 151, 156, 29, 6, 148, 153, 157, 10, 11, 881, 13, 32, 159, 160, 161, 162, 37, 13, 38, 16, 150, 880, 882, 11, 18, 19], "120": [0, 145, 2, 151, 164, 41, 6, 148, 153, 157, 10, 11, 883, 13, 32, 166, 167, 168, 169, 170, 48, 37, 13, 49, 16, 150, 880, 882, 884, 11, 18, 19], "170": [0, 145, 2, 151, 172, 173, 6, 148, 153, 157, 10, 11, 885, 13, 32, 166, 175, 168, 169, 176, 48, 37, 13, 89, 16, 150, 880, 882, 884, 886, 11, 18, 19], "300": [0, 145, 2, 178, 179, 80, 6, 148, 153, 157, 180, 11, 887, 13, 32, 182, 183, 184, 185, 169, 186, 88, 37, 13, 187, 16, 150, 880, 882, 884, 886, 888, 11, 18, 19], "360": [0, 145, 2, 178, 189, 190, 6, 148, 153, 157, 180, 11, 889, 13, 32, 182, 183, 184, 185, 169, 186, 88, 37, 13, 192, 16, 150, 880, 882, 884, 886, 888, 890, 11, 18, 19], "420": [0, 145, 2, 178, 194, 195, 6, 148, 153, 157, 180, 11, 891, 13, 197, 182, 183, 184, 185, 169, 186, 88, 37, 198, 199, 200, 201, 37, 13, 202, 16, 150, 880, 882, 884, 886, 888, 890, 892, 11, 18, 19], "660": [0, 204, 2, 205, 206, 207, 6, 148, 153, 157, 180, 11, 893, 13, 197, 209, 210, 184, 185, 169, 186, 88, 37, 211, 212, 200, 201, 37, 13, 213, 16, 150, 880, 882, 884, 886, 888, 890, 892, 894, 11, 13, 215, 18, 19] },
+    "Trace · missing phase boundary|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 514, 895, 896, 169, 897, 88, 37, 13, 89, 16, 475, 480, 486, 493, 623, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 518, 895, 896, 169, 897, 88, 37, 13, 187, 16, 475, 480, 486, 493, 623, 534, 11, 13, 215, 18, 19] },
+    "Trace · queue entered twice|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "350": [0, 145, 2, 476, 898, 41, 6, 473, 478, 482, 10, 11, 899, 13, 32, 166, 900, 901, 169, 902, 903, 48, 37, 13, 89, 16, 475, 480, 486, 493, 904, 11, 18, 19], "410": [0, 145, 2, 476, 905, 906, 6, 473, 478, 482, 10, 11, 907, 13, 32, 908, 909, 901, 169, 902, 910, 911, 48, 37, 13, 187, 16, 475, 480, 486, 493, 904, 912, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 496, 901, 169, 902, 910, 913, 499, 48, 37, 13, 192, 16, 475, 480, 486, 493, 904, 912, 914, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 915, 916, 917, 169, 902, 910, 913, 508, 88, 37, 13, 202, 16, 475, 480, 486, 493, 904, 912, 914, 918, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 919, 916, 917, 169, 902, 910, 913, 508, 88, 37, 13, 213, 16, 475, 480, 486, 493, 904, 912, 914, 918, 920, 11, 13, 215, 18, 19] },
+    "Trace · cancelled while blocked|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "350": [0, 145, 2, 476, 898, 41, 6, 473, 478, 482, 10, 11, 899, 13, 32, 166, 900, 901, 169, 902, 903, 48, 37, 13, 89, 16, 475, 480, 486, 493, 904, 11, 18, 19], "410": [0, 145, 2, 476, 905, 906, 6, 473, 478, 482, 10, 11, 907, 13, 32, 908, 909, 901, 169, 902, 910, 911, 48, 37, 13, 187, 16, 475, 480, 486, 493, 904, 912, 11, 18, 19], "557": [0, 204, 2, 545, 921, 922, 6, 473, 478, 482, 10, 11, 923, 13, 32, 924, 925, 926, 901, 169, 902, 910, 913, 467, 37, 13, 192, 16, 475, 480, 486, 493, 904, 912, 927, 11, 13, 144, 18, 19] },
+    "Trace · unobserved middle|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "340": [0, 145, 2, 928, 550, 929, 6, 473, 478, 482, 10, 11, 930, 13, 32, 931, 932, 933, 491, 169, 897, 88, 37, 13, 89, 16, 475, 480, 486, 493, 934, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 935, 936, 497, 169, 897, 499, 48, 37, 13, 187, 16, 475, 480, 486, 493, 934, 937, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 514, 933, 507, 169, 897, 508, 88, 37, 13, 192, 16, 475, 480, 486, 493, 934, 937, 938, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 518, 933, 507, 169, 897, 508, 88, 37, 13, 202, 16, 475, 480, 486, 493, 934, 937, 938, 939, 11, 13, 215, 18, 19] },
+    "Trace · job ended before start|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 520, 497, 169, 499, 48, 37, 13, 49, 16, 475, 480, 486, 521, 11, 18, 19], "755": [0, 204, 2, 545, 754, 922, 6, 473, 478, 482, 10, 11, 756, 13, 32, 940, 941, 942, 497, 169, 943, 467, 37, 13, 89, 16, 475, 480, 486, 521, 944, 11, 13, 144, 18, 19] },
+    "Trace · no open waits|30": { "200": [0, 145, 2, 945, 235, 5, 6, 473, 8, 9, 10, 11, 536, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 946, 477, 22, 6, 473, 478, 9, 10, 11, 538, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 946, 481, 29, 6, 473, 478, 482, 10, 11, 947, 13, 197, 159, 484, 161, 485, 37, 948, 484, 949, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 946, 378, 487, 6, 473, 478, 482, 10, 11, 950, 13, 951, 489, 490, 491, 169, 492, 48, 37, 948, 484, 949, 485, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "545": [0, 145, 2, 946, 494, 952, 6, 473, 478, 482, 10, 11, 953, 13, 954, 166, 496, 901, 169, 902, 910, 913, 499, 48, 37, 955, 956, 497, 957, 499, 48, 37, 13, 89, 16, 475, 480, 486, 493, 500, 11, 18, 19], "665": [0, 145, 2, 958, 502, 195, 6, 473, 478, 482, 503, 11, 959, 13, 197, 182, 915, 916, 917, 169, 902, 910, 913, 508, 88, 37, 960, 961, 962, 507, 957, 508, 88, 37, 13, 187, 16, 475, 480, 486, 493, 500, 509, 11, 18, 19], "780": [0, 204, 2, 963, 139, 207, 6, 473, 478, 482, 503, 11, 964, 13, 197, 209, 919, 916, 917, 169, 902, 910, 913, 508, 88, 37, 965, 966, 962, 507, 957, 508, 88, 37, 13, 192, 16, 475, 480, 486, 493, 500, 509, 513, 11, 13, 215, 18, 19] },
+    "Trace · start without queue|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 514, 515, 516, 37, 13, 49, 16, 475, 480, 486, 517, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 518, 515, 516, 37, 13, 89, 16, 475, 480, 486, 517, 519, 11, 13, 215, 18, 19] },
+    "Trace · blocked after queue|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "270": [0, 145, 2, 476, 274, 41, 6, 473, 478, 482, 10, 11, 967, 13, 32, 166, 968, 969, 169, 280, 48, 37, 13, 49, 16, 475, 480, 486, 970, 11, 18, 19], "369": [0, 145, 2, 476, 971, 906, 6, 473, 478, 482, 10, 11, 972, 13, 32, 908, 973, 969, 169, 974, 975, 48, 37, 13, 89, 16, 475, 480, 486, 970, 976, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 514, 977, 978, 169, 974, 979, 88, 37, 13, 187, 16, 475, 480, 486, 970, 976, 509, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 518, 977, 978, 169, 974, 979, 88, 37, 13, 192, 16, 475, 480, 486, 970, 976, 509, 513, 11, 13, 215, 18, 19] },
+    "Trace · replaced phase reason|30": { "200": [0, 145, 2, 472, 235, 5, 6, 473, 8, 9, 10, 11, 474, 13, 14, 13, 15, 16, 475, 11, 18, 19], "206": [0, 145, 2, 476, 477, 22, 6, 473, 478, 9, 10, 11, 479, 13, 25, 13, 26, 16, 475, 480, 11, 18, 19], "244": [0, 145, 2, 476, 481, 29, 6, 473, 478, 482, 10, 11, 483, 13, 32, 159, 484, 161, 485, 37, 13, 38, 16, 475, 480, 486, 11, 18, 19], "260": [0, 145, 2, 476, 378, 487, 6, 473, 478, 482, 10, 11, 488, 13, 32, 489, 490, 491, 169, 492, 48, 37, 13, 49, 16, 475, 480, 486, 493, 11, 18, 19], "545": [0, 145, 2, 476, 494, 41, 6, 473, 478, 482, 10, 11, 495, 13, 32, 166, 496, 497, 169, 498, 499, 48, 37, 13, 89, 16, 475, 480, 486, 493, 500, 11, 18, 19], "579": [0, 145, 2, 476, 980, 981, 6, 473, 478, 482, 10, 11, 982, 13, 32, 983, 984, 497, 169, 498, 985, 48, 37, 13, 187, 16, 475, 480, 486, 493, 500, 986, 11, 18, 19], "665": [0, 145, 2, 501, 502, 80, 6, 473, 478, 482, 503, 11, 504, 13, 32, 182, 505, 506, 507, 169, 498, 987, 88, 37, 13, 192, 16, 475, 480, 486, 493, 500, 986, 938, 11, 18, 19], "780": [0, 204, 2, 510, 139, 207, 6, 473, 478, 482, 503, 11, 511, 13, 32, 209, 512, 506, 507, 169, 498, 987, 88, 37, 13, 202, 16, 475, 480, 486, 493, 500, 986, 938, 939, 11, 13, 215, 18, 19] }
   };
 
   // shared/mission/countExamples.ts
@@ -2320,12 +5857,18 @@
 
   // shared/mission/collectCounts.ts
   function countInput(scene2, runs, fleet, scope, until, duration, source, quality, archived, table, metric = "Both", format = "Default") {
-    const numeric = numericScene(scene2) && !source.startsWith("Run #") || scene2 === "Stale";
+    const replay = archived && sampleMode(scene2) && (!scope || scope === "MC-18") && (!source.startsWith("Run #") || source.startsWith("Run #30 "));
+    const numeric = replay || numericScene(scene2) && !source.startsWith("Run #") || scene2 === "Stale";
     const names = Object.fromEntries(fleet.map((m) => [m.id, m.name]));
     const records = [];
     let expected;
     if (numeric) {
-      const sample = scene2 === "Stale" ? { expected: ["MC-18"], records: [
+      const sample = replay ? { expected: ["MC-18"], records: [
+        { id: "S-1", source: "MC-18", at: 120, sequence: 1, metric: "active", value: 0 },
+        { id: "S-2", source: "MC-18", at: 120, sequence: 2, metric: "waiting", value: 1 },
+        { id: "S-3", source: "MC-18", at: 360, sequence: 3, metric: "active", value: 1 },
+        { id: "S-4", source: "MC-18", at: 360, sequence: 4, metric: "waiting", value: 0 }
+      ] } : scene2 === "Stale" ? { expected: ["MC-18"], records: [
         { id: "R-1", source: "MC-18", at: 180, sequence: 12, metric: "active", value: 1 },
         { id: "R-2", source: "MC-18", at: 180, sequence: 13, metric: "waiting", value: 1 }
       ] } : measuredCounts(scene2);
@@ -2376,7 +5919,7 @@
 
   // archive-parts.ts
   var parts = {
-    "machine": '<button class="console__row"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor icon" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg><span class="console__grow"><span class="mono mono--name">Mini</span> <span class="text-caption mono">MC-18</span><span class="console__block text-caption">Recorded jobs · 2</span><span class="console__block text-caption">1 outstanding claim</span></span><span><span class="cluster cluster--sm"><span class="status-dot status-dot--offline"></span><span data-feed-health="true">Archive</span></span><span class="console__block mono text-muted" data-feed-age="10:04:22 UTC">Now offline</span></span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>',
+    "machine": '<button class="console__row"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor icon" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg><span class="console__grow"><span class="mono mono--name">Mini</span> <span class="text-caption mono">MC-18</span><span class="console__block text-caption">Recorded jobs · 2</span><span class="console__block text-caption">1 outstanding claim</span></span><span><span class="cluster cluster--sm"><span data-feed-health="true">Recorded</span></span><span class="console__block mono text-muted" data-feed-age="10:04:22 UTC"><span class="status-dot status-dot--offline"></span> Now offline</span></span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>',
     "event": '<button class="console__row event-log__row" data-observed="420" data-related="30" data-reporter="MC-18" data-event-sequence="30" aria-keyshortcuts="ArrowUp ArrowDown Home End" data-machine="Mini · MC-18" data-fault="false" data-explanation="Verification job created" data-command="Running" data-event-title="T-7830B · Accepted" data-receipt="2026-12-22 · Receipt time unavailable" aria-pressed="false" tabindex="0"><span class="event-log__time mono"><time datetime="2026-12-22T10:07:00Z">10:07:00</time><span data-tie="true" hidden=""></span></span><span class="console__grow"><span class="event-log__label">T-7830B · Accepted</span><span class="console__block text-caption">Verification job created</span><span class="console__block text-caption mono">#30 · Mini · MC-18</span></span></button>',
     "run": '<button class="console__row" data-run-row="30" data-reporter="MC-18" aria-pressed="true"><span class="panel__meta panel__meta--mono">#30</span><span class="console__grow"><span class="job-list__title">Generate release notes</span><span class="console__block text-caption">T-7830B · Accepted · <span class="mono">Mini</span></span></span><span class="status-label status-label--running">Running</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>',
     "chip": '<button class="btn btn--sm" aria-label="Clear run filter #30">#30<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x icon" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>',
@@ -2399,8 +5942,9 @@
   var opener = get("[data-interval-opener]") || Array.from(strip?.querySelectorAll("button") || []).find((n) => n.textContent.trim() === "Interval");
   var cursor = get("[aria-label=Playhead]");
   var initial = document.querySelector("[data-interval-form]");
-  var sources = initial && JSON.parse(initial.dataset.settings).sources || nodes;
-  var all = deliveries(eventExamples(scene, examples)).map(({ shared, detail, request, ...data }) => data);
+  var sources = initial && JSON.parse(initial.dataset.settings).sources || traceRecords[scene]?.fleet || nodes;
+  var scenario = traceRecords[scene]?.record;
+  var all = deliveries(eventExamples(scene, scenario ? examples.map((r) => r.id === scenario.id ? scenario : r) : examples)).map(({ shared, detail, request, ...data }) => data);
   var byID = (id) => all.find((r) => r.id === id);
   var who = (id) => sources.find((m) => m.id === id)?.name || id;
   var loaded = strip?.dataset.reviewSettings ? JSON.parse(strip.dataset.reviewSettings) : {
@@ -2412,15 +5956,30 @@
   var point = Number(cursor?.value);
   var range = Number(get('[aria-label="Trailing range"]')?.value || 900);
   var activeLog;
-  var focused = 0;
-  var changed = false;
+  var focused = loaded.choice || 0;
+  var player;
+  function refreshControls() {
+    const events = all.filter((r) => loaded.run ? r.id === loaded.run : !loaded.machine || r.source === loaded.machine).flatMap((r) => r.history.map((e) => ({ at: e.at, seq: e.delivery || 0, fault: !!e.fault }))).sort((a, b) => a.at - b.at || a.seq - b.seq);
+    loaded = { ...loaded, point, events, choice: focused };
+    player?.sync(loaded);
+  }
+  function selectReport(id, time, seq) {
+    const different = id !== loaded.run;
+    loaded = { ...loaded, run: id, playing: false };
+    focused = seq;
+    refreshControls();
+    if (different) {
+      draw();
+      get('[data-event-sequence="' + seq + '"]')?.focus({ preventScroll: true });
+    }
+  }
   var title = (name) => tags("main .panel__title").find((el) => el.textContent.trim() === name)?.closest("section");
   function showEvents(events) {
     const old = get("[data-event-log]");
     if (!old) return;
     const log = old.cloneNode(true);
     log.querySelector("[data-event-list]").replaceChildren();
-    Object.assign(log.dataset, { eventFrom: Math.max(loaded.start, point - range), eventUntil: point, eventChoice: focused, eventSource: loaded.machine, eventRun: loaded.run });
+    Object.assign(log.dataset, { eventFrom: Math.max(loaded.continuous ? Math.min(0, loaded.start) : loaded.start, point - range), eventUntil: point, eventChoice: focused, eventSource: loaded.machine, eventRun: loaded.run });
     delete log.dataset.eventReason;
     for (const e of events) {
       const row = fixture(parts.event);
@@ -2454,18 +6013,11 @@
     activeLog?.();
     old.replaceWith(log);
     activeLog = bindEventLog(log, {
-      choose(id, time, seq) {
-        focused = seq;
-        if (id !== loaded.run) {
-          loaded = { ...loaded, run: id };
-          draw();
-          get('[data-event-sequence="' + seq + '"]')?.focus({ preventScroll: true });
-        }
-      },
+      choose: selectReport,
       filter() {
       },
       timeline() {
-        showHistory(loaded.run, true);
+        showHistory(Number(log.querySelector("[data-event-sequence][aria-pressed=true]")?.dataset.related || loaded.run), true);
       }
     });
   }
@@ -2517,7 +6069,8 @@
       const claims = jobs.filter((r) => ["Claimed", "Running"].includes(commandState(r, point))).length;
       row.querySelector(".mono--name").textContent = m.name;
       row.querySelector(".text-caption.mono").textContent = m.id;
-      row.querySelector("[data-feed-age]").textContent = "Now " + m.health.toLowerCase();
+      const contact = row.querySelector("[data-feed-age]");
+      contact.replaceChildren(contact.querySelector(".status-dot"), " Now " + m.health.toLowerCase());
       row.querySelector(".status-dot").className = "status-dot status-dot--" + (m.health === "Online" ? "ok" : "offline");
       const lines = row.querySelectorAll(".console__block.text-caption");
       lines[0].textContent = "Recorded jobs · " + jobs.flatMap((r) => jobEvidence(r, point)).length;
@@ -2528,18 +6081,10 @@
   function draw() {
     const { machine, run: run2, start, end } = loaded;
     const item = byID(run2);
-    const records = all.filter((r) => (run2 ? r.id === run2 : !machine || machine === r.source) && r.history[0]?.at <= point && (r.history.some((e) => e.at >= start && e.at <= point) || !["Succeeded", "Failed"].includes(status(r, point))));
-    const events = records.flatMap((r) => r.history.filter((e) => e.at >= start && e.at <= point).map((e) => ({ ...e, run: r }))).sort((a, b) => b.at - a.at || a.delivery - b.delivery);
-    strip.dataset.reviewSettings = JSON.stringify(loaded);
-    cursor.min = String(start);
-    cursor.max = String(end);
-    cursor.value = String(point);
-    cursor.setAttribute("aria-valuetext", clock(point));
-    get('[aria-label="Review time (UTC)"]').value = clock(point);
-    const period = get("[data-review-period]") || strip.querySelector(".mono");
-    period.textContent = clock(start) + " – " + clock(end);
-    const readDate = get("[data-review-date]");
-    if (readDate) readDate.textContent = stamp(point).slice(0, 10);
+    const first = loaded.continuous ? Math.max(Math.min(0, start), point - range) : start;
+    const records = all.filter((r) => (run2 ? r.id === run2 : !machine || machine === r.source) && r.history[0]?.at <= point && (r.history.some((e) => e.at >= first && e.at <= point) || !["Succeeded", "Failed"].includes(status(r, point))));
+    const events = records.flatMap((r) => r.history.filter((e) => e.at >= first && e.at <= point).map((e) => ({ ...e, run: r }))).sort((a, b) => b.at - a.at || a.delivery - b.delivery);
+    refreshControls();
     const time = get(".console__meta .mono > span:last-child");
     if (time) time.textContent = "· " + clock(point) + " UTC";
     const filter = get('[aria-label="Machine filter"]'), select = get('[aria-label="Trailing range"]');
@@ -2556,10 +6101,12 @@
     const source = item ? "Run #" + item.id + " · " + who(item.source) : machine ? who(machine) + " · " + machine : "All connectors";
     for (const panel of tags("[data-count-panel]")) {
       const old = JSON.parse(panel.dataset.input);
-      const ins = countInput(scene, records, sources, machine, point, Math.max(1, Math.min(range, point - start)), source, "", true, old.table);
+      const ins = countInput(scene, records, sources, machine, point, Math.max(1, Math.min(range, point - first)), source, "", true, old.table);
       panel.dataset.input = JSON.stringify(ins);
-      delete panel.dataset.held;
-      delete panel.dataset.started;
+      if (old.source !== source || old.mode !== ins.mode) {
+        delete panel.dataset.held;
+        delete panel.dataset.started;
+      } else if (old.until !== point) delete panel.dataset.held;
       panel.dispatchEvent(new CustomEvent("refresh-counts"));
     }
     showEvents(events);
@@ -2624,10 +6171,9 @@
       node.dataset.settings = JSON.stringify(config);
     }
     const cleanup = bindInterval(node, (draft) => {
-      loaded = draft;
+      loaded = { ...loaded, ...draft, playing: false };
       point = draft.end;
       range = Math.max(60, Math.min(900, draft.end - draft.start));
-      changed = true;
       focused = 0;
       const log = get("[data-event-log]");
       if (log) log.dataset.faults = "false";
@@ -2669,17 +6215,69 @@
     if (!entry2) view.querySelector("[data-archive-machine]").focus();
   }
   if (initial) openInterval(initial);
-  opener?.addEventListener("click", (e) => {
+  if (strip?.hasAttribute("data-playback")) {
+    player = bindPlayback(strip, loaded, (next) => {
+      const moved = point !== next.point || focused !== next.choice || loaded.start !== next.start || loaded.end !== next.end;
+      loaded = next;
+      point = next.point;
+      focused = next.choice;
+      if (moved) {
+        draw();
+      }
+    }, () => openInterval(null));
+    const base = get("[data-event-log]");
+    if (base) activeLog = bindEventLog(base, {
+      choose: selectReport,
+      filter() {
+      },
+      timeline() {
+        player.pause();
+        showHistory(Number(base.querySelector("[data-event-sequence][aria-pressed=true]")?.dataset.related || loaded.run), true);
+      }
+    });
+    shell.addEventListener("change", (e) => {
+      const field = e.target;
+      if (!field.matches('[aria-label="Trailing range"],[aria-label="Machine filter"]')) return;
+      e.stopImmediatePropagation();
+      if (field.matches('[aria-label="Machine filter"]')) {
+        loaded = { ...loaded, machine: field.value, run: 0, playing: false };
+        focused = 0;
+      } else {
+        range = Number(field.value);
+        const marker = loaded.events.find((item) => item.seq === focused);
+        if (marker && marker.at < point - range) focused = 0;
+      }
+      draw();
+    }, true);
+    shell.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.matches('[aria-label^="Clear run filter"]')) {
+        e.stopImmediatePropagation();
+        loaded = { ...loaded, run: 0, playing: false };
+        focused = 0;
+        draw();
+        get('[aria-label="Trailing range"]').focus({ preventScroll: true });
+      }
+      if (b.matches('[data-run-row],[data-event-locate],[aria-label="Edit layout"]') || b.textContent.trim() === "Open timeline") player.pause();
+    }, true);
+    document.addEventListener("seek-selection", () => {
+      const selected = loaded.events.find((e) => e.seq === focused);
+      if (!selected) return;
+      point = selected.at;
+      draw();
+    });
+  } else opener?.addEventListener("click", (e) => {
     e.stopPropagation();
     openInterval(null);
   });
   shell.addEventListener("click", (e) => {
-    if (!changed) return;
+    if (!player) return;
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.matches("[data-archive-open],[data-run-row]")) {
+    if (b.matches("[data-archive-open],[data-run-row]") || b.textContent.trim() === "Open timeline") {
       e.stopPropagation();
-      showHistory(Number(b.dataset.archiveOpen || b.dataset.runRow), false);
+      showHistory(Number(b.dataset.archiveOpen || b.dataset.runRow || loaded.run), false);
     }
   }, true);
 })();

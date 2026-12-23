@@ -70,3 +70,4 @@
 - [071 Explain repeated and incomplete waits for each job](071-waits.md)
 - [072 Select a report without losing another event at the same instant](072-events.md)
 - [073 Validate a UTC archive interval before replacing Review](073-interval.md)
+- [074 Seek and step through a recorded run without losing the selected report](074-playback.md)

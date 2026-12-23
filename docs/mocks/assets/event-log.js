@@ -180,7 +180,7 @@
   // event-browser.ts
   var active = /* @__PURE__ */ new WeakSet();
   function mountEvents(log) {
-    if (active.has(log)) return;
+    if (active.has(log) || log.closest(".console__shell")?.querySelector("[data-playback]")) return;
     active.add(log);
     const shell = log.closest(".console__shell");
     const get = (s) => shell.querySelector(s);

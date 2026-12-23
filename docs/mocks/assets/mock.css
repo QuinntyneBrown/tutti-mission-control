@@ -14,6 +14,7 @@
 @import url('../../design-system/assets/wait-evidence.css');
 @import url('../../design-system/assets/event-log.css');
 @import url('../../design-system/assets/archive-interval.css');
+@import url('../../design-system/assets/replay-bar.css');
 
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {

@@ -1,0 +1,59 @@
+.replay-bar.console__play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--space-2);
+  gap: var(--space-1);
+  font: var(--text-caption);
+}
+.replay-bar [hidden] { display: none; }
+.replay-bar__time, .replay-bar__controls, .replay-bar__buttons, .replay-bar__track,
+.replay-bar__entry, .replay-bar [data-play] > span, .replay-bar__summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.replay-bar [data-play] > span[hidden] { display: none; }
+.replay-bar__buttons, .replay-bar__entry { gap: var(--space-1); }
+.replay-bar__entry .console__time.input { width: 11ch; flex: 0 0 11ch; box-sizing: content-box; }
+.replay-bar [data-play] { min-width: 6rem; justify-content: center; }
+.replay-bar__controls select { width: auto; }
+.replay-bar__track { flex: 1 1 18rem; color: var(--color-fg-muted); font-size: var(--font-size-xs); }
+.replay-bar__axis { flex: 1 1 6rem; position: relative; display: flex; }
+.replay-bar__ticks { position: absolute; inset: auto var(--space-2) var(--space-1); pointer-events: none; }
+.replay-bar__tick {
+  display: block;
+  width: var(--mission-1);
+  height: var(--space-1);
+  background: var(--color-fg-muted);
+  position: absolute;
+  bottom: 0;
+}
+.replay-bar__tick--fault {
+  width: var(--space-1);
+  height: var(--space-1);
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--color-danger-fg);
+}
+.replay-bar__mode { margin-inline-start: auto; color: var(--color-fg-muted); }
+.replay-bar__summary { color: var(--color-fg-muted); column-gap: var(--space-4); font-variant-numeric: tabular-nums; }
+.replay-bar__error { color: var(--color-danger-fg); margin: 0; }
+.replay-bar [aria-invalid="true"] { border-color: var(--color-danger-fg); }
+@media (max-width: 39.99rem) {
+  .replay-bar__time { justify-content: space-between; }
+  .replay-bar__track { order: 1; flex-basis: 100%; }
+  .replay-bar__mode { margin-inline-start: 0; }
+  .replay-bar__controls { gap: var(--space-1); }
+}
+@media (max-width: 61.99rem), (max-height: 47rem) {
+  .console__header:has(.replay-bar) { position: static; }
+}
+
+@media (min-width: 62rem) and (min-height: 47.01rem) {
+  .console__shell:has(.replay-bar) .job-count__graph {
+    height: clamp(4.5rem, calc(50dvh - 23.75rem), 12rem);
+  }
+  .console__shell:has(.replay-bar) .job-count__grid {
+    max-height: clamp(5rem, calc(50dvh - 20rem), 16rem);
+  }
+}

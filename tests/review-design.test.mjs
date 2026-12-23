@@ -1,6 +1,6 @@
 // Acceptance Test
 // Traces to: L2-006 AC1, AC10–14 and AC17–18, L2-009 AC4–5, L2-010 AC2 and AC5, L2-011 AC2,
-// L2-012 AC1–7, L2-013 AC1, AC4 and AC8, L2-014 AC4, L2-015 AC3 and AC5–6, L2-019 AC6–7
+// L2-012 AC1–7, L2-013 AC1–4 and AC6–8, L2-014 AC4, L2-015 AC3 and AC5–6, L2-019 AC1–3 and AC5–7
 // Description: Edit a scoped UTC interval without losing an earlier archive view or issuing work.
 import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
@@ -131,4 +131,94 @@ test('Interval draft errors are linked, retry can be edited and an empty scope l
   assert.equal(await page.locator('[data-observed]:visible').count(),0)
   assert.equal(await page.locator('[data-run-row]:visible').count(),0)
   assert.deepEqual(await page.locator('[data-count-number]:visible').allTextContents(),['—','—'])
+})
+
+// Playback · L2-012 AC4 and AC7, L2-013 AC1–4 and AC6–8, L2-019 AC1–3 and AC5.
+test('Playback lands on one failure and steps between distinct instants at a tie',async t=>{
+  const {page,button,field}=await example(t,'pages/review/before-event',992)
+  const time=field('Playhead')
+  assert.equal(await page.locator('[data-playback]').count(),1)
+  await button('Jump to fault').press('Enter')
+  assert.equal(await time.inputValue(),'55')
+  const selected=page.locator('[data-event-sequence][aria-pressed=true]')
+  assert.equal(await selected.getAttribute('data-event-sequence'),'10')
+  assert.ok(await button('Jump to fault').evaluate(el=>el===document.activeElement))
+  assert.match(await page.locator('[data-playback-note]').innerText(),/2 events/)
+  await button('Same time').click()
+  assert.equal(await time.inputValue(),'55')
+  await button('Next event').click()
+  assert.equal(await time.inputValue(),'105')
+  assert.ok(await button('Next event').isDisabled())
+  await button('Previous event').click()
+  assert.equal(await time.inputValue(),'55')
+  await button('Previous event').click()
+  assert.equal(await time.inputValue(),'0')
+  assert.ok(await button('Previous event').isDisabled())
+  assert.equal(await page.locator('[data-event-sequence="10"]').count(),0)
+})
+
+test('Playback validates typed times, synchronizes observations and withholds future reports',async t=>{
+  const {page,button,field}=await example(t,'pages/review/default',360)
+  assert.equal(await page.locator('[data-playback]').count(),1)
+  const time=field('Review time (UTC)')
+  const set=async value=>{await time.fill(value);await time.press('Enter')}
+  await set('10:02:50')
+  assert.equal(await field('Playhead').inputValue(),'170')
+  assert.equal(await page.locator('[data-observed="300"]').count(),0)
+  assert.deepEqual(await page.locator('[data-count-number]:visible').allTextContents(),['0','1'])
+  await set('10:11:01')
+  assert.equal(await field('Playhead').inputValue(),'170')
+  assert.equal(await time.getAttribute('aria-invalid'),'true')
+  await time.press('Escape')
+  assert.equal(await time.inputValue(),'10:02:50')
+  await set('10:05:00')
+  assert.deepEqual(await page.locator('[data-count-number]:visible').allTextContents(),['1','0'])
+  assert.ok(await button('New job').isDisabled())
+  assert.equal(await page.locator('[data-answer-text]').count(),0)
+})
+
+test('Playback holds pause and covers equal distances in both directions at the same rate',async t=>{
+  const {page,field,button}=await example(t,'pages/review/default',1280)
+  assert.equal(await page.locator('[data-playback]').count(),1)
+  await page.clock.install()
+  const time=field('Playhead'),rate=field('Playback speed'),direction=field('Playback direction')
+  assert.deepEqual(await rate.locator('option').evaluateAll(opts=>opts.map(o=>+o.value)),[1,2,3,4,5,8,16])
+  await direction.selectOption('-1')
+  await rate.selectOption('2')
+  await button('Play').click()
+  await page.clock.runFor(3000)
+  await button('Pause').click()
+  const hold=await time.inputValue()
+  assert.equal(hold,'474')
+  await page.clock.runFor(2000)
+  assert.equal(await time.inputValue(),hold)
+  await direction.selectOption('1')
+  await button('Play').click()
+  await page.clock.runFor(3000)
+  await button('Pause').click()
+  assert.equal(await time.inputValue(),'480')
+  assert.equal(await rate.inputValue(),'2')
+})
+
+test('Recorded reports age against the playhead and a command start cannot invent a measurement',async t=>{
+  const {page,field,button}=await example(t,'pages/review/sample-before',768)
+  const time=field('Review time (UTC)')
+  const seek=async value=>{await time.fill(value);await time.press('Enter')}
+  const counts=()=>page.locator('[data-count-number]:visible').allTextContents()
+  assert.deepEqual(await counts(),['—','—'])
+  await seek('10:04:00')
+  assert.deepEqual(await counts(),['0','1'])
+  await field('Playhead').press('ArrowRight')
+  assert.deepEqual(await counts(),['—','—'])
+  await button('Next event').click()
+  assert.equal(await field('Playhead').inputValue(),'300')
+  assert.equal(await page.locator('[data-run-row] .status-label').innerText(),'Running')
+  assert.match(await page.locator('[data-count-panel]').innerText(),/Stale · Last 1 job · 10:02:00/)
+  await button('Earlier observation').click()
+  assert.ok(await button('Show latest').isVisible())
+  await button('Count details').click()
+  await seek('10:06:00')
+  assert.deepEqual(await counts(),['1','0'])
+  assert.equal(await button('Count details').getAttribute('aria-expanded'),'true')
+  assert.equal(await button('Show latest').isVisible(),false)
 })

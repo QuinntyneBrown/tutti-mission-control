@@ -111,6 +111,7 @@
       if (b && (b.matches(".dialog__close") || ["Close", "Show on timeline", "Follow run"].includes(b.textContent.trim()))) {
         e.stopPropagation();
         close();
+        if (b.textContent.trim() === "Show on timeline") document.dispatchEvent(new CustomEvent("seek-selection"));
       }
     });
     view.addEventListener("keydown", (e) => {
