@@ -66,3 +66,4 @@
 - [067 Compare paired machines and inspect reported Tutti peers](067-machines.md)
 - [068 Hand off one pairing code and inspect revocation impact](068-pairing.md)
 - [069 Show the last confirmed update during a connection loss](069-live.md)
+- [070 Trace a count to its jobs or reporting machines](070-counts.md)
