@@ -2,7 +2,7 @@
 
 [Research issue](../../../issues/060-mission-control-research.md) · [Research workflows](../workflows/README.md)
 
-Open [the comparison viewer](../index.html) in a browser from a local checkout. Advance through 26 questions or use the two image menus to make a pair. Select an image and choose **Actual size** to read small labels. Escape returns to the image. The URL fragment preserves your choice. Screenshots, typefaces and navigation work offline. Source links open the publisher’s site.
+Open [the comparison viewer](../index.html) in a browser from a local checkout. Advance through 27 questions or use the two image menus to make a pair. Select an image and choose **Actual size** to read small labels. Escape returns to the image. The URL fragment preserves your choice. Screenshots, typefaces and navigation work offline. Source links open the publisher’s site.
 
 Captured 23 December 2026 in Chromium. Select an image to inspect it at full size. The middle column describes the visible evidence. The last column gives a design judgment for Tutti.
 

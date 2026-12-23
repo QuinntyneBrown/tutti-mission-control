@@ -12,6 +12,8 @@ const topics = [
     'Move the playhead, reveal the failed row and mark the same instant on the plot. Here another job started at the exact time of failure. A clock alone cannot identify the event.'],
   ['inspect', 'Touch and keyboard', 'How do I inspect one job in a hundred?', 'tutti-factory-phone', 'tutti-factory-mock',
     'The phone view fits all 100 marks but skips them on Tab. Adapt the mock’s keyboard selection, details and table link. Keep a snapshot fixed during inspection.'],
+  ['refresh', 'Inspecting live data', 'Did the failed job just succeed?', 'tutti-inspection-before', 'tutti-inspection-after',
+    'Look at the white outline in the last row. A new job shifts the failure one position left. Hold a dated snapshot during inspection and let the owner choose when to see the latest report.'],
   ['reflow', 'Mark size', 'How much height do larger marks need?', 'tutti-factory-phone', 'tutti-factory-reflow',
     'Compare the same 100 entries at 360 pixels. Ten columns more than double the smallest mark dimension. Keep a list option near the heading to save scrolling.'],
   ['health', 'Independent states', 'Does a check-in mean ready?', 'tutti-factory', 'argo-cd',

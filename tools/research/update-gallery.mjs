@@ -7,6 +7,8 @@ const walkthrough = [
   ['factory-phone', 'Factory on a phone', 'The twenty-column strip fits the page. Each mark is just 13.61 CSS pixels wide, and Tab skips the plot.'],
   ['factory-reflow', 'Ten-column trial', 'At 360 px, the smallest mark grows from 13.61 to 29.20 px and the grid needs 234 px more height. Only the layout changed.'],
   ['factory-mock', 'Factory design', 'End selects the newest mark. The readout and row link give the owner a way to check the selection. This mock uses a separate sample.'],
+  ['inspection-before', 'Before refresh', 'The pointer is on position 91. The only failure is a review created at 07:40 UTC. The white outline shows the previewed position.'],
+  ['inspection-after', 'After refresh', 'One queued job enters the sample. The pointer stays at 91 and now previews a successful test. The failed review has moved to position 90.'],
   ['live', 'Live', 'Two jobs are active. The gap interrupts the steps. The table behind this chart combines 285 seconds blocked with 120 seconds in the queue.'],
   ['counts-all', 'All sources', 'The board labels two active jobs Current. Both come from the stale report. Waiting appears as zero despite the absence of a single waiting measurement.'],
   ['counts-first', 'First source', 'The single report says two jobs were active six minutes ago. Filtering to this source reveals its age.'],

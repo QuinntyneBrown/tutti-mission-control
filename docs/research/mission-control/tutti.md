@@ -23,6 +23,20 @@ These are observations from the compiled Angular application and .NET API at [f8
 
 For a changing list, keep selection local to the displayed snapshot. A row index can refer to a different job after refresh. Freeze inspection with a dated “new data available” control or clear the selection and explain the refresh. Never fabricate a durable identity from type and timestamp. [RecentJob](../../../backend/MissionControl.Api/RecentJob.cs) deliberately omits job IDs.
 
+### What changes under a stationary pointer?
+
+| Before the next check-in | After one new submission |
+| --- | --- |
+| [![Position 91 has a white hover outline and shows Review, Failed, 07:40 UTC, 45 seconds.](tutti/inspection-before.png)](tutti/inspection-before.png) | [![Position 91 now shows Test, Succeeded, 07:42 UTC, 30 seconds. The red failure sits one place to its left.](tutti/inspection-after.png)](tutti/inspection-after.png) |
+
+Watch the white outline, eleventh from the left in the last row. These two captures come from a separate synthetic fixture at [0cf7cd7](https://github.com/QuinntyneBrown/tutti-mission-control/tree/0cf7cd72999e29fad55230a11469705e7ecd1aeb). The first 100 entries contain one failed review. A new queued submission arrives and the oldest success falls outside the sample. The [workspace](../../../frontend/src/app/workspace/workspace.ts) refreshes normally. The failure moves from position 91 to 90. **The pointer never moves.** Position 91 now names a successful test. Both ledger snapshots still have exactly one failure.
+
+The grid correctly displays the new order. The risk is mistaking a different job under the pointer for a change of outcome. The [implementation](../../../frontend/src/app/factory-overview/factory-overview.ts) stores the inspected index. Two runs reproduced the same readouts, coordinates and PNG bytes. There was no retry in the fixture. The images establish the behavior. We have yet to measure how often owners misinterpret it.
+
+**Proposed interaction.** Hover previews the current position. Choosing Inspect holds the dated sample, including its row order and filter, until the owner selects **Show latest**. Indicate when a new report is available and continue updating contact and disconnection warnings. On release, return to the current sample, clear the old selection and keep focus at a predictable control. On loss of access, clear the sample immediately.
+
+[Grafana Explore](https://grafana.com/docs/grafana/latest/visualizations/explore/logs-integration/) allows pausing a live log for inspection. [CloudWatch Live Tail](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatchLogs_LiveTail.html) pauses when the detail pane opens. [W3C guidance on updates](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide) explains why a pause must survive a focus change and why a status display should catch up to current information on resume.
+
 ### Which marks remain visible?
 
 The [color check](../../../tools/research/measure-colors.mjs) reads the browser’s resolved sRGB fills and panel backgrounds in the compiled fixture. It composites each mark at its computed opacity before calculating the [relative luminance ratio](https://www.w3.org/WAI/WCAG22/Techniques/general/G18). These are estimates for flat fills against the panel, rounded to two places. The columns headed Failed measure the same marks after applying that filter.
@@ -111,11 +125,14 @@ From a checkout with the [project prerequisites](../../../README.md#run-the-owne
 npm run build
 node tools/research/capture-dashboard.mjs --measure --reflow
 node tools/research/check-freshness.mjs
+node tools/research/check-snapshot.mjs
 ```
 
 The [capture script](../../../tools/research/capture-dashboard.mjs) starts a short-lived test server, pairs simulated sources and injects a 15-event history. It backdates the test submission and claim inside that disposable fixture. No real connector participates. Screenshots go to the ignored directory `test-results/mission-control-study/`. Omit both flags for just the walkthrough. The `--reflow` pass restores the original grid before checking filters. Times change on rerun.
 
 The [two-source script](../../../tools/research/check-freshness.mjs) runs separately on another disposable board. It records six reports, takes the three filtered tile screenshots and visits the 119, 120 and 121 second boundaries. Two runs showed the same totals, late-arrival order and boundary labels.
+
+The [stationary pointer script](../../../tools/research/check-snapshot.mjs) sends two successive reports to a new test board. It hovers position 91, waits for the next automatic refresh and records the detail, failure position, hover state and bounding box. Compare `inspection-before.png` and `inspection-after.png` in the same output directory.
 
 The [measurement pass](../../../tools/research/measure-dashboard.mjs) used Chromium, reduced motion and axe-core 4.14.1. It combined Factory, Live and paused Review with both themes at widths 320, 360, 575, 576, 767, 768, 991, 992, 1199, 1200, 1280 and 1440 CSS pixels. Height was 800 below 768 and 940 elsewhere. Two passes produced identical measurements for all 72 combinations.
 

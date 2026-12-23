@@ -16,7 +16,7 @@ A better reading is **Active · Partial · 0 reported by 1 of 2 sources**. Keep 
 | For this task | Start here |
 | --- | --- |
 | Look through the evidence on GitHub | [Screenshot guide](screenshots/README.md) with observations, original sources and implications |
-| Compare interfaces side by side | [Offline viewer](index.html) with 43 captures and 26 guided comparisons |
+| Compare interfaces side by side | [Offline viewer](index.html) with 45 captures and 27 guided comparisons |
 | See how a conclusion changes | [Interactive chart experiments](examples.html) on freshness, queue entry and lost spikes |
 | Check the shipped behavior | [Measured Tutti walkthrough](tutti.md) with repeatable Chromium and .NET fixtures |
 | Choose a chart and its data | [Chart guide](charts.md) with units, denominators, gaps, time bounds and worked examples |
@@ -44,7 +44,7 @@ These are design judgments about a three-computer Tutti installation. I favored 
 1. **Label partial coverage.** Apply the right clock to each source and metric before combining values. Keep zero, missing, stale and error distinct in both the chart and its table. [Try the one-second boundary](examples.html#coverage).
 2. **Complete the jump to a fault.** In the [replay fixture](tutti/review.png) the bottom of the failed row was 220 px below the visible tile edge at desktop widths. Reveal it, mark the shared instant and surface the two events separately. Preserve the distinction between the run’s command status and a job’s activity.
 3. **Split the waiting clock.** The [Live fixture](tutti/live.png) waited 405 seconds, including 285 blocked and 120 queued. Display both intervals and link a matching reason if reported. Leave a missing boundary unknown.
-4. **Make every recent job inspectable.** Finish the keyboard-to-table path already explored in [design 057](../../design-iterations/057-factory.md). At 360 px the [ten-column trial](tutti/factory-reflow.png) more than doubled the smallest mark dimension, at the cost of 234 px of height. Give the list equal prominence.
+4. **Make every recent job inspectable.** In the [refresh test](tutti.md#what-changes-under-a-stationary-pointer) the readout switched from a failure to another job’s success under a stationary pointer. Hold the sample during inspection. Finish the keyboard-to-table path already explored in [design 057](../../design-iterations/057-factory.md). At 360 px the [ten-column trial](tutti/factory-reflow.png) more than doubled the smallest mark dimension, at the cost of 234 px of height. Give the list equal prominence.
 5. **Keep capacity local to the selected source.** Print configured, accepting and known-free slots separately. The source exposes total slots while a peer can expose free slots. An online computer can be paused. A free peer can still be ineligible for the job.
 
 These priorities reflect the risk of a wrong decision and the strength of the reproduction. Frequency in real use is unknown. No production behavior or collection policy changed in this study.
@@ -52,5 +52,5 @@ These priorities reflect the risk of a wrong decision and the strength of the re
 ## How to read the evidence
 
 - **34 external captures** include 13 browser captures of public interfaces and live demos, 3 from the stock NASA Open MCT example and 18 captures of publisher figures. The guide distinguishes these sources. A publisher illustration supports a visual observation, with no claim that the interaction was tested.
-- **9 Tutti captures** include 7 from disposable test boards, 1 existing HTML design and 1 temporary CSS layout trial. The separate chart guide contains three additional illustrations made from synthetic data. The 43-image viewer covers only the comparison captures.
+- **11 Tutti captures** include 9 from disposable test boards, 1 existing HTML design and 1 temporary CSS layout trial. The separate chart guide contains three additional illustrations made from synthetic data. The 45-image viewer covers only the comparison captures.
 - **The four workflows** split the work into independent investigations, source checks and a final review for each batch. Worker suggestions are leads. The findings above use linked sources and reproducible observations. Raw outputs, worker names, board records and operational logs stay outside the repository.
