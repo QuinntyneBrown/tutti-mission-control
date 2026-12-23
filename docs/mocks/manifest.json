@@ -175,7 +175,18 @@
         "invalid",
         "submitting",
         "expired",
-        "forbidden"
+        "forbidden",
+        "incorrect",
+        "interrupted",
+        "limited",
+        "signed-out",
+        "signing-out",
+        "logout-failed",
+        "restart",
+        "slow",
+        "offline",
+        "machine",
+        "reconnecting"
       ],
       "route": "/login",
       "not_applicable": {
@@ -183,8 +194,23 @@
       },
       "prototype": {
         "default": "Sign in",
+        "loading": "Checking access",
+        "error": "Connection failed",
+        "invalid": "Password required",
+        "submitting": "Signing in",
         "expired": "Session expired",
-        "forbidden": "Access denied"
+        "forbidden": "Access denied",
+        "incorrect": "Invalid password",
+        "interrupted": "Sign-in interrupted",
+        "limited": "Too many attempts",
+        "signed-out": "Signed out",
+        "signing-out": "Signing out",
+        "logout-failed": "Sign-out interrupted",
+        "restart": "Session ended on restart",
+        "slow": "Waiting for connection",
+        "offline": "Offline sign-in",
+        "machine": "Owner access required",
+        "reconnecting": "Reconnecting session"
       }
     },
     {

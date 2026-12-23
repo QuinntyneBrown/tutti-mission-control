@@ -1,4 +1,5 @@
 @import url('../../design-system/assets/activity.css');
+@import url('../../design-system/assets/owner-access.css');
 
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {

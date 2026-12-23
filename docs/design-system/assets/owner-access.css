@@ -1,0 +1,73 @@
+/* Public owner shell. Keep the form reachable with the software keyboard open. */
+.console.access { height: auto; min-height: 100dvh; overflow: visible; }
+.access [hidden] { display: none; }
+.access .topbar { gap: var(--space-2); }
+.access .topbar__brand { margin-right: var(--space-1); }
+.access__main {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: clamp(var(--space-5), 10vh, var(--space-24)) var(--space-4) var(--space-6);
+  flex: 1;
+}
+.access__content {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, calc(var(--space-20) * 5 + var(--space-10)));
+  gap: var(--space-5);
+}
+.access__seal {
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+}
+.access__seal--danger { background: var(--color-danger-bg); color: var(--color-danger-icon); }
+.access__seal--warning { background: var(--color-warning-bg); color: var(--color-warning-icon); }
+.access__content h1 { margin: 0; letter-spacing: var(--letter-spacing-tight); font: var(--text-h3); }
+.access__content p { margin: 0; }
+.access__intro { font: var(--text-body); color: var(--color-fg-muted); }
+.access__form { gap: var(--space-4); }
+.access__control { display: flex; align-items: center; position: relative; }
+.access__control .input {
+  flex: 1;
+  padding-right: var(--space-20);
+  min-height: var(--space-12);
+  font-size: var(--font-size-md);
+}
+.access__control .btn {
+  position: absolute;
+  right: var(--space-1);
+  color: var(--color-fg-default);
+  min-height: var(--target-comfortable);
+  font-size: var(--font-size-sm);
+}
+.access__control .btn:focus-visible { outline-offset: calc(-1 * var(--focus-ring-width)); }
+.access__submit { min-height: var(--space-12); width: 100%; }
+.access__help { color: var(--color-fg-muted); font: var(--text-body-sm); }
+.access__help summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  cursor: pointer;
+  min-height: var(--target-comfortable);
+}
+.access__help summary::after { content: "+"; margin-left: auto; }
+.access__help[open] summary::after { content: "−"; }
+.access__help p + p { margin-top: var(--space-3); }
+.access__loading { display: grid; gap: var(--space-3); }
+.access__error { scroll-margin-top: var(--space-4); }
+.access__error a { color: var(--color-fg-default); width: fit-content; }
+@media (min-width: 36rem) {
+  .access .topbar { gap: var(--space-4); }
+  .access__content { gap: var(--space-6); }
+  .access__content h1 { font: var(--text-h2); }
+}
+@media (max-height: 34rem) {
+  .access__main { padding-top: var(--space-4); }
+  .access__content { gap: var(--space-3); }
+  .access__seal { display: none; }
+}

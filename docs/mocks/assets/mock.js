@@ -7,6 +7,8 @@
   const state = get('state')
   const dialog = document.querySelector('[role=dialog]')
   const back = document.body.dataset.back
+  const local = state === 'local' || state === 'factory-local' || params.get('local') === '1'
+  if (local) document.querySelector('.console [title="Sign out"]')?.remove()
   const pages = ['live', 'board', 'review', 'login']
   const url = (key) => {
     const [screen, variant = 'default'] = key.split('/')
@@ -25,7 +27,10 @@
     if (app) app.dataset.theme = value
     document.querySelectorAll('[data-theme-toggle]').forEach(b => {
       b.setAttribute('aria-label', 'Switch to ' + (value === 'dark' ? 'light' : 'dark') + ' theme')
-      if (b.closest('.console')) b.innerHTML = document.getElementById('icon-' + value).innerHTML
+      if (b.closest('.console')) {
+        b.title = value === 'dark' ? 'Light theme' : 'Dark theme'
+        b.innerHTML = document.getElementById('icon-' + value).innerHTML
+      }
       else b.textContent = value === 'dark' ? 'Light' : 'Dark'
     })
     document.querySelectorAll('.preview iframe').forEach(frame => {
@@ -38,8 +43,12 @@
   if (params.get('chrome') === '0') root.dataset.chrome = 'off'
   theme(params.get('theme') === 'light' ? 'light' : 'dark')
   const toggle = () => theme(root.dataset.theme === 'dark' ? 'light' : 'dark')
-  const go = key => navigate(url(key))
-  document.querySelector('form')?.addEventListener('submit', e => { e.preventDefault(); go('live') })
+  const go = key => {
+    const path = new URL(url(key), location.href)
+    if (local && !key.startsWith('login')) path.searchParams.set('local', '1')
+    navigate(path.href)
+  }
+  document.addEventListener('sample-access', () => go('live'))
   document.addEventListener('change', e => {
     const el = e.target
     if (el.matches('[data-states]')) return navigate(el.value)
@@ -70,6 +79,16 @@
     if (!btn || btn.disabled) return
     if (btn.hasAttribute('data-theme-toggle')) return toggle()
     const label = (btn.getAttribute('aria-label') || btn.title || btn.textContent).trim()
+    if (btn.dataset.accessAction) {
+      if (label === 'Retry connection') {
+        btn.textContent = 'Checking access…'
+        btn.disabled = true
+        btn.setAttribute('aria-busy', 'true')
+        setTimeout(() => go('login'), 500)
+        return
+      }
+      return go(label.includes('out') ? 'login/signed-out' : 'login')
+    }
     if (btn.matches('.dialog__close') || ['Close','Cancel','Dismiss'].includes(label)) return go(back)
     if (btn.closest('.activity') && !['Retry','Open Live'].includes(label)) return
     if (btn.closest('.activity') && label === 'Retry') return go('live/factory')
@@ -78,7 +97,7 @@
       'Factory':state === 'local' ? 'live/factory-local' : 'live/factory','Open Live':'live',
       'Live':state === 'factory-local' ? 'live/local' : 'live','Board':state === 'factory-local' ? 'board/local' : 'board','Review':'review','New job':'job','New issue':'issue',
       'Home lab':'boards','Personal':'boards','New board':'boards','Machines':'machines','Manage':'machines',
-      'Sign out':'login','Run workflow':'workflow','Move to Ready':id === 'detail' ? 'receipt' : 'detail',
+      'Sign out':'login/signed-out','Run workflow':'workflow','Move to Ready':id === 'detail' ? 'receipt' : 'detail',
       'Follow run':'live/selected','Review telemetry':'review','Interval':'interval','Load interval':'review',
       'Play':'review/playing','Pause':'review','Previous event':'review/stale','Next event':'review',
       'Jump to fault':'review/stale','Return to live':'live','Edit layout':review?'layout/review':'layout',

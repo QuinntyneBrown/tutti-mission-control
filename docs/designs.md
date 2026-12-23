@@ -5,6 +5,10 @@ to start in Live. The [Magic Patterns canvas](https://www.magicpatterns.com/os/d
 shows 35 starting views. The [design review](design-iterations/README.md) links each change to a requirement and an offline check. The prototype uses fictional jobs and UTC timestamps.
 It sends no commands to Tutti. Use example values in the forms.
 
+## Owner access
+
+Open [Sign in](mocks/pages/login/default.html) with sample text. Compare [Session expired](mocks/pages/login/expired.html), [Access denied](mocks/pages/login/forbidden.html) and [Sign-out unconfirmed](mocks/pages/login/logout-failed.html). [Local owner](mocks/pages/live/local.html) goes directly to the board. See the [access review](design-iterations/058-access.md).
+
 ## Factory activity
 
 Open [Factory](mocks/pages/live/factory.html) from Live. Choose one reporting connector. The ledger totals cover the entire factory. The activity plot shows up to 100 recent jobs, with the newest last. Use arrow keys to inspect a mark and Enter to locate its row. **Back to activity** returns to the plot. Filter the table by outcome and type or order it by duration.

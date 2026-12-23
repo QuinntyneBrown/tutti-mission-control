@@ -7,3 +7,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | Iterations | Journey | Review notes |
 | --- | --- | --- |
 | 0001–0040 | J02 · Check a target | [Factory activity](057-factory.md) |
+| 0041–0071 | J01 · Sign in remotely | [Recover private owner access](058-access.md) |
