@@ -34,6 +34,14 @@ A fault predicate filters the event list only. Observation times determine queue
 
 A tile stores an ordered selection of active and waiting series, optionally scoped by a paired source ID. Validate distinct identifiers and the 500 limit in both processes. One polling loop serves all visible telemetry tiles. Removing the last consumer stops feed reads.
 
+### 078 · Inspect an anonymous report
+
+The [Factory design](../../../design-iterations/078-factory-inspection.md) uses synthetic samples. In [New job approaching](../../../mocks/pages/live/factory-arrival.html), choose **Inspect sample** and point at position 91. A later report leaves the selected failure in place. The activity and ledger each show their held time. Capacity uses the newest available reading. **Show latest** clears the selection because the connector supplies no stable job identifier. Activating a type in Recent jobs returns to its matching readout. Sorting leaves the plotted chronology intact.
+
+The [100-job window](../../../mocks/pages/live/factory-failed-long.html) has five failures. The independent counters show nine failures among 124 finished jobs. The two reads can differ in time. Avoid inferring an exact number of older failures. Start delay measures creation to execution, which can include time before queue entry. The [pending-start notice](../../../mocks/pages/live/factory-delays.html) identifies seven queued and three blocked jobs without assuming a cause.
+
+In the [capacity example](../../../mocks/pages/live/factory-slots.html), three computers advertise five configured slots. Two computers accept work on three slots. Loft has one reported opening, Studio omits its free count and Desk is paused. The total number of openings remains unknown. [Source expiry](../../../mocks/pages/live/factory-held-60.html) removes the held data as soon as the check-in exceeds 60 seconds. **Switch to Air** is a deliberate choice. A late check-in from Studio cannot undo it.
+
 ## Requirements
 
 The [specification](../../../specs/L2.md) defines the acceptance criteria.

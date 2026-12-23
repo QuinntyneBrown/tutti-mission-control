@@ -26,3 +26,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0844–0879 | J02 · Continue or leave Review | [Cross an archive boundary and resume Live](075-continuity.md) |
 | 0880–0918 | J02 · Edit the dashboard | [Arrange and restore dashboard tiles](076-layout.md) |
 | 0919–0962 | J02 · Compare measurements | [Configure and compare independent telemetry tiles](077-series.md) |
+| 0963–1000 | J02 · Check Factory | [Inspect a dated Factory report and evaluate capacity](078-factory-inspection.md) |

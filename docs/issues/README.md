@@ -74,3 +74,4 @@
 - [075 Cross archive boundaries and return to Live safely](075-continuity.md)
 - [076 Preview, save and restore a board layout](076-layout.md)
 - [077 Configure and compare independent telemetry tiles](077-series.md)
+- [078 Hold a dated Factory sample and assess reported capacity](078-factory-inspection.md)
