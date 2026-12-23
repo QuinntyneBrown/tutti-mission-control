@@ -37,3 +37,21 @@ test('research workflows are finite, portable and end with a review of every bra
     assert.equal(cards.at(-1).kind, 'review')
   }
 })
+
+test('every reference screenshot has a source, a local preview and a specific alternative description', () => {
+  const directory = study + '/screenshots'
+  const index = readFileSync(directory + '/README.md', 'utf8')
+  const files = readdirSync(directory).filter(name => name.endsWith('.png'))
+  const entries = [...index.matchAll(/^\| \[!\[([^\]]+)\]\(([a-z0-9-]+\.png)\)\]\(\2\) \| (.+)$/gm)]
+  assert.ok(entries.length > 0)
+  assert.deepEqual(entries.map(entry => entry[2]).sort(), files.sort())
+  const descriptions = new Set()
+  for (const [, alt, name, text] of entries) {
+    assert.ok(alt.trim() && !descriptions.has(alt), name)
+    descriptions.add(alt)
+    assert.match(text, /\]\(https:\/\/[^)]+\)/, name)
+    const png = readFileSync(directory + '/' + name)
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', name)
+    assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(20) > 0, name)
+  }
+})

@@ -18,3 +18,5 @@ Help an owner notice a stalled job, understand available capacity and replay wha
 Follow the [definition of done](../definition-of-done.md). Check workflow imports, references, screenshot readability and the repository tests. Changes to product requirements, UI designs, components and behavior are outside this research issue.
 
 The [workflow files and repeat procedure](../research/mission-control/workflows/README.md) were accepted by Tutti. The [offline test](../../tests/mission-control-research.test.mjs) first failed because the workflow directory was missing.
+
+The [screenshot guide](../research/mission-control/screenshots/README.md) separates observations from recommendations and labels the origin of each capture. The inventory check first failed on the missing index. It now checks local PNGs, descriptions and attribution.
