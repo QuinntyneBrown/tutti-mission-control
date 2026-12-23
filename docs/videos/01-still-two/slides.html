@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Still two · Tutti Mission Control</title>
+  <link rel="stylesheet" href="../assets/slides.css">
+  <script defer src="../assets/slides.js"></script>
+</head>
+<body class="theater" data-video-number="01" data-video-title="Still two" data-parts="On the clock|Five changes|Still two" data-fps="30">
+  <header class="theater__bar">
+    <a class="theater__brand" href="../index.html" aria-label="Tutti Mission Control film library">
+      <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="5"/>
+        <g class="theater__nodes">
+          <circle cx="32" cy="12" r="7.5"/><circle cx="51.02" cy="25.82" r="7.5"/>
+          <circle cx="43.76" cy="48.18" r="7.5"/><circle cx="20.24" cy="48.18" r="7.5"/>
+          <circle cx="12.98" cy="25.82" r="7.5"/>
+        </g>
+      </svg>
+      <span>Tutti Mission Control</span>
+    </a>
+    <a class="theater__link" href="../index.html#film-01">All films<span aria-hidden="true"> ↗</span></a>
+  </header>
+  <main class="theater__main">
+    <div class="stage">
+      <div class="stage__heading">
+        <h1>Still two</h1>
+        <span class="stage__info">TL;DR · 1:00</span>
+      </div>
+      <video class="stage__film" controls playsinline preload="metadata" width="1920" height="1080" aria-label="Still two" poster="poster.jpg" src="01-still-two.mp4">
+        <a href="01-still-two.mp4">Open the film</a>
+      </video>
+      <p role="status" class="stage__error" hidden></p>
+      <progress class="stage__line" max="6" value="1" aria-label="Scene"></progress>
+      <div class="stage__inspect" hidden>
+        <button class="stage__play" type="button"><span aria-hidden="true">▶</span> Play scene</button>
+        <button class="stage__controls" type="button">Show video controls</button>
+      </div>
+      <section id="shot-1" data-part="0" data-frame="0" data-display="229" data-cue="Two jobs are running. One fails. Another starts. Look at the count. Still two." class="moment">
+        <div class="moment__part">On the clock <span> / 01</span></div>
+        <h2>Two jobs running</h2>
+      </section>
+      <section id="shot-2" data-part="0" data-frame="257" data-display="551" data-cue="That flat line hid a failure in our test of Tutti Mission Control. Hit jump to fault, and the clock lands perfectly. The failed job? Off screen." class="moment" hidden>
+        <div class="moment__part">On the clock <span> / 02</span></div>
+        <h2>A failure below the fold</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/tutti/review.png">Tutti · Review</a></div>
+      </section>
+      <section id="shot-3" data-part="0" data-frame="579" data-display="796" data-cue="Across three machines, we ran sixty-eight research jobs and compared forty-eight screenshots. Five changes stood out." class="moment" hidden>
+        <div class="moment__part">On the clock <span> / 03</span></div>
+        <h2>The study</h2>
+      </section>
+      <section id="shot-4" data-part="1" data-frame="900" data-display="1127" data-cue="Show which readings are fresh. Take me straight to the failure. Split blocked time from time in the queue." class="moment" hidden>
+        <div class="moment__part">Five changes <span> / 04</span></div>
+        <h2>Freshness, events and delay</h2>
+      </section>
+      <section id="shot-5" data-part="1" data-frame="1157" data-display="1250" data-cue="Hold the job I'm inspecting when the list refreshes. And before I send more work, show me which computer can actually take it." class="moment" hidden>
+        <div class="moment__part">Five changes <span> / 05</span></div>
+        <h2>Selection and capacity</h2>
+      </section>
+      <section id="shot-6" data-part="2" data-frame="1543" data-display="1648" data-cue="Two jobs running. This time, I can tell you which two." class="moment" hidden>
+        <div class="moment__part">Still two <span> / 06</span></div>
+        <h2>C and D</h2>
+      </section>
+      <nav class="stage__links" aria-label="Companion material">
+        <a class="stage__download" href="01-still-two.mp4" download>Save film</a>
+        <a class="stage__voice" href="01-still-two.mp3">Voice only</a>
+        <a class="stage__read" href="script.md">Transcript</a>
+        <a class="stage__source" href="README.md">Sources</a>
+      </nav>
+    </div>
+    <aside class="list" aria-label="Scene selection">
+      <h2 class="list__heading">Scenes <span>6</span></h2>
+      <div class="list__body">
+        <button class="list__cue" type="button" data-index="0" aria-current="true">
+          <span class="list__time">0:00</span><span>Two jobs running</span>
+        </button>
+        <button class="list__cue" type="button" data-index="1">
+          <span class="list__time">0:08</span><span>A failure below the fold</span>
+        </button>
+        <button class="list__cue" type="button" data-index="2">
+          <span class="list__time">0:19</span><span>The study</span>
+        </button>
+        <button class="list__cue" type="button" data-index="3">
+          <span class="list__time">0:30</span><span>Freshness, events and delay</span>
+        </button>
+        <button class="list__cue" type="button" data-index="4">
+          <span class="list__time">0:38</span><span>Selection and capacity</span>
+        </button>
+        <button class="list__cue" type="button" data-index="5">
+          <span class="list__time">0:51</span><span>C and D</span>
+        </button>
+      </div>
+      <p class="list__hint">Pause to inspect a scene. During playback, select one to hear it from the start. Use ← and → between scenes.</p>
+    </aside>
+  </main>
+</body>
+</html>

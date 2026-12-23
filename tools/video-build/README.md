@@ -61,3 +61,17 @@ The renderer animates the data and the transitions directly at 30 frames per sec
 The full build replaces the MP4 in the named folder after a successful encode. Use `--output` with another MP4 path to keep a comparison copy. The default is five threads and CRF 17. The films use two streams, H.264 picture and stereo AAC, with no captions. The transcript stays in `script.md`. When releasing a new mix, copy the matching clock from the cache into the film folder and update the viewing deck before delivery.
 
 The [review command](review.mjs) works without the drawing library. It checks stream types, timing against the narration, frame count and file size. It decodes every frame and measures integrated loudness and true peak. Pass several film folders to check a batch. Listen to the result on speakers and headphones and inspect cuts through numbers, source changes and transitions.
+
+## Offline player and viewing guides
+
+An episode combines a local MP4 with a [reading guide](briefs.mjs), the [edit](edit.mjs) and a [release clock](clock.mjs). The HTML deck seeks inside the finished film, so paused examples match the animated charts. The spoken words in each cue are for integrity checks. They never appear over the picture. In the [player](../../docs/videos/index.html), the next episode starts automatically after the viewer starts the first one unless the viewer turns off **Play next film**.
+
+After rendering or changing an episode, rebuild the guide and its poster from the MP4. Pass one or more two-digit numbers. The program includes all published scene decks. Keep the film links and durations in the [watch list](../../docs/videos/README.md) current.
+
+```sh
+node tools/video-build/guide.mjs 01 02
+node --test tests/research-film.test.mjs tests/film-viewer.test.mjs
+node tools/video-build/check-viewer.mjs
+```
+
+The last command uses the repository's Playwright dependency and an installed Google Chrome. It runs offline, using a temporary browser with sound muted. It exercises playback, the next-film control, the link to every scene, the keyboard and the layout at phone and desktop widths. Set SCREENSHOTS to an existing local scratch directory to save the layout checks.

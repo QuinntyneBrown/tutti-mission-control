@@ -4,6 +4,15 @@ A job fails at the same instant another one starts. The chart stays flat. What w
 
 [Study and recommendations](../research/mission-control/README.md) · [Source images](../research/mission-control/screenshots/README.md) · [Issue 081](../issues/081-research-films.md)
 
+## Watch offline
+
+[Open the film player](index.html) from a local checkout. Select any title or play the films in order. Use **Explore scenes** to pause on a chart or open an original capture. A scene link shows the settled frame. Play resumes from the start of that scene. Arrow keys outside the player move between scenes. The MP4s play independently in a video app. The transcripts are separate files.
+
+| Film | Watch | Explore |
+| --- | --- | --- |
+| 01 · Still two | [MP4](01-still-two/01-still-two.mp4) | [Scenes](01-still-two/slides.html) · [Run sheet](01-still-two/README.md) |
+| 02 · Which zero? | [MP4](02-which-zero/02-which-zero.mp4) | [Scenes](02-which-zero/slides.html) · [Run sheet](02-which-zero/README.md) |
+
 ## Viewing order
 
 | Film | Question | Evidence | Narration |

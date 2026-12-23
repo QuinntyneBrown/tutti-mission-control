@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which zero? · Tutti Mission Control</title>
+  <link rel="stylesheet" href="../assets/slides.css">
+  <script defer src="../assets/slides.js"></script>
+</head>
+<body class="theater" data-video-number="02" data-video-title="Which zero?" data-parts="A fresh timestamp|One second later|What silence means" data-fps="30">
+  <header class="theater__bar">
+    <a class="theater__brand" href="../index.html" aria-label="Tutti Mission Control film library">
+      <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="5"/>
+        <g class="theater__nodes">
+          <circle cx="32" cy="12" r="7.5"/><circle cx="51.02" cy="25.82" r="7.5"/>
+          <circle cx="43.76" cy="48.18" r="7.5"/><circle cx="20.24" cy="48.18" r="7.5"/>
+          <circle cx="12.98" cy="25.82" r="7.5"/>
+        </g>
+      </svg>
+      <span>Tutti Mission Control</span>
+    </a>
+    <a class="theater__link" href="../index.html#film-02">All films<span aria-hidden="true"> ↗</span></a>
+  </header>
+  <main class="theater__main">
+    <div class="stage">
+      <div class="stage__heading">
+        <h1>Which zero?</h1>
+        <span class="stage__info">Film 02 · 1:47</span>
+      </div>
+      <video class="stage__film" controls playsinline preload="metadata" width="1920" height="1080" aria-label="Which zero?" poster="poster.jpg" src="02-which-zero.mp4">
+        <a href="02-which-zero.mp4">Open the film</a>
+      </video>
+      <p role="status" class="stage__error" hidden></p>
+      <progress class="stage__line" max="12" value="1" aria-label="Scene"></progress>
+      <div class="stage__inspect" hidden>
+        <button class="stage__play" type="button"><span aria-hidden="true">▶</span> Play scene</button>
+        <button class="stage__controls" type="button">Show video controls</button>
+      </div>
+      <section id="shot-1" data-part="0" data-frame="0" data-display="198" data-cue="You open the board. Two jobs active. Zero waiting. One word makes that feel safe. Current." class="moment">
+        <div class="moment__part">A fresh timestamp <span> / 01</span></div>
+        <h2>A current reading?</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/tutti/counts-all.png">Tutti · All sources</a></div>
+      </section>
+      <section id="shot-2" data-part="0" data-frame="225" data-display="437" data-cue="We sent two sets of test readings to the real dashboard. The first source reported two active jobs, six minutes ago." class="moment" hidden>
+        <div class="moment__part">A fresh timestamp <span> / 02</span></div>
+        <h2>The six-minute reading</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/tutti/counts-first.png">Tutti · First source</a></div>
+      </section>
+      <section id="shot-3" data-part="0" data-frame="466" data-display="664" data-cue="The second reported zero, just fifteen seconds ago. That's a real zero. Neither source ever measured waiting." class="moment" hidden>
+        <div class="moment__part">A fresh timestamp <span> / 03</span></div>
+        <h2>A measured zero</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/tutti/counts-second.png">Tutti · Second source</a></div>
+      </section>
+      <section id="shot-4" data-part="0" data-frame="691" data-display="917" data-cue="The tile borrowed its freshness from the newest reading, and its entire active count from the oldest. Would you call that queue empty?" class="moment" hidden>
+        <div class="moment__part">A fresh timestamp <span> / 04</span></div>
+        <h2>Where the tile got its numbers</h2>
+      </section>
+      <section id="shot-5" data-part="1" data-frame="948" data-display="1160" data-cue="Watch the clock in Review. At exactly two minutes, the first reading still qualifies. One second later, it goes stale." class="moment" hidden>
+        <div class="moment__part">One second later <span> / 05</span></div>
+        <h2>The boundary at two minutes</h2>
+      </section>
+      <section id="shot-6" data-part="1" data-frame="1189" data-display="1387" data-cue="Nobody stopped a job. The evidence changed. Check age for each source and each measurement, before adding anything up." class="moment" hidden>
+        <div class="moment__part">One second later <span> / 06</span></div>
+        <h2>Age by source</h2>
+      </section>
+      <section id="shot-7" data-part="1" data-frame="1414" data-display="1640" data-cue="At the end, say zero active reported by one of two sources. Keep the old two beside its age. For waiting, show no measurement." class="moment" hidden>
+        <div class="moment__part">One second later <span> / 07</span></div>
+        <h2>A partial total</h2>
+      </section>
+      <section id="shot-8" data-part="1" data-frame="1671" data-display="1883" data-cue="Only print a denominator when you know who should report. An error deserves a retry. A missing point deserves a gap." class="moment" hidden>
+        <div class="moment__part">One second later <span> / 08</span></div>
+        <h2>Error, absence and zero</h2>
+      </section>
+      <section id="shot-9" data-part="2" data-frame="1912" data-display="2139" data-cue="One thing worked beautifully. A six arrived late. The table put it back between one and two, leaving the latest zero intact." class="moment" hidden>
+        <div class="moment__part">What silence means <span> / 09</span></div>
+        <h2>Late observations</h2>
+      </section>
+      <section id="shot-10" data-part="2" data-frame="2170" data-display="2410" data-cue="Grafana gives us two visual languages. Each cell can stand for one reading. A continuous band can show how long a known state lasted." class="moment" hidden>
+        <div class="moment__part">What silence means <span> / 10</span></div>
+        <h2>Samples and intervals</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/screenshots/grafana-samples.png">Grafana Play · Status history</a><a href="../../research/mission-control/screenshots/grafana-timeline.png">Grafana Play · State timeline</a></div>
+      </section>
+      <section id="shot-11" data-part="2" data-frame="2443" data-display="2740" data-cue="The standard connector usually sends state changes. A running job can stay quiet for minutes. Check contact separately. Count that job once until its state changes." class="moment" hidden>
+        <div class="moment__part">What silence means <span> / 11</span></div>
+        <h2>A state can persist</h2>
+      </section>
+      <section id="shot-12" data-part="2" data-frame="2780" data-display="3060" data-cue="Keep the tile, chart and table in agreement. If a number changes your next move, you should be able to open the reading behind it." class="moment" hidden>
+        <div class="moment__part">What silence means <span> / 12</span></div>
+        <h2>A path to the observation</h2>
+      </section>
+      <nav class="stage__links" aria-label="Companion material">
+        <a class="stage__download" href="02-which-zero.mp4" download>Save film</a>
+        <a class="stage__voice" href="02-which-zero.mp3">Voice only</a>
+        <a class="stage__read" href="script.md">Transcript</a>
+        <a class="stage__source" href="README.md">Sources</a>
+      </nav>
+    </div>
+    <aside class="list" aria-label="Scene selection">
+      <h2 class="list__heading">Scenes <span>12</span></h2>
+      <div class="list__body">
+        <button class="list__cue" type="button" data-index="0" aria-current="true">
+          <span class="list__time">0:00</span><span>A current reading?</span>
+        </button>
+        <button class="list__cue" type="button" data-index="1">
+          <span class="list__time">0:07</span><span>The six-minute reading</span>
+        </button>
+        <button class="list__cue" type="button" data-index="2">
+          <span class="list__time">0:15</span><span>A measured zero</span>
+        </button>
+        <button class="list__cue" type="button" data-index="3">
+          <span class="list__time">0:23</span><span>Where the tile got its numbers</span>
+        </button>
+        <button class="list__cue" type="button" data-index="4">
+          <span class="list__time">0:31</span><span>The boundary at two minutes</span>
+        </button>
+        <button class="list__cue" type="button" data-index="5">
+          <span class="list__time">0:39</span><span>Age by source</span>
+        </button>
+        <button class="list__cue" type="button" data-index="6">
+          <span class="list__time">0:47</span><span>A partial total</span>
+        </button>
+        <button class="list__cue" type="button" data-index="7">
+          <span class="list__time">0:55</span><span>Error, absence and zero</span>
+        </button>
+        <button class="list__cue" type="button" data-index="8">
+          <span class="list__time">1:03</span><span>Late observations</span>
+        </button>
+        <button class="list__cue" type="button" data-index="9">
+          <span class="list__time">1:12</span><span>Samples and intervals</span>
+        </button>
+        <button class="list__cue" type="button" data-index="10">
+          <span class="list__time">1:21</span><span>A state can persist</span>
+        </button>
+        <button class="list__cue" type="button" data-index="11">
+          <span class="list__time">1:32</span><span>A path to the observation</span>
+        </button>
+      </div>
+      <p class="list__hint">Pause to inspect a scene. During playback, select one to hear it from the start. Use ← and → between scenes.</p>
+    </aside>
+  </main>
+</body>
+</html>
