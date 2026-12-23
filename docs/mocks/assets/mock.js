@@ -46,6 +46,19 @@
   const go = (key, sample = params.get('board') === 'sample', issued = false, command = false) => {
     if (!/^[a-z-]+(\/[a-z0-9-]+)?$/.test(key)) return
     const path = new URL(url(key), location.href)
+    if (id === 'live' && key.split('/')[0] === 'review') {
+      path.searchParams.set('fromLive',state)
+      const machine = document.querySelector('[aria-label="Machine filter"]')?.value
+      const run = document.querySelector('[data-run-row][aria-pressed="true"]')?.dataset.runRow
+      if (/^MC-(07|12|18|24)$/.test(machine)) path.searchParams.set('liveMachine',machine)
+      if (/^(23|2[6-9]|3[0-4])$/.test(run)) path.searchParams.set('liveRun',run)
+      const range = document.querySelector('[aria-label="Trailing range"]')?.value
+      if (['300','900','1800'].includes(range)) path.searchParams.set('liveRange',range)
+    }
+    if (id === 'review' && key.split('/')[0] === 'live') {
+      path.searchParams.set('focus','review')
+      for (const name of ['liveRange','liveRun']) if (params.get(name)) path.searchParams.set(name,params.get(name))
+    }
     if (key === 'board/paused' && ['live','connection'].includes(id)) path.searchParams.set('previous',id + '/' + state)
     if (id === 'board' && ['detail','result'].includes(key.split('/')[0])) path.searchParams.set('from','board/' + state)
     if (['detail','result'].includes(id) && key.startsWith('board/')) path.searchParams.set('focus','work')
@@ -142,6 +155,23 @@
       return go(/Backlog|Test on a phone|translations/.test(label)?'detail':label.includes('#31')?'result/uncertain':label.includes('#34')?'result/queued':'result')
     }
   })
+  if (id === 'live' && params.get('focus') === 'review') {
+    const range = document.querySelector('[aria-label="Trailing range"]')
+    const value = params.get('liveRange')
+    if (range && ['300','900','1800'].includes(value) && range.value !== value) {
+      range.value = value
+      range.dispatchEvent(new Event('change',{bubbles:true}))
+    }
+    const run = params.get('liveRun')
+    if (/^(23|2[6-9]|3[0-4])$/.test(run) && !document.querySelector('[data-run-row][aria-pressed="true"]')) {
+      const row = document.querySelector('[data-related="'+run+'"]')
+      if (row) {
+        row.click()
+        document.querySelector('[data-clear-event]')?.click()
+      }
+    }
+    document.querySelector('[aria-label="Machine filter"]')?.focus({preventScroll:true})
+  }
   if (dialog) {
     const selectors = ['[data-interval-errors]:not([hidden]),[data-read-failure]:not([hidden]),[data-interval-busy]:not([hidden])','[data-revoke="cancel"]:not([hidden]),[data-pair="keep"]:not([hidden]),[data-machine-detail]:not([hidden]) h3,[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
       '.dialog__body input:enabled,.dialog__body textarea:enabled,.dialog__body select:enabled','button:enabled']

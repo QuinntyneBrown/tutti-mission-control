@@ -1,6 +1,186 @@
 // Offline Review. Interval edits use illustrative archive observations. No machine or server is contacted.
 "use strict";
 (() => {
+  // shared/mission/historyViews.ts
+  var initial = { continuous: false, start: 0, end: 660, time: 480, run: 30, machine: "", quality: "", faults: false, reverse: false, phase: "", scoped: false, freeze: false, failed: false };
+  var windows = {
+    "reading counts": { quality: "Loading" },
+    "before reports": { machine: "MC-24", run: 0, time: 240, end: 600, quality: "Missing" },
+    "count read failed": { quality: "Error" },
+    "no count series": { quality: "Missing" },
+    "faults before interruption": { faults: true, time: 120 },
+    "next interval ready": { continuous: true, end: 300, time: 299 },
+    "checking next interval": { continuous: true, end: 300, time: 240, freeze: true },
+    "next interval unavailable": { continuous: true, end: 300, time: 300, failed: true },
+    "start of history": { continuous: true, end: 300, time: 0, reverse: true },
+    "current UTC limit": { continuous: true, end: 900, time: 900, start: 600 },
+    "previous interval ready": { continuous: true, end: 600, start: 300, time: 301, reverse: true },
+    "checking earlier history": { continuous: true, end: 600, start: 300, time: 490, reverse: true, freeze: true },
+    "previous interval unavailable": { continuous: true, end: 600, start: 300, time: 300, reverse: true, failed: true },
+    "empty interval": { continuous: true, end: 600, machine: "MC-24", run: 0, start: 300, time: 450 },
+    "at shared endpoint": { continuous: true, end: 300, time: 300 },
+    "after promotion": { continuous: true, end: 600, start: 300, time: 301 },
+    "clipped at start": { continuous: true, end: 420, start: 120, time: 140, reverse: true },
+    "clipped at now": { continuous: true, end: 780, start: 480, time: 760 },
+    "reverse during read": { continuous: true, end: 600, start: 300, time: 400, freeze: true },
+    "narrow interval": { continuous: true, end: 300, start: 297, time: 299 },
+    "scope during read": { continuous: true, end: 300, time: 240, freeze: true, machine: "MC-18" },
+    "next interval empty": { continuous: true, end: 300, machine: "MC-24", run: 0, time: 299 },
+    "within last second": { continuous: true, end: 900, start: 600, time: 899 },
+    "within first second": { continuous: true, end: 301, start: 1, time: 2, reverse: true },
+    "stop extending": { continuous: true, end: 300, time: 280 },
+    "checking current snapshot": { scoped: true, phase: "snapshot" },
+    "snapshot failed": { scoped: true, phase: "snapshot-error" },
+    "updates failed": { scoped: true, phase: "updates-error" },
+    "checking eligibility": { scoped: true, phase: "targets" },
+    "checking updates": { scoped: true, phase: "updates" },
+    "failure during return": { scoped: true },
+    "lost access during return": { scoped: true },
+    "session ends on return": { scoped: true },
+    "resume Studio": { scoped: true },
+    "cancel refresh": { scoped: true, phase: "snapshot" }
+  };
+  var historyViews = Object.keys(windows).map((name) => "History · " + name);
+  function historyExample(scene2) {
+    const name = scene2 === "Refresh failed" ? "eligibility failed" : historyViews.includes(scene2) ? scene2.split(" · ")[1] : "";
+    const seed = scene2 === "Refresh failed" ? { scoped: true, phase: "targets-error" } : windows[name];
+    return { ...initial, ...seed, name };
+  }
+
+  // shared/mission/bindLiveReturn.ts
+  function bindLiveReturn(root, finish, leave) {
+    const shell2 = root.closest(".console__shell");
+    const controller = new AbortController(), opts = { signal: controller.signal };
+    const get2 = (selector) => shell2.querySelector(selector);
+    const action = (key) => get2("[data-return-" + key + "]");
+    const resume = action("continue"), retry = action("retry"), cancel = action("cancel");
+    const trigger = get2("[data-return-live]");
+    const bar = get2("[data-playback]"), message = get2(".live-return__message");
+    const main = get2("main");
+    const state2 = historyExample(root.dataset.returnScene);
+    const ids = ["snapshot", "updates", "targets"];
+    const labels = ["Checking the current board…", "Resuming live updates…", "Refreshing eligible targets…"];
+    const reasons = ["Could not read the current board.", "Live updates did not resume.", "Target availability could not be confirmed."];
+    const blocked = /* @__PURE__ */ new Set();
+    let index = 0, timer = 0, token = 0, failOnce = state2.name === "failure during return";
+    let held = false, busy = false;
+    function lock(on) {
+      if (on === busy) return;
+      busy = on;
+      if (!on) {
+        for (const field of blocked) {
+          field.disabled = false;
+          delete field.dataset.liveLocked;
+        }
+        blocked.clear();
+      }
+      bar.dispatchEvent(new CustomEvent("suspend-history", { detail: on }));
+      if (main) main.inert = on;
+      if (on) {
+        for (const field of shell2.querySelectorAll("[data-live-locked]")) blocked.add(field);
+        for (const field of shell2.querySelectorAll(
+          ".console__filters :is(button,select):enabled,.replay-bar :is(input,button,select):enabled"
+        )) {
+          blocked.add(field);
+          field.dataset.liveLocked = "";
+          field.disabled = true;
+        }
+      }
+      bar.setAttribute("aria-busy", String(on));
+      trigger.disabled = on;
+    }
+    const invalidate = () => {
+      clearTimeout(timer);
+      timer = 0;
+      token++;
+    };
+    function paint(failed = false, focus = true) {
+      root.hidden = false;
+      root.dataset.phase = failed ? "failed" : ids[index];
+      get2("[data-return-title]").textContent = failed ? "Still in Review." : labels[index];
+      get2("[data-return-reason]").textContent = failed ? reasons[index] + " Work remains disabled." : "Work stays disabled until all checks pass.";
+      for (let i = 0; i < ids.length; i++) {
+        const el = get2('[data-return-step="' + ids[i] + '"]');
+        const phase = i < index ? "done" : i === index ? failed ? "failed" : "pending" : "waiting";
+        el.dataset.phase = phase;
+        el.querySelector("span").textContent = { done: "Ready", failed: "Failed", pending: "Checking", waiting: "Waiting" }[phase];
+      }
+      resume.hidden = failed || !held;
+      retry.hidden = !failed;
+      if (focus) message.focus();
+    }
+    function proceed() {
+      const valid = ++token;
+      timer = window.setTimeout(() => {
+        if (valid !== token || !root.isConnected) return;
+        if (state2.name === "lost access during return" || state2.name === "session ends on return") {
+          invalidate();
+          leave(state2.name === "lost access during return" ? "Access denied" : "Session expired");
+          return;
+        }
+        if (failOnce && index === 1) {
+          failOnce = false;
+          lock(false);
+          paint(true);
+          return;
+        }
+        index++;
+        if (index === ids.length) {
+          invalidate();
+          finish();
+          return;
+        }
+        paint(false, false);
+        proceed();
+      }, 390);
+    }
+    function begin() {
+      invalidate();
+      index = 0;
+      held = false;
+      lock(true);
+      paint();
+      proceed();
+    }
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!busy) begin();
+    }, opts);
+    root.addEventListener("click", (e) => e.stopPropagation(), opts);
+    retry.addEventListener("click", begin, opts);
+    resume.addEventListener("click", () => {
+      held = false;
+      paint();
+      proceed();
+    }, opts);
+    function stay() {
+      invalidate();
+      lock(false);
+      root.hidden = true;
+      trigger.focus();
+    }
+    cancel.addEventListener("click", stay, opts);
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        stay();
+      }
+    }, opts);
+    if (state2.phase) {
+      const failed = state2.phase.endsWith("-error");
+      index = ids.indexOf(state2.phase.split("-")[0]);
+      held = !failed;
+      lock(held);
+      paint(failed, false);
+    }
+    return () => {
+      invalidate();
+      controller.abort();
+      if (main) main.inert = false;
+    };
+  }
+
   // shared/mission/playbackViews.ts
   var playbackViews = [
     "Playback · table at current time",
@@ -1045,6 +1225,7 @@
     "Session expired",
     "Empty board",
     "Invalid issue",
+    ...historyViews,
     ...playbackViews,
     ...intervalViews,
     ...inspectionViews.filter((s) => ["Run · missing phase boundary", "Run · queue entered twice", "Run · cancelled while blocked", "Run · unobserved middle", "Run · job ended before start", "Run · no open waits", "Run · start without queue", "Run · blocked after queue", "Run · replaced phase reason", "Run · blocked then queued", "Run · unknown queue entry", "Run · start unobserved", "Run · immediate start", "Run · workflow refused", "Run · permission withdrawn", "Run · answer private", "Run · explicit answer", "Run · bounded answer", "Run · sharing blocked", "Run · answer unavailable", "Run · reported failure", "Run · execution unreported", "Run · remote executor", "Run · same instant", "Run · repeat acknowledged", "Run · released issue", "Run · translated result", "Run · long local ID", "Run · many reports", "Run · same name", "Run · previous claimant"].includes(s)).map((s) => s.replace("Run · ", "Trace · ")),
@@ -1080,6 +1261,120 @@
     ...accessStates.filter((s) => !["Sign in", "Session expired", "Access denied"].includes(s))
   ];
 
+  // shared/mission/bindHistoryBuffer.ts
+  function bindHistoryBuffer(root, initial3, render, signal) {
+    const get2 = (s) => root.querySelector(s);
+    const badge = get2("[data-prefetch]");
+    const retry = get2("[data-fetch-retry]");
+    const play = get2("[data-play]");
+    const details = get2("[data-history-coverage]");
+    const line = get2("[data-coverage-line]");
+    const example = historyExample(initial3.scene);
+    let current = { ...initial3 };
+    let first = true, phase = "", token = "", timer = 0, from = 0, to = 0, generation = 0, manual = false, active = true;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = 0;
+      generation++;
+      phase = "";
+      token = "";
+      manual = false;
+      badge.hidden = retry.hidden = details.hidden = true;
+      details.open = false;
+      badge.textContent = "";
+      line.textContent = "";
+      delete badge.dataset.from;
+      delete badge.dataset.to;
+      delete badge.dataset.phase;
+    };
+    const show = () => {
+      const reverse = current.direction < 0;
+      const label = reverse ? "Earlier" : "Next";
+      const span = clock(from) + "–" + clock(to) + " UTC";
+      const visible = clock(current.start) + "–" + clock(current.end) + " UTC";
+      const boundary = reverse ? "Start of history" : "Current time";
+      const message = phase === "limit" ? boundary + " · " + clock(reverse ? current.start : current.end) + " UTC" : phase === "failed" ? label + " interval unavailable · " + span : phase === "pending" ? "Checking " + (reverse ? "earlier" : "next") + " history · " + span : label + " ready · " + span;
+      Object.assign(badge.dataset, { phase, from, to });
+      badge.hidden = !active;
+      if (message !== badge.textContent) badge.textContent = message;
+      retry.hidden = !active || phase !== "failed" && !manual;
+      retry.textContent = manual ? "Resume read" : "Retry history";
+      details.hidden = !active;
+      line.textContent = "Loaded " + visible + ". " + (phase === "limit" ? "Change direction or turn off Continuous to replay this interval." : (phase === "failed" ? "Retry keeps this frame. " : phase === "pending" ? "Playback stops at the loaded edge until this read finishes. " : "Adjacent history stays hidden until playback crosses " + clock(reverse ? current.start : current.end) + " UTC. ") + "The shared endpoint is counted once.");
+      const gap = get2("[data-coverage-gap]");
+      const any = current.events.some((e) => e.at >= current.start && e.at <= current.point);
+      gap.hidden = !active || any || current.point < current.start;
+      gap.textContent = !any ? "No new reports through " + clock(current.point) + " UTC." : "";
+    };
+    function request() {
+      phase = "pending";
+      manual = false;
+      const valid = ++generation;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (valid !== generation || !active || !root.isConnected) return;
+        timer = 0;
+        phase = "ready";
+        show();
+        render();
+        if (document.activeElement === badge && current.point === (current.direction < 0 ? current.start : current.end)) play.focus({ preventScroll: true });
+      }, 480);
+    }
+    function sync(s) {
+      current = { ...s };
+      if (!s.continuous || !active) {
+        if (token) reset();
+        get2("[data-coverage-gap]").hidden = true;
+        return;
+      }
+      const key = [s.start, s.end, s.direction, s.machine, s.run, s.now].join("/");
+      if (token !== key) {
+        const reverse = s.direction < 0;
+        const size = Math.max(1, s.end - s.start);
+        const opened = details.open;
+        reset();
+        details.open = opened;
+        token = key;
+        from = reverse ? Math.max(Math.min(0, s.start), s.start - size) : s.end;
+        to = reverse ? s.start : Math.min(s.now, s.end + size);
+        if (from >= to) phase = "limit";
+        else if (first && initial3.continuous) {
+          manual = example.freeze;
+          phase = example.failed ? "failed" : manual ? "pending" : "ready";
+        } else request();
+        first = false;
+      }
+      show();
+    }
+    retry.addEventListener("click", () => {
+      if (!active || phase !== "failed" && !manual) return;
+      request();
+      show();
+      badge.focus({ preventScroll: true });
+      render();
+    }, { signal });
+    const cancel = () => {
+      reset();
+      first = false;
+      get2("[data-coverage-gap]").hidden = true;
+    };
+    signal.addEventListener("abort", () => {
+      active = false;
+      cancel();
+    });
+    return {
+      sync,
+      cancel,
+      suspend(value) {
+        active = !value;
+        cancel();
+      },
+      available: () => phase === "ready",
+      phase: () => phase,
+      adjacent: () => ({ start: from, end: to })
+    };
+  }
+
   // shared/mission/bindPlayback.ts
   function bindPlayback(root, input, apply, interval) {
     let s = { ...input };
@@ -1098,20 +1393,23 @@
     const limit = () => s.direction > 0 ? s.now : Math.min(0, s.start);
     const inWindow = () => s.events.filter((e) => e.at >= s.start && e.at <= s.end);
     const mode = playbackMode(input.scene);
-    let timer = 0, editing = false, cache = "";
+    let timer = 0, editing = false, cache = "", suspended = false;
     const validate = (text = "") => {
       error.hidden = !text;
       error.textContent = text;
       if (text) time.setAttribute("aria-invalid", "true");
       else time.removeAttribute("aria-invalid");
     };
+    const buffer = bindHistoryBuffer(root, s, render, controller.signal);
     function render() {
+      buffer.sync(s);
+      if (suspended) return;
       root.dataset.reviewSettings = JSON.stringify(s);
       const events = inWindow();
       previous.disabled = !events.some((e) => e.at < s.point);
       next.disabled = !events.some((e) => e.at > s.point);
       jump.disabled = !events.some((e) => e.fault);
-      play.disabled = s.continuous && s.point === limit();
+      play.disabled = s.continuous && s.point === edge() && !buffer.available();
       const both = date(s.start) !== date(s.end);
       const label = (v) => (both ? date(v).slice(5) + " · " : "") + clock(v);
       get2("[data-replay-start]").textContent = label(s.start);
@@ -1166,18 +1464,18 @@
       const v = s.point + s.direction * s.rate;
       const bound = edge();
       s.choice = 0;
-      if (s.continuous && s.direction * (v - bound) > 0 && bound !== limit()) {
-        const size = Math.max(1, s.end - s.start);
-        if (s.direction > 0) {
-          s.start = bound;
-          s.end = Math.min(s.now, bound + size);
-        } else {
-          s.end = bound;
-          s.start = Math.max(0, bound - size);
-        }
+      if (s.continuous && s.direction * (v - bound) > 0 && bound !== limit() && buffer.available()) {
+        const adjacent = buffer.adjacent();
+        s.start = adjacent.start;
+        s.end = adjacent.end;
       }
       s.point = Math.min(s.end, Math.max(s.start, v));
-      if (s.point === edge() && (!s.continuous || edge() === limit())) {
+      if (s.point === edge() && (!s.continuous || edge() === limit() || !buffer.available() || s.direction * (v - s.point) > 0)) {
+        if (s.continuous && s.point !== limit()) {
+          s.playing = false;
+          send("Paused at the loaded edge.");
+          return;
+        }
         s.playing = false;
         send(s.direction > 0 ? "Reached the end." : "Reached the start.");
       } else send();
@@ -1189,6 +1487,7 @@
     }
     function seek(v, seq = 0, prefix = "") {
       reset();
+      if (s.continuous) buffer.cancel();
       s.playing = false;
       s.point = v;
       s.choice = seq;
@@ -1198,9 +1497,9 @@
     function typed() {
       const value = time.value.trim();
       const valid = /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(value);
-      const initial2 = seconds(date(s.point) + "T" + value);
+      const initial3 = seconds(date(s.point) + "T" + value);
       const first = seconds(date(s.start) + "T" + value);
-      const v = initial2 >= s.start && initial2 <= s.end ? initial2 : first < s.start ? first + 86400 : first;
+      const v = initial3 >= s.start && initial3 <= s.end ? initial3 : first < s.start ? first + 86400 : first;
       if (!valid || v < s.start || v > s.end) {
         editing = true;
         validate(!valid ? "Enter a UTC time as HH:MM:SS." : "Choose a time between " + clock(s.start) + " and " + clock(s.end) + " UTC.");
@@ -1257,6 +1556,7 @@
     }, opts);
     continuous.addEventListener("change", () => {
       s.continuous = continuous.checked;
+      if (s.continuous && s.point === limit()) s.playing = false;
       send(s.continuous ? "Continuous playback." : "Stop at interval edge.");
     }, opts);
     play.addEventListener("click", () => {
@@ -1277,6 +1577,13 @@
       if (mode !== "edit UTC time") typed();
       else note.textContent = "Enter to seek · Escape to cancel.";
     }
+    root.addEventListener("suspend-history", (e) => {
+      const interrupt = e.detail;
+      if (interrupt) pause();
+      suspended = interrupt;
+      buffer.suspend(suspended);
+      render();
+    }, opts);
     return { pause, sync(next2) {
       if (next2.start !== s.start || next2.end !== s.end || next2.run !== s.run || next2.machine !== s.machine) {
         reset();
@@ -4229,14 +4536,14 @@
       form.dataset.reads = String(reads);
       preview();
     }
-    const reset = (initial2 = false) => {
-      const draft = initial2 ? initialDraft(config) : { machine: loaded2.machine, run: loaded2.run, from: dateTime(loaded2.start), until: dateTime(loaded2.end) };
+    const reset = (initial3 = false) => {
+      const draft = initial3 ? initialDraft(config) : { machine: loaded2.machine, run: loaded2.run, from: dateTime(loaded2.start), until: dateTime(loaded2.end) };
       machine.value = draft.machine;
       options(draft.run);
-      if (initial2 && scene2 === "incompatible run cleared") notice.textContent = "Run #30 cleared. It belongs to another machine.";
+      if (initial3 && scene2 === "incompatible run cleared") notice.textContent = "Run #30 cleared. It belongs to another machine.";
       start.value = draft.from;
       end.value = draft.until;
-      touched = initial2 && !validate(false);
+      touched = initial3 && !validate(false);
       validate(touched);
       paint();
     };
@@ -5941,8 +6248,8 @@
   };
   var opener = get("[data-interval-opener]") || Array.from(strip?.querySelectorAll("button") || []).find((n) => n.textContent.trim() === "Interval");
   var cursor = get("[aria-label=Playhead]");
-  var initial = document.querySelector("[data-interval-form]");
-  var sources = initial && JSON.parse(initial.dataset.settings).sources || traceRecords[scene]?.fleet || nodes;
+  var initial2 = document.querySelector("[data-interval-form]");
+  var sources = initial2 && JSON.parse(initial2.dataset.settings).sources || traceRecords[scene]?.fleet || nodes;
   var scenario = traceRecords[scene]?.record;
   var all = deliveries(eventExamples(scene, scenario ? examples.map((r) => r.id === scenario.id ? scenario : r) : examples)).map(({ shared, detail, request, ...data }) => data);
   var byID = (id) => all.find((r) => r.id === id);
@@ -6214,7 +6521,7 @@
     });
     if (!entry2) view.querySelector("[data-archive-machine]").focus();
   }
-  if (initial) openInterval(initial);
+  if (initial2) openInterval(initial2);
   if (strip?.hasAttribute("data-playback")) {
     player = bindPlayback(strip, loaded, (next) => {
       const moved = point !== next.point || focused !== next.choice || loaded.start !== next.start || loaded.end !== next.end;
@@ -6225,8 +6532,44 @@
         draw();
       }
     }, () => openInterval(null));
+    const origin2 = new URLSearchParams(location.search);
+    const back = get("[data-live-return]");
+    if (origin2.get("fromLive") && state === "default") {
+      const machine = origin2.get("liveMachine") || "";
+      const scope = sources.some((n) => n.id === machine) ? machine : "";
+      const selected = byID(Number(origin2.get("liveRun")));
+      const active = selected?.history.length ? selected : scope ? null : byID(30);
+      const start = active?.history[0]?.at || 0;
+      const last = active?.history.at(-1)?.at || loaded.now;
+      const end = last > start ? last : loaded.now;
+      loaded = { ...loaded, run: active?.id || 0, machine: active?.source || scope, start, end, playing: false };
+      point = end;
+      range = Math.max(60, Math.min(900, end - start));
+      focused = 0;
+      const span = Number(origin2.get("liveRange"));
+      const prior = [300, 900, 1800].includes(span) ? span : 900;
+      const to = get("[data-return-target]");
+      to.textContent = "Restore Home lab · " + (scope ? who(scope) + " · " + scope : "All machines") + (selected ? " · Run #" + selected.id : "") + " · " + prior / 60 + " min";
+      draw();
+    }
+    if (back) {
+      const send = (screen2) => document.dispatchEvent(new CustomEvent("mock-go", { detail: { screen: screen2 } }));
+      const restore = () => {
+        const query = new URLSearchParams(location.search);
+        const selected = query.get("fromLive");
+        const original = /^trace-(26|27|28|29|30|31)$/.test(state) ? "follow-" + state.slice(6) : "";
+        const target = selected && /^[a-z0-9-]+$/.test(selected) ? selected : original || (back.querySelector("[data-return-target]").textContent.includes("#34") ? "resume-scope" : "default");
+        player.dispose();
+        send("live/" + target);
+      };
+      bindLiveReturn(back, restore, (reason) => {
+        player.dispose();
+        shell.replaceChildren();
+        send(reason === "Session expired" ? "login/expired" : "login/forbidden");
+      });
+    }
     const base = get("[data-event-log]");
-    if (base) activeLog = bindEventLog(base, {
+    if (base && !activeLog) activeLog = bindEventLog(base, {
       choose: selectReport,
       filter() {
       },

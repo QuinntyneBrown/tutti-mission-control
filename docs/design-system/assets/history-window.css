@@ -1,0 +1,54 @@
+.history-window { font: var(--text-caption); }
+.history-window summary {
+  cursor: pointer;
+  padding-block: var(--space-1);
+  color: var(--color-fg-default);
+}
+.history-window p { max-inline-size: 68ch; margin: 0; padding-block-end: var(--space-1); }
+.replay-bar [data-prefetch][data-phase="failed"] { color: var(--color-danger-fg); font-weight: var(--font-weight-semibold); }
+.replay-bar [data-prefetch][data-phase="pending"] { color: var(--color-fg-default); }
+.replay-bar [data-coverage-gap] { font-style: italic; }
+.replay-bar__summary:has(.history-window:not([hidden])) { row-gap: var(--space-1); }
+.live-return [hidden], .live-return[hidden] { display: none; }
+.live-return {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--inset);
+  background: var(--color-bg-subtle);
+  border-bottom: var(--mission-1) solid var(--color-border-default);
+  border-inline-start: var(--mission-3) solid var(--color-fg-muted);
+  font: var(--text-body-sm);
+}
+.live-return[data-phase="failed"] { border-inline-start-color: var(--color-danger-icon); }
+.live-return > .icon { margin-block-start: var(--space-1); }
+.live-return__body { flex: 1 1 24rem; }
+.live-return__message { scroll-margin-block: var(--space-4); }
+.live-return__steps, .live-return__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.live-return__actions { gap: var(--space-2); align-self: center; }
+.live-return__steps {
+  margin: var(--space-1) 0;
+  list-style: none;
+  font: var(--text-caption);
+  padding: 0;
+}
+.live-return__target, .live-return__steps span { color: var(--color-fg-muted); font: var(--text-caption); }
+.live-return__steps li { display: flex; gap: var(--space-1); }
+.live-return__steps [data-phase="pending"] span { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
+.live-return__steps [data-phase="failed"] span {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline var(--color-danger-icon) var(--mission-2);
+  text-underline-offset: var(--space-1);
+}
+@media (max-width: 39.99rem) {
+  .live-return > .icon { display: none; }
+  .live-return__steps { display: grid; gap: var(--space-1); }
+  .live-return__steps li { justify-content: space-between; }
+  .live-return__actions .btn { flex-grow: 1; }
+}
