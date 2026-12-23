@@ -2,7 +2,28 @@
 
 23 December 2026 · [Study](README.md) · [Workflow files](workflows/README.md) · [Occupancy method and worked example](workflows/README.md#measure-how-long-the-workers-were-occupied)
 
-**All three machines accumulated more than an hour of simultaneous research.** The first job started at 08:13:55.929 UTC. By 09:14:09 UTC the machines had accumulated 3,602.434 seconds together. The study continued through the remaining reviews. The fixed one-hour comparison below keeps the brief handoffs visible.
+**All 68 jobs succeeded.** The first job started at 08:13:55.929 UTC and the last finished at 09:31:45.613 UTC, **77m 49.684s** later. All three machines worked simultaneously for a cumulative **65m 26.099s**. All five slots were occupied together for **63m 39.709s**. Those totals exclude handoff gaps.
+
+## Full run
+
+[Replay the four workflows](replay.html) from the local checkout. Each row starts at submission. The striped part ends when the first job starts. The solid part covers the span from the first start to the selected instant or completion, including any gaps. Step through the 13 recorded instants and check the printed times for intervals too short to see.
+
+| Workflow | Jobs | Submitted UTC | First start UTC | Last finish UTC | Until first start | Slot-seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Interfaces | 17 | 08:13:51.790 | 08:13:55.929 | 08:39:23.204 | 4.139s | 4,934.299 |
+| Charts | 21 | 08:16:26.933 | 08:26:08.419 | 08:59:52.126 | 9m 41.486s | 6,738.246 |
+| Operator decisions | 21 | 08:31:46.126 | 08:47:30.299 | 09:23:45.479 | 15m 44.173s | 6,581.748 |
+| Validation | 9 | 08:51:34.372 | 09:12:01.078 | 09:31:45.613 | 20m 26.706s | 2,645.143 |
+
+**The fourth workflow took 20m 26.706s to start.** At the hour mark two workflows had finished and two were in progress. Step back twice in the replay. At 08:59:52.126 the fourth had been submitted and none of its jobs had begun. High occupancy and a long time to first start can coexist. Elapsed time alone cannot tell us why this batch waited or how much time another slot would have saved.
+
+| Anonymous machine | Jobs completed | Time with at least one study job | Slot-seconds |
+| --- | ---: | ---: | ---: |
+| A | 22 | 71m 22.622s | 8,121.366 |
+| B | 16 | 65m 27.682s | 3,927.682 |
+| C | 30 | 77m 49.365s | 8,850.388 |
+
+Both tables account for the same **20,899.436 slot-seconds** across 48 investigations, 16 cross-checks and four final reviews. Each job returned a report with links. The [review decisions](workflows/README.md#how-the-reviews-changed-the-recommendations) explain which suggestions survived inspection. A job can succeed even if a cited page was unavailable.
 
 ## First full hour aligned to the minute
 
@@ -59,6 +80,7 @@ This illustrates two [chart decisions](charts.md). Keep samples distinct from su
 
 ## How the numbers were checked
 
+- Match the four submitted definitions to the saved cards, prompts and dependencies. Check each job against its terminal report and verify the final workflow status. All 68 had distinct job identifiers, a successful exit and no retries.
 - Use the scheduler’s recorded execution start, finish and assigned worker for each distinct job in the four workflows. Map worker identities to A, B and C outside the repository. Restrict the calculation to these jobs, assuming one occupied slot per execution and five configured slots throughout.
 - Clip intervals to the selected window. Release slots before assigning new work at a shared boundary. The [calculator](../../../tools/research/occupancy.mjs) counts the time on each machine with one or more active jobs, the intersection across machines and total slot time.
 - Independently mark each occupied millisecond on a separate timeline per machine, combine overlapping intervals and count the common positions. Cross-check the occupied slot total by adding clipped durations. Both methods agreed at millisecond resolution. The [offline tests](../../../tests/research-occupancy.test.mjs) check the synthetic example and reconcile the published five-minute values.

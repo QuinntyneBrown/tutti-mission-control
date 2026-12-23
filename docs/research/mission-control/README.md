@@ -23,9 +23,10 @@ A better reading is **Active · Partial · 0 reported by 1 of 2 sources**. Keep 
 | Plan product changes | [Five changes and their acceptance checks](changes.md) with existing designs, data limits and counterexamples |
 | Evaluate the recommendations | [Proposed owner study](evaluation.md) with neutral prompts, control cases and a scoring guide |
 | Check the time on all three machines | [Measured job occupancy](run.md) with five-minute totals, polling limitations and the calculation |
+| Compare submission and execution | [Replay four workflows](replay.html) at 13 recorded instants on a shared UTC clock |
 | Repeat the distributed study | [Four importable workflows](workflows/README.md) with 68 jobs and a [review trail](workflows/README.md#how-the-reviews-changed-the-recommendations) |
 
-Open the two HTML files from a local checkout. They use local images, scripts and fonts. No account, service or live board is needed. External source links require a connection. GitHub’s file view shows the HTML source.
+Open the HTML files from a local checkout. They use local images, scripts and fonts. No account, service or live board is needed. External source links require a connection. GitHub’s file view shows the HTML source.
 
 ## The strongest references by task
 
@@ -56,4 +57,4 @@ These priorities reflect the risk of a wrong decision and the strength of the re
 
 - **35 external captures** include 13 browser captures of public interfaces and live demos, 3 from the stock NASA Open MCT example and 19 captures of publisher figures. The guide distinguishes these sources. A publisher illustration supports a visual observation, with no claim that the interaction was tested.
 - **13 Tutti captures** include 11 from disposable test boards, 1 existing HTML design and 1 temporary CSS layout trial. The separate chart guide contains four additional illustrations made from synthetic data. The 48-image viewer covers only the comparison captures.
-- **The four workflows** split the work into independent investigations, source checks and a final review for each batch. Worker suggestions are leads. The findings above use linked sources and reproducible observations. Raw outputs, worker names, board records and operational logs stay outside the repository.
+- **All 68 jobs succeeded.** The four workflows ran for [77 minutes 49.684 seconds](run.md), including 65 minutes 26.099 seconds with all three machines working together. Worker suggestions are leads. The findings above use linked sources and reproducible observations. Raw outputs, worker names, board records and operational logs stay outside the repository.

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research run replay · Tutti Mission Control</title>
+  <link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="replay.css">
+  <script defer src="replay.js"></script>
+</head>
+<body class="study">
+  <header class="study__header">
+    <div class="replay study__row">
+      <a href="index.html">← Compare captures</a>
+      <button id="theme" type="button">Light theme</button>
+    </div>
+  </header>
+  <main class="replay">
+    <div class="study__intro">
+      <p>23 December 2026 · Recorded research · UTC</p>
+      <h1>Four workflows, one clock</h1>
+      <p>How long did each workflow wait for its first job? Start at the end of the measured hour, 09:14 UTC. Step back twice to see the fourth workflow still waiting, then advance to the final review.</p>
+    </div>
+    <noscript>Open the <a href="run.md">execution report</a> for the complete timing table.</noscript>
+    <section class="replay__panel" aria-label="Recorded workflow milestones">
+      <div class="replay__controls" role="group" aria-label="Step between recorded instants">
+        <select id="moment" aria-label="Recorded instant"></select>
+        <button type="button" id="back">Previous</button>
+        <button type="button" id="forward">Next</button>
+        <button type="button" id="hour">Hour mark</button>
+        <button type="button" id="end">End</button>
+      </div>
+      <p class="replay__announcement" id="announcement" role="status" aria-atomic="true"></p>
+      <div class="replay__legend">
+        <span><i class="replay__submitted" aria-hidden="true"></i>Submitted</span>
+        <span><i class="replay__wait" aria-hidden="true"></i>Before first job</span>
+        <span><i class="replay__span" aria-hidden="true"></i>From first start</span>
+        <span><i class="replay__cursor" aria-hidden="true"></i>Selected time</span>
+      </div>
+      <div class="replay__axis" aria-hidden="true"></div>
+      <ol class="replay__lanes"></ol>
+    </section>
+    <p class="replay__note">The shortest wait is less than one pixel at this scale. Read the times below each row. Elapsed time starts at submission and includes gaps between jobs. Use the <a href="run.md">execution report</a> for actual slot use and the <a href="examples.html#fault">fault example</a> for individual events. This replay is read-only and works offline.</p>
+  </main>
+</body>
+</html>

@@ -60,9 +60,11 @@ JSON
 | Second machine, a three-second handoff | 97 | 97 |
 | Third machine, an immediate handoff | 80 | 80 |
 
-**All three work together for 77 seconds.** They overlap from 10 to 40 seconds and again from 43 to 90. Across all five slots the jobs occupy 322 of 500 possible slot-seconds, or 64.4%. Taking the shortest machine duration would give 80 seconds and miss the gap. Summing worker time would count overlaps more than once.
+**All three work together for 77 seconds.** They overlap from 10 to 40 seconds and again from 43 to 90. The third machine uses only one of its two slots, so the jobs never fill all five at once. The jobs occupy 322 of 500 possible slot-seconds, or 64.4%. Taking the shortest machine duration would give 80 seconds and miss the gap. Summing worker time would count overlaps more than once.
 
-The calculator clips to the window and uses [start-inclusive, end-exclusive intervals](https://www.postgresql.org/docs/current/rangetypes.html). At each boundary, it counts elapsed time once per busy machine and once per occupied slot. It also counts the time every machine has work simultaneously. All time outputs use milliseconds. The tool rejects incomplete or reversed intervals and concurrency above the configured limit.
+Try setting the third machine’s capacity to 1. The same jobs fill all four slots for **42 seconds**, from 15 to 40 and 43 to 60. Three-machine coverage stays at 77 seconds.
+
+The calculator clips to the window and uses [start-inclusive, end-exclusive intervals](https://www.postgresql.org/docs/current/rangetypes.html). At each boundary, it counts elapsed time once per busy machine and once per occupied slot. It tracks time with work on every machine (`allActiveMs`) and time with every slot occupied (`allSlotsMs`). All time outputs use milliseconds. The tool rejects incomplete or reversed intervals and concurrency above the configured limit.
 
 For actual measurements confirm distinct executions, executor identity, a common clock and complete end times. Reconcile retries first. Split the measurement if configured capacity changes. If a gap in the evidence remains, report the limitation. The result describes scheduler time including research, network waits and review. It cannot establish CPU utilization. Compare [Slurm’s distinction between elapsed and allocated time](https://slurm.schedmd.com/sacct.html) and the [Dask task stream](https://docs.dask.org/en/stable/dashboard.html). The [calculator tests](../../../../tests/research-occupancy.test.mjs) include both boundaries, missing lanes and overlapping work.
 
@@ -114,7 +116,9 @@ The review put queue diagnosis first. The study starts with coverage because the
 | 10, 11, 12 → 19 | Keep a lost report separate from a failed job. The API [expired the check-in at 61 seconds](../tutti.md#did-a-failure-disappear-when-a-source-expired). The proposed 60-second expiry was one second early in this test. |
 | 13, 14, 15 → 20 | Compare matched cohorts and clearly label elapsed and occupied time. [Purdue’s cluster dashboard, pp. 6–7](https://www.openondemand.org/sites/default/files/documents/3731599.3767434.pdf#page=6) connects both a grid and sortable list to node details. Start with rows for three machines. |
 
-### Validation
+### Validation · final review 9
+
+The final review recommended checking privacy first and testing delay diagnosis separately from arithmetic. The [evaluation plan](../evaluation.md) adopts both. It keeps the two-source board and its 120-second cutoff. The reviewer’s alternative with three Factory machines and a 60-second cutoff changes the data source and the clock. That would make it harder to compare the result with the observed board.
 
 | Input cards → review | Decision after checking |
 | --- | --- |

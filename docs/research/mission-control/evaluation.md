@@ -8,6 +8,8 @@
 
 Use a disposable, read-only simulation with a fixed clock and three fictional computers. Build the variants with equivalent underlying records and controls. The screenshots and teaching figures here contain answers, so keep them out of participants’ instructions.
 
+Before any session, seed distinctive fictional job IDs, titles, prompts, repository names, outputs and private machine details. Check that those values stay out of Factory responses, rendered text, accessible names, tooltips and logs. Switch boards, expire a source and revoke access. Stop the pilot if restricted data appears or a previous selection survives lost authorization.
+
 | Decision | Current or comparison view A | Variant B to test | First measure |
 | --- | --- | --- | --- |
 | Trust a total | Current and combined counts | Coverage by metric, fresh subtotal, missing readings and ages | Correct interpretation of both counts, including true zeros |
@@ -24,7 +26,7 @@ Choose one task family per participant for a first pilot. Keep the scoring guide
 
 1. **Counts.** “What would you report about active and waiting jobs on this board? What would you do next?”
 2. **Fault.** “Open the job that triggered this alert. What happened, and when?”
-3. **Delay.** “A teammate wants to add a computer because this job took a long time to start. What does the history tell you? What would you recommend?”
+3. **Delay.** “What explains the time before this job started? What would you change, if anything?” Ask about buying capacity only after the first answer.
 4. **History.** “How many failed entries are in this sample?” After recording the count, ask the participant to locate a particular occurrence, open its row and return. Then refresh and ask what they can still confirm.
 5. **Capacity.** “Can this queued job start now? Show the evidence you used.” Once the owner answers, expire the selected source. “What changed?”
 
@@ -51,6 +53,8 @@ For history, give the same order in both views and specify oldest to newest. Cou
 - Use matched scenarios X and Y with different answers. Balance A-X then B-Y, A-Y then B-X, B-X then A-Y and B-Y then A-X across relevant experience and access groups. Reset the view and defer coaching. Keep input method, width, theme, list order, filters and time bounds constant within a pair. If the first encounter teaches the answer, use first trials for comparison and the second for diagnosis.
 - Start when the prompt and view are ready. Stop on the first committed answer or abandonment. Record the first deliberate target, final answer, evidence, help, abandonment, elapsed time and perceived success. Ask about reasoning afterward. Exclude automatic focus changes from deliberate actions. Separate assisted and corrected answers from first-try success.
 - Compare correct unassisted answers over all assigned attempts. Also report wrong first openings, mistaken success, noncompletion and time among correct responses. Report small samples as counts with denominators. Avoid pooling different tasks or input modes into one speed score.
+
+**A result that would change the design.** Score duration arithmetic separately from the decision to add capacity. If people consistently get the intervals right and still infer a shortage, test how the matching scheduler reason appears before revising the bars. Check that they also recognize a confirmed shortage. A design that encourages everyone to defer the decision fails this control.
 
 **When to reconsider the order.** Address any loss of authorization or essential keyboard access before comparing speed. Favor a variant that reduces unsupported decisions without increasing missed real failures or suppressing valid zeros. If a candidate improves speed while increasing mistakes, revise it. If a comparison has too few cases or changes several features at once, treat it as a pilot. Plan the sample and meaningful effect before a confirmatory study.
 

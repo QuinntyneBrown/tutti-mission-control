@@ -1,0 +1,51 @@
+.replay { width: min(100% - 2 * var(--layout-margin), 65rem); margin-inline: auto; }
+.replay .study__intro { margin-block: var(--space-6); }
+.replay__panel { padding: var(--space-6); background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); }
+.replay__controls, .replay__legend, .replay__heading, .replay__axis, .replay__details { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.replay__controls button[aria-disabled="true"] { cursor: default; color: var(--color-fg-muted); border-style: dashed; }
+.replay__controls select { font: var(--text-code); flex-grow: 1; }
+.replay__controls button[aria-pressed="true"] { color: var(--color-fg-on-accent); background: var(--color-accent); }
+.replay__announcement { font: var(--text-code); margin-block: var(--space-4); }
+.replay__legend, .replay__details, .replay__note { color: var(--color-fg-muted); font: var(--text-body-sm); }
+.replay__legend { gap: var(--space-2) var(--space-6); }
+.replay__legend span { display: inline-flex; gap: var(--space-2); align-items: center; }
+.replay__legend i { width: var(--space-5); height: var(--space-3); }
+.replay__legend .replay__cursor { width: 0; }
+.replay__submitted { background: var(--color-warning-icon); border: 1px solid var(--color-bg-surface); transform: rotate(45deg); }
+.replay__legend .replay__submitted { width: var(--space-3); }
+.replay__track .replay__submitted { width: var(--space-3); height: var(--space-3); top: 50%; transform: translate(-50%, -50%) rotate(45deg); }
+.replay__wait { background: repeating-linear-gradient(135deg, var(--color-warning-icon) 0 3px, var(--color-warning-bg) 3px 6px); border-block: 1px solid var(--color-warning-icon); }
+.replay__span { background: var(--color-success-icon); }
+.replay__cursor { border-left: 2px dashed var(--color-fg-default); }
+.replay__axis, .replay__heading { justify-content: space-between; }
+.replay__axis { margin-top: var(--space-5); position: relative; height: var(--space-6); font: var(--text-code); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+.replay__axis span { position: absolute; transform: translateX(-50%); }
+.replay__axis span:first-child { transform: none; }
+.replay__axis span:last-child { transform: translateX(-100%); }
+.replay__lanes { margin: 0; padding: 0; list-style: none; }
+.replay__lane { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }
+.replay__lane + .replay__lane { margin-top: var(--space-4); }
+.replay__heading h2 { font: var(--text-label); font-size: var(--font-size-md); }
+.replay__state { font: var(--text-body-sm); }
+.replay__lane[data-state="Complete"] .replay__state { color: var(--color-success-fg); }
+.replay__lane[data-state="Awaiting first job"] .replay__state { color: var(--color-warning-fg); }
+.replay__track { position: relative; height: var(--space-4); margin-block: var(--space-3); background: var(--color-bg-subtle); box-shadow: inset 1px 0 var(--color-border-strong), inset -1px 0 var(--color-border-strong); }
+.replay__track span { position: absolute; inset-block: 0; }
+.replay__track .replay__cursor { inset-block: calc(-1 * var(--space-1)); }
+.replay__tick { border-left: 1px solid var(--color-border-strong); }
+.replay__details { gap: var(--space-1) var(--space-5); font-variant-numeric: tabular-nums; }
+.replay__note { margin-block: var(--space-5) var(--space-10); max-width: 90ch; }
+@media(max-width: 40rem) {
+  .replay__panel { padding: var(--space-4); }
+  .replay__controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .replay__controls select { grid-column: 1 / -1; grid-row: 1; }
+  .replay__controls button { padding-inline: var(--space-1); }
+  .replay__details { display: grid; }
+  .replay__legend { gap: var(--space-2) var(--space-4); }
+}
+@media (forced-colors: active) {
+  .replay__span, .replay__wait { forced-color-adjust: none; }
+  .replay__span { background: CanvasText; }
+  .replay__wait { background: repeating-linear-gradient(135deg, CanvasText 0 3px, Canvas 3px 6px); border-color: CanvasText; }
+  .replay__controls button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

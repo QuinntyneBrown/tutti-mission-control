@@ -26,9 +26,11 @@ export function occupancy({ windowMs, slots, jobs }) {
   const active = slots.map(() => 0)
   let last = 0
   let allActiveMs = 0
+  let allSlotsMs = 0
   for (const [time, lane, delta] of events) {
     const duration = time - last
     if (active.every(n => n > 0)) allActiveMs += duration
+    if (active.every((n, lane) => n === slots[lane])) allSlotsMs += duration
     for (const [index, n] of active.entries()) {
       if (n > 0) machines[index].activeMs += duration
       machines[index].slotMs += n * duration
@@ -39,7 +41,7 @@ export function occupancy({ windowMs, slots, jobs }) {
     last = time
   }
   const slotMs = machines.reduce((total, machine) => total + machine.slotMs, 0)
-  return { windowMs, allActiveMs, slotMs, capacityMs, machines }
+  return { windowMs, allActiveMs, allSlotsMs, slotMs, capacityMs, machines }
 }
 
 if (import.meta.main) {

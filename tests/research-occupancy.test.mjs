@@ -11,18 +11,24 @@ test('research coverage clips at both boundaries, merges overlaps and preserves 
     [1, -5000, 0], [2, 100000, 100001]
   ]
   assert.deepEqual(occupancy({ windowMs: 100000, slots: [2, 1, 2], jobs }), {
-    windowMs: 100000, allActiveMs: 77000, slotMs: 322000, capacityMs: 500000,
+    windowMs: 100000, allActiveMs: 77000, allSlotsMs: 0, slotMs: 322000, capacityMs: 500000,
     machines: [
       { activeMs: 100000, slotMs: 145000, peak: 2 },
       { activeMs: 97000, slotMs: 97000, peak: 1 },
       { activeMs: 80000, slotMs: 80000, peak: 1 }
     ]
   })
+  const four = occupancy({ windowMs: 100000, slots: [2, 1, 1], jobs })
+  assert.equal(four.allActiveMs, 77000)
+  // Both jobs on lane 0 overlap from 15 to 60, minus the three-second gap on lane 1.
+  assert.equal(four.allSlotsMs, 42000)
+  assert.equal(four.slotMs, 322000)
 })
 
 test('a missing lane precludes simultaneous coverage and an exact handoff needs just one slot', () => {
   const result = occupancy({ windowMs: 10, slots: [1, 1], jobs: [[0, 1, 4], [0, 4, 8]] })
   assert.equal(result.allActiveMs, 0)
+  assert.equal(result.allSlotsMs, 0)
   assert.equal(result.slotMs, 7)
   assert.equal(result.machines[0].peak, 1)
   assert.equal(result.machines[1].activeMs, 0)
