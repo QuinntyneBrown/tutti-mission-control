@@ -12,3 +12,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0116–0170 | J01 and J02 · Inspect Board | [Find work and understand a claim](061-lanes.md) |
 | 0171–0212 | J01 · Save an issue | [Write a private issue](062-drafts.md) |
 | 0213–0255 | J01 · Move an issue to Ready | [Authorize one saved issue](063-release.md) |
+| 0256–0308 | J01 · Run a job | [Run one standalone job](064-jobs.md) |

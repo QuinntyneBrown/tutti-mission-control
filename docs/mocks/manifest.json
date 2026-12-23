@@ -67,7 +67,11 @@
         "issued-24",
         "issued-35",
         "issued-first",
-        "issued-offline"
+        "issued-offline",
+        "job",
+        "job-mini",
+        "job-first",
+        "job-another"
       ],
       "route": "/live",
       "prototype": {
@@ -104,7 +108,11 @@
         "issued-24": "Released issue · follow 24",
         "issued-35": "Released issue · follow 35",
         "issued-first": "Released issue · follow first board",
-        "issued-offline": "Released issue · follow offline"
+        "issued-offline": "Released issue · follow offline",
+        "job": "Job opened · Live",
+        "job-mini": "Job opened · Live Mini",
+        "job-first": "Job opened · Live first board",
+        "job-another": "Job opened · Live another"
       }
     },
     {
@@ -210,7 +218,11 @@
         "issued-24",
         "issued-35",
         "issued-first",
-        "issued-offline"
+        "issued-offline",
+        "job",
+        "job-mini",
+        "job-first",
+        "job-another"
       ],
       "route": "/board",
       "prototype": {
@@ -260,7 +272,11 @@
         "issued-24": "Released issue · 24",
         "issued-35": "Released issue · 35",
         "issued-first": "Released issue · first board",
-        "issued-offline": "Released issue · offline"
+        "issued-offline": "Released issue · offline",
+        "job": "Job opened · Board",
+        "job-mini": "Job opened · Board Mini",
+        "job-first": "Job opened · Board first board",
+        "job-another": "Job opened · Board another"
       }
     },
     {
@@ -558,12 +574,82 @@
         "offline-target",
         "lost-response",
         "conflict",
-        "first"
+        "first",
+        "valid",
+        "preview",
+        "multiline",
+        "first-line",
+        "long",
+        "translated",
+        "pinned",
+        "api",
+        "permission",
+        "removed",
+        "foreign",
+        "offline",
+        "no-prompts",
+        "shared",
+        "policy",
+        "disconnected",
+        "restored",
+        "edited",
+        "moved",
+        "sharing",
+        "retry",
+        "retrying",
+        "inspect",
+        "discard",
+        "local",
+        "renamed",
+        "private",
+        "sending-offline",
+        "refreshing",
+        "submitted",
+        "duplicate",
+        "another"
       ],
       "opens_from": "live",
       "prototype": {
         "default": "New job",
-        "first": "First job"
+        "busy": "Job · sending",
+        "invalid": "Job · blank prompt",
+        "failed": "Job · failed",
+        "offline-target": "Job · offline pin",
+        "lost-response": "Job · response lost",
+        "conflict": "Job · conflicting retry",
+        "first": "First job",
+        "valid": "Job · ready to run",
+        "preview": "Job · review prompt",
+        "multiline": "Job · multiline",
+        "first-line": "Job · first line",
+        "long": "Job · long prompt",
+        "translated": "Job · translated",
+        "pinned": "Job · pinned",
+        "api": "Job · API unavailable",
+        "permission": "Job · no prompt permission",
+        "removed": "Job · removed machine",
+        "foreign": "Job · foreign assignment",
+        "offline": "Job · all offline",
+        "no-prompts": "Job · waiting for permission",
+        "shared": "Job · share requested",
+        "policy": "Job · policy reminder",
+        "disconnected": "Job · connection lost",
+        "restored": "Job · reconnected",
+        "edited": "Job · changing prompt",
+        "moved": "Job · changing assignment",
+        "sharing": "Job · changing sharing",
+        "retry": "Job · retry ready",
+        "retrying": "Job · retrying",
+        "inspect": "Job · inspection required",
+        "discard": "Job · cancel check",
+        "local": "Job · local owner",
+        "renamed": "Job · named target changed",
+        "private": "Job · private mode",
+        "sending-offline": "Job · submitting offline",
+        "refreshing": "Job · pending refresh",
+        "submitted": "Job · submitted elsewhere",
+        "duplicate": "Job · verify duplicate",
+        "another": "Job · another request"
       }
     },
     {
@@ -714,7 +800,17 @@
         "issued-offline",
         "issued-shared",
         "issued-any",
-        "issued-api"
+        "issued-api",
+        "job",
+        "job-studio",
+        "job-air",
+        "job-mini",
+        "job-pro",
+        "job-first",
+        "job-recovered",
+        "job-shared",
+        "job-waiting",
+        "job-another"
       ],
       "opens_from": "live",
       "not_applicable": {
@@ -729,7 +825,17 @@
         "issued-offline": "Issue receipt · offline",
         "issued-shared": "Issue receipt · sharing requested",
         "issued-any": "Issue receipt · unassigned",
-        "issued-api": "Issue receipt · API down"
+        "issued-api": "Issue receipt · API down",
+        "job": "Job receipt · any",
+        "job-studio": "Job receipt · Studio",
+        "job-air": "Job receipt · Air",
+        "job-mini": "Job receipt · Mini",
+        "job-pro": "Job receipt · Pro",
+        "job-first": "Job receipt · first board",
+        "job-recovered": "Job receipt · recovered",
+        "job-shared": "Job receipt · shared",
+        "job-waiting": "Job receipt · waiting",
+        "job-another": "Job receipt · another"
       }
     },
     {
@@ -762,7 +868,11 @@
         "board-31",
         "board-32",
         "board-33",
-        "board-34"
+        "board-34",
+        "job",
+        "job-mini",
+        "job-first",
+        "job-another"
       ],
       "opens_from": "live",
       "prototype": {
@@ -777,7 +887,11 @@
         "board-31": "Board · inspect #31",
         "board-32": "Board · inspect #32",
         "board-33": "Board · inspect #33",
-        "board-34": "Board · inspect #34"
+        "board-34": "Board · inspect #34",
+        "job": "Job opened · Inspect",
+        "job-mini": "Job opened · Inspect Mini",
+        "job-first": "Job opened · Inspect first board",
+        "job-another": "Job opened · Inspect another"
       }
     },
     {

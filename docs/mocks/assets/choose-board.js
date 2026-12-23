@@ -9,7 +9,7 @@
   const hasDraft = ['first','drafts'].includes(state) && id === 'board' || state === 'drafts' && id === 'live' || id === 'detail' && state === 'first'
   const paired = state === 'paired'
   const fresh = hasDraft || paired || custom || id === 'board' && state === 'empty' || id === 'live' && ['paired','created','empty'].includes(state)
-    || ['first','issued-first'].includes(state) || id === 'boards' && state === 'selected' || id === 'workflow' && state === 'empty'
+    || ['first','issued-first','job-first'].includes(state) || id === 'boards' && state === 'selected' || id === 'workflow' && state === 'empty'
   const key = 'mission.gallery.example'
   let board = id === 'live' && state === 'empty' ? 'Personal' : 'Launch work'
   try {
@@ -25,7 +25,7 @@
   if (custom) {
     const trigger = find('[data-choose-board]')
     if (trigger) {
-      document.querySelectorAll('[data-draft-board],[data-release-board]').forEach(el => { el.textContent = board })
+      document.querySelectorAll('[data-draft-board],[data-release-board],[data-command-board]').forEach(el => { el.textContent = board })
       trigger.title = 'Choose board · ' + board
       trigger.querySelector('bdi').textContent = board
     }
