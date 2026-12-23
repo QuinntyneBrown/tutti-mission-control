@@ -55,3 +55,4 @@
 
 - [057 Read factory activity](057-factory-design.md)
 - [058 Keep private work out of sign-in and recovery](058-owner-access-design.md)
+- [059 Choose a board and start private work](059-choose-board.md)

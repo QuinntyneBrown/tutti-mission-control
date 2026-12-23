@@ -56,18 +56,25 @@
         "factory-capacity",
         "factory-long",
         "factory-disabled",
-        "factory-local"
+        "factory-local",
+        "board-loading",
+        "board-failed",
+        "created",
+        "paired",
+        "unselected",
+        "drafts"
       ],
       "route": "/live",
       "prototype": {
         "default": "Live",
         "local": "Local owner",
         "loading": "Loading",
-        "error": "Error",
         "missing": "Missing",
-        "table": "Chart table",
-        "faults": "Faults",
+        "error": "Error",
+        "empty": "Boards · Personal",
         "reconnecting": "Reconnecting",
+        "faults": "Faults",
+        "table": "Chart table",
         "factory": "Factory",
         "factory-air": "Factory · Air",
         "factory-empty": "Factory · no history",
@@ -81,7 +88,13 @@
         "factory-capacity": "Factory · at capacity",
         "factory-long": "Factory · full history",
         "factory-disabled": "Factory · sharing off",
-        "factory-local": "Factory · local owner"
+        "factory-local": "Factory · local owner",
+        "board-loading": "Boards · opening",
+        "board-failed": "Boards · open failed",
+        "created": "Boards · created",
+        "paired": "Boards · paired",
+        "unselected": "Boards · unselected",
+        "drafts": "Private Live"
       }
     },
     {
@@ -150,12 +163,16 @@
         "selected",
         "no-results",
         "long",
-        "edge"
+        "edge",
+        "first",
+        "drafts"
       ],
       "route": "/board",
       "prototype": {
         "default": "Work board",
-        "empty": "Empty board"
+        "empty": "Empty board",
+        "first": "First backlog",
+        "drafts": "Private backlog"
       }
     },
     {
@@ -227,11 +244,38 @@
         "invalid",
         "failed",
         "empty",
-        "scroll"
+        "scroll",
+        "no-results",
+        "blank",
+        "limit",
+        "loading",
+        "error",
+        "filtered",
+        "valid",
+        "edge",
+        "conflict",
+        "local",
+        "selected"
       ],
       "opens_from": "live",
       "prototype": {
-        "default": "Boards"
+        "default": "Boards",
+        "busy": "Boards · creating",
+        "invalid": "Boards · name taken",
+        "failed": "Boards · create failed",
+        "empty": "Boards · first board",
+        "scroll": "Boards · long list",
+        "no-results": "Boards · no matches",
+        "blank": "Boards · blank name",
+        "limit": "Boards · name limit",
+        "loading": "Boards · loading",
+        "error": "Boards · list failed",
+        "filtered": "Boards · search results",
+        "valid": "Boards · ready to create",
+        "edge": "Boards · long names",
+        "conflict": "Boards · conflict",
+        "local": "Boards · local owner",
+        "selected": "Boards · after creation"
       }
     },
     {
@@ -250,11 +294,15 @@
         "invalid",
         "failed",
         "empty",
-        "scroll"
+        "scroll",
+        "first",
+        "paired"
       ],
       "opens_from": "live",
       "prototype": {
-        "default": "Manage machines"
+        "default": "Manage machines",
+        "first": "First machine",
+        "paired": "First paired machine"
       }
     },
     {
@@ -297,11 +345,13 @@
         "failed",
         "expired",
         "success",
-        "invalid"
+        "invalid",
+        "first"
       ],
       "opens_from": "live",
       "prototype": {
-        "default": "Pair machine"
+        "default": "Pair machine",
+        "first": "First pairing"
       }
     },
     {
@@ -338,12 +388,14 @@
         "busy",
         "invalid",
         "failed",
-        "success"
+        "success",
+        "first"
       ],
       "opens_from": "board",
       "prototype": {
         "default": "New issue",
-        "invalid": "Invalid issue"
+        "invalid": "Invalid issue",
+        "first": "First issue"
       }
     },
     {
@@ -364,11 +416,13 @@
         "failed",
         "offline-target",
         "lost-response",
-        "conflict"
+        "conflict",
+        "first"
       ],
       "opens_from": "live",
       "prototype": {
-        "default": "New job"
+        "default": "New job",
+        "first": "First job"
       }
     },
     {
@@ -398,9 +452,10 @@
       "prototype": {
         "default": "Command",
         "offline-target": "Offline target",
+        "version-changed": "Version changed",
         "lost-response": "Lost response",
         "conflict": "Conflicting retry",
-        "version-changed": "Version changed"
+        "empty": "No workflows yet"
       }
     },
     {
@@ -418,11 +473,13 @@
         "busy",
         "invalid",
         "failed",
-        "offline-target"
+        "offline-target",
+        "first"
       ],
       "opens_from": "board",
       "prototype": {
-        "default": "Release issue"
+        "default": "Release issue",
+        "first": "First release"
       }
     },
     {

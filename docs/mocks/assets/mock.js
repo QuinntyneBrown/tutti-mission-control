@@ -43,11 +43,19 @@
   if (params.get('chrome') === '0') root.dataset.chrome = 'off'
   theme(params.get('theme') === 'light' ? 'light' : 'dark')
   const toggle = () => theme(root.dataset.theme === 'dark' ? 'light' : 'dark')
-  const go = key => {
+  const go = (key, sample = params.get('board') === 'sample') => {
+    if (!/^[a-z-]+(\/[a-z-]+)?$/.test(key)) return
     const path = new URL(url(key), location.href)
+    if (key.split('/')[0] === 'boards' && ['live','board'].includes(id)) path.searchParams.set('from',id + '/' + state)
+    if (id === 'boards' && ['live','board'].includes(key.split('/')[0])) path.searchParams.set('focus','chooser')
     if (local && !key.startsWith('login')) path.searchParams.set('local', '1')
+    if (sample && !key.startsWith('login')) path.searchParams.set('board','sample')
+    if (key.startsWith('login')) {
+      try { sessionStorage.removeItem('mission.gallery.example') } catch {}
+    }
     navigate(path.href)
   }
+  document.addEventListener('mock-go', e => go(e.detail.screen,e.detail.sample))
   document.addEventListener('sample-access', () => go('live'))
   document.addEventListener('change', e => {
     const el = e.target
@@ -61,10 +69,10 @@
     if (el.closest('.console__play') && el.type === 'checkbox') go('review/continuous')
   })
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && dialog) return go(back)
+    if (e.key === 'Escape' && dialog) return go(document.body.dataset.back || back)
     if (e.key === 'Escape' && state === 'maximized') return go(id)
     if (dialog && e.key === 'Tab') {
-      const list = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]')].filter(el => el.getClientRects().length)
+      const list = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled, a[href], summary, [tabindex="0"]')].filter(el => el.getClientRects().length)
       if (document.activeElement === list[e.shiftKey ? 0 : list.length - 1]) {
         e.preventDefault()
         list[e.shiftKey ? list.length - 1 : 0].focus()
@@ -89,7 +97,7 @@
       }
       return go(label.includes('out') ? 'login/signed-out' : 'login')
     }
-    if (btn.matches('.dialog__close') || ['Close','Cancel','Dismiss'].includes(label)) return go(back)
+    if (btn.matches('.dialog__close') || ['Close','Cancel','Dismiss'].includes(label)) return go(document.body.dataset.back || back)
     if (btn.closest('.activity') && !['Retry','Open Live'].includes(label)) return
     if (btn.closest('.activity') && label === 'Retry') return go('live/factory')
     const review = id === 'review'
