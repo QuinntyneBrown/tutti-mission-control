@@ -191,7 +191,11 @@
         "finished",
         "issues",
         "new",
-        "released"
+        "released",
+        "saved-studio",
+        "saved-mini",
+        "saved-air",
+        "saved-pro"
       ],
       "route": "/board",
       "prototype": {
@@ -232,7 +236,11 @@
         "finished": "Board · finished only",
         "issues": "Board · all issues",
         "new": "Board · new arrivals",
-        "released": "Board · release pending"
+        "released": "Board · release pending",
+        "saved-studio": "Issue · saved to Studio",
+        "saved-mini": "Issue · saved to Mini",
+        "saved-air": "Issue · saved to Air",
+        "saved-pro": "Issue · saved to Pro"
       }
     },
     {
@@ -449,13 +457,66 @@
         "invalid",
         "failed",
         "success",
-        "first"
+        "first",
+        "missing-title",
+        "missing-description",
+        "blank-description",
+        "blank-title",
+        "valid",
+        "preview",
+        "multiline",
+        "long",
+        "translated",
+        "trimmed",
+        "pinned",
+        "offline",
+        "unreachable",
+        "removed",
+        "permission",
+        "disconnected",
+        "uncertain",
+        "discard",
+        "none",
+        "incomplete",
+        "duplicate",
+        "local",
+        "restored",
+        "matched",
+        "unmatched"
       ],
       "opens_from": "board",
       "prototype": {
         "default": "New issue",
+        "busy": "Issue · saving",
         "invalid": "Invalid issue",
-        "first": "First issue"
+        "failed": "Issue · save failed",
+        "success": "Issue · saved",
+        "first": "First issue",
+        "missing-title": "Issue · missing title",
+        "missing-description": "Issue · missing description",
+        "blank-description": "Issue · blank description",
+        "blank-title": "Issue · blank title",
+        "valid": "Issue · ready",
+        "preview": "Issue · preview",
+        "multiline": "Issue · multiline",
+        "long": "Issue · long title",
+        "translated": "Issue · translated",
+        "trimmed": "Issue · trimmed title",
+        "pinned": "Issue · assignment",
+        "offline": "Issue · offline target",
+        "unreachable": "Issue · unavailable API",
+        "removed": "Issue · assignment removed",
+        "permission": "Issue · permission changed",
+        "disconnected": "Issue · disconnected",
+        "uncertain": "Issue · save uncertain",
+        "discard": "Issue · discard check",
+        "none": "Issue · no prompt targets",
+        "incomplete": "Issue · no description yet",
+        "duplicate": "Issue · duplicate title",
+        "local": "Issue · local owner",
+        "restored": "Issue · retained draft",
+        "matched": "Issue · matched draft",
+        "unmatched": "Issue · no match"
       }
     },
     {
@@ -536,14 +597,24 @@
         "offline-target",
         "first",
         "board-24",
-        "board-25"
+        "board-25",
+        "saved",
+        "saved-studio",
+        "saved-mini",
+        "saved-air",
+        "saved-pro"
       ],
       "opens_from": "board",
       "prototype": {
         "default": "Release issue",
         "first": "First release",
         "board-24": "Board · inspect #24",
-        "board-25": "Board · inspect #25"
+        "board-25": "Board · inspect #25",
+        "saved": "Issue · inspect saved",
+        "saved-studio": "Issue · inspect Studio",
+        "saved-mini": "Issue · inspect Mini",
+        "saved-air": "Issue · inspect Air",
+        "saved-pro": "Issue · inspect Pro"
       }
     },
     {

@@ -25,6 +25,7 @@
   if (custom) {
     const trigger = find('[data-choose-board]')
     if (trigger) {
+      document.querySelectorAll('[data-draft-board]').forEach(el => { el.textContent = board })
       trigger.title = 'Choose board · ' + board
       trigger.querySelector('bdi').textContent = board
     }
@@ -113,12 +114,6 @@
   if (id === 'pair' && state === 'first') {
     find('[role="dialog"] input').addEventListener('input', e => {
       find('[role="dialog"] .btn--primary').disabled = !e.target.value.trim()
-    })
-  }
-  if (id === 'issue' && state === 'first') {
-    const panel = find('[role="dialog"]')
-    panel.addEventListener('input',() => {
-      panel.querySelector('.btn--primary').disabled = !panel.querySelector('input').value.trim() || !panel.querySelector('textarea').value.trim()
     })
   }
   const back = id === 'boards' && state === 'empty' ? 'live/unselected' :

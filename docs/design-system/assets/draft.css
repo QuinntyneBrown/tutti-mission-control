@@ -1,0 +1,58 @@
+.draft, .draft__confirm, .draft__preview {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-4);
+}
+.dialog__panel:has(.draft) [hidden] { display: none; }
+.draft__scope, .draft__feedback, .draft__tools {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.draft__scope, .draft__feedback {
+  padding: var(--space-3);
+  font: var(--text-body-sm);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-lg);
+}
+.draft__feedback.alert--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.draft__scope svg, .draft__feedback svg { flex: none; margin-top: var(--space-0-5); }
+.draft__tools { flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.draft .field { min-width: 0; }
+.draft__hint { font: var(--text-caption); color: var(--color-fg-muted); }
+.draft__tools .btn { flex: none; }
+.draft__errors {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: var(--color-danger-bg);
+  color: var(--color-fg-default);
+  border-inline-start: var(--space-1) solid var(--color-danger-icon);
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-1);
+}
+.draft__errors a { color: var(--color-danger-fg); text-decoration: underline; text-underline-offset: var(--space-0-5); }
+.draft :is(.input,.textarea,.select) { scroll-margin-block: var(--space-6); }
+.draft .textarea { white-space: pre-wrap; min-height: var(--space-24); resize: vertical; }
+.draft .field [data-reset-issue] { align-self: start; }
+.draft__preview {
+  border: var(--mission-1, thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  background: var(--color-bg-canvas);
+  overflow-wrap: anywhere;
+}
+.draft__preview .mono { font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+.draft__preview pre { font: var(--text-body-sm); }
+.draft__confirm p { margin: 0; }
+.dialog__panel:has(.draft) .dialog__footer { flex-wrap: wrap; }
+@media (max-width: 39.99rem) {
+  .draft :is(.btn,.input,.select), .dialog__panel:has(.draft) :is(.dialog__close,.dialog__footer .btn,.draft__errors a) {
+    min-height: var(--target-comfortable);
+  }
+  .draft__errors a { display: flex; align-items: center; }
+  .dialog__panel:has(.draft) .dialog__close { min-width: var(--target-comfortable); }
+  .dialog__panel:has(.draft) .dialog__header { padding-block: var(--space-2); align-items: center; }
+  .dialog__panel:has(.draft) .dialog__footer .btn--primary { flex: 1 0 auto; }
+  .draft__tools [data-shortcut] { display: none; }
+}

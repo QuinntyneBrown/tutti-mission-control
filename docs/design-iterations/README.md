@@ -10,3 +10,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0041–0071 | J01 · Sign in remotely | [Recover private owner access](058-access.md) |
 | 0072–0115 | J01 · Choose a board | [Choose a private board](059-boards.md) |
 | 0116–0170 | J01 and J02 · Inspect Board | [Find work and understand a claim](061-lanes.md) |
+| 0171–0212 | J01 · Save an issue | [Write a private issue](062-drafts.md) |
