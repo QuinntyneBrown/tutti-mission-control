@@ -40,3 +40,14 @@ test('pronunciations change narration while the visual names stay intact', async
   assert.equal(takes[0].input[2], 'Ryan')
   assert.equal(takes[3].input[2], 'af_heart')
 })
+
+test('every chapter has a linked, separate narration recording', () => {
+  const guide = readFileSync(join(root, 'README.md'), 'utf8')
+  for (const name of episodes()) {
+    const path = name + '/' + name + '.mp3'
+    const audio = readFileSync(join(root,path))
+    assert.equal(audio.subarray(0,3).toString(), 'ID3')
+    assert.ok(audio.length > 1_000_000)
+    assert.ok(guide.includes('](' + path + ')'))
+  }
+})

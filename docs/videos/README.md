@@ -6,17 +6,17 @@ A job fails at the same instant another one starts. The chart stays flat. What w
 
 ## Viewing order
 
-| Film | Question | Evidence |
-| --- | --- | --- |
-| [01 · Still two · TL;DR](01-still-two/script.md) | Which five changes would help an owner act on the numbers? | [Priorities and acceptance checks](../research/mission-control/changes.md) |
-| [02 · Which zero?](02-which-zero/script.md) | Which count was actually measured? | [Two-source test](../research/mission-control/tutti.md#live--a-fresh-reading-can-hide-a-stale-contributor) |
-| [03 · The same second](03-same-second/script.md) | Can a correct playhead still hide a failure? | [Tied events](../research/mission-control/examples.html#fault) and [time of impact](../research/mission-control/charts.md#5-separate-the-incident-from-the-update) |
-| [04 · Before the start](04-before-the-start/script.md) | Would a faster computer help? | [Blocked and queued intervals](../research/mission-control/examples.html#wait) |
-| [05 · Hold the job](05-hold-the-job/script.md) | What changed under a stationary pointer? | [Refresh test](../research/mission-control/tutti.md#what-changes-under-a-stationary-pointer) and [denominators](../research/mission-control/charts.md#watch-the-denominator) |
-| [06 · The open slot](06-open-slot/script.md) | Which machine can take work? | [Capacity](../research/mission-control/charts.md#capacity-is-a-separate-question) and [report expiry](../research/mission-control/tutti.md#did-a-failure-disappear-when-a-source-expired) |
-| [07 · Hidden peaks](07-hidden-peaks/script.md) | How much can disappear in an average? | [Ranges](../research/mission-control/examples.html#peak) and [the outlier](../research/mission-control/charts.md#4-put-the-outlier-beside-the-sample-size) |
-| [08 · The hour](08-the-hour/script.md) | Did three machines work together for an hour? | [Measured execution](../research/mission-control/run.md) and [workflow audit](../research/mission-control/workflows/README.md) |
-| [09 · The owner test](09-owner-test/script.md) | How would we tell if a change helped? | [Phone measurements](../research/mission-control/tutti.md#phone-layout-trial) and [evaluation plan](../research/mission-control/evaluation.md) |
+| Film | Question | Evidence | Narration |
+| --- | --- | --- | --- |
+| [01 · Still two · TL;DR](01-still-two/script.md) | Which five changes would help an owner act on the numbers? | [Priorities and acceptance checks](../research/mission-control/changes.md) | [MP3 · 1:00](01-still-two/01-still-two.mp3) |
+| [02 · Which zero?](02-which-zero/script.md) | Which count was actually measured? | [Two-source test](../research/mission-control/tutti.md#live--a-fresh-reading-can-hide-a-stale-contributor) | [MP3 · 1:47](02-which-zero/02-which-zero.mp3) |
+| [03 · The same second](03-same-second/script.md) | Can a correct playhead still hide a failure? | [Tied events](../research/mission-control/examples.html#fault) and [time of impact](../research/mission-control/charts.md#5-separate-the-incident-from-the-update) | [MP3 · 2:09](03-same-second/03-same-second.mp3) |
+| [04 · Before the start](04-before-the-start/script.md) | Would a faster computer help? | [Blocked and queued intervals](../research/mission-control/examples.html#wait) | [MP3 · 2:04](04-before-the-start/04-before-the-start.mp3) |
+| [05 · Hold the job](05-hold-the-job/script.md) | What changed under a stationary pointer? | [Refresh test](../research/mission-control/tutti.md#what-changes-under-a-stationary-pointer) and [denominators](../research/mission-control/charts.md#watch-the-denominator) | [MP3 · 1:51](05-hold-the-job/05-hold-the-job.mp3) |
+| [06 · The open slot](06-open-slot/script.md) | Which machine can take work? | [Capacity](../research/mission-control/charts.md#capacity-is-a-separate-question) and [report expiry](../research/mission-control/tutti.md#did-a-failure-disappear-when-a-source-expired) | [MP3 · 2:09](06-open-slot/06-open-slot.mp3) |
+| [07 · Hidden peaks](07-hidden-peaks/script.md) | How much can disappear in an average? | [Ranges](../research/mission-control/examples.html#peak) and [the outlier](../research/mission-control/charts.md#4-put-the-outlier-beside-the-sample-size) | [MP3 · 2:09](07-hidden-peaks/07-hidden-peaks.mp3) |
+| [08 · The hour](08-the-hour/script.md) | Did three machines work together for an hour? | [Measured execution](../research/mission-control/run.md) and [workflow audit](../research/mission-control/workflows/README.md) | [MP3 · 2:21](08-the-hour/08-the-hour.mp3) |
+| [09 · The owner test](09-owner-test/script.md) | How would we tell if a change helped? | [Phone measurements](../research/mission-control/tutti.md#phone-layout-trial) and [evaluation plan](../research/mission-control/evaluation.md) | [MP3 · 2:30](09-owner-test/09-owner-test.mp3) |
 
 The series presents the **23 December 2026 study**. The dashboard tests used controlled data with real application code. Screenshots from other products include live public views, a local demonstration and publisher illustrations. Observed software behavior and proposed designs are identified separately. The last film proposes a study with people. No participants were observed.
 

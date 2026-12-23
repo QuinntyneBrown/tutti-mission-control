@@ -21,3 +21,7 @@ Follow the [definition of done](../definition-of-done.md). Run offline checks of
 The [script check](../../tests/research-film.test.mjs) failed before the speech generator existed. The [voice tool](../../tools/video-audio/speech.mjs) validates the text and estimates length offline. It sends only the spoken lines and voice settings to the selected public Hugging Face Space on explicit synthesis. Intermediate takes are ignored.
 
 The [viewing order](../videos/README.md) maps each chapter to the experiment or comparison it explains. The index check first failed before the guide existed. The script checks cover all nine episodes, including the short summary.
+
+The [soundtrack checks](../../tools/video-audio/test_mix.py) first failed without a mixer. Four cases now cover release timing, overlap, song boundaries and stereo limiting. An independent rebuild of the first mix reproduced the same 60 seconds of audio byte for byte.
+
+The audio delivery check first failed with a missing MP3. All nine separate narration tracks are linked from the viewing order. The 110 individual readings were recorded through the Hugging Face APIs. Their edited durations total 18 minutes. The scripts and the source library stand on their own for readers who prefer text.

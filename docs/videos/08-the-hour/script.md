@@ -6,7 +6,7 @@ Could three computers stay busy researching their own dashboard? We put that que
 
 Four workflows. Forty-eight investigations. Sixteen cross-checks. Four final reviews. All sixty-eight jobs succeeded without a retry.
 
-We compared forty-eight captures. Thirteen came from Tutti, including a mock and a layout trial. The rest came from public interfaces, demos and publisher illustrations.
+We compared forty-eight captures. Thirteen came from Tutti, including a mock and a layout trial. The rest came from public interfaces, demonstrations and publisher illustrations.
 
 Pictures can show a layout. We used the compiled dashboard with disposable test boards to check what actually happened.
 
