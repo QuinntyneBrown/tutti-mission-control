@@ -14,6 +14,8 @@ A job fails at the same instant another one starts. The chart stays flat. What w
 | 02 · Which zero? | [MP4](02-which-zero/02-which-zero.mp4) | [Scenes](02-which-zero/slides.html) · [Run sheet](02-which-zero/README.md) |
 | 03 · The same second | [MP4](03-same-second/03-same-second.mp4) | [Scenes](03-same-second/slides.html) · [Run sheet](03-same-second/README.md) |
 | 04 · Before the start | [MP4](04-before-the-start/04-before-the-start.mp4) | [Scenes](04-before-the-start/slides.html) · [Run sheet](04-before-the-start/README.md) |
+| 05 · Hold the job | [MP4](05-hold-the-job/05-hold-the-job.mp4) | [Scenes](05-hold-the-job/slides.html) · [Run sheet](05-hold-the-job/README.md) |
+| 06 · The open slot | [MP4](06-open-slot/06-open-slot.mp4) | [Scenes](06-open-slot/slides.html) · [Run sheet](06-open-slot/README.md) |
 
 ## Viewing order
 

@@ -24,7 +24,9 @@ export function timeline(dir, schedule) {
     // A trailer shot may anticipate the end of a word. Two voices must never overlap.
     assert.ok(!i || takes[i - 1].end <= start)
     // Inspect the settled state. The short film cuts several times within a spoken cue.
-    const display = number === '01' ? [229, 551, 796, 1127, 1250, 1648][i] : Math.round(f + (next - f) * 0.88)
+    // Show the release action before the selection clears.
+    const moment = story[number][i].scene === 'release' ? 0.4 : 0.88
+    const display = number === '01' ? [229, 551, 796, 1127, 1250, 1648][i] : Math.round(f + (next - f) * moment)
     assert.ok(display >= f && display < next)
     return { frame: f, part, display, cue: spoken.line, title: story[number][i].title }
   })
