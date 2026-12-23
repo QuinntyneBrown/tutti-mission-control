@@ -1,3 +1,5 @@
+@import url('../../design-system/assets/activity.css');
+
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {
   display: flex; align-items: center; gap: var(--space-2);

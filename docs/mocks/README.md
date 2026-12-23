@@ -9,13 +9,15 @@ The [Magic Patterns prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdT
 
 The Home lab board uses Studio, Air, Mini and Pro. At 10:15 UTC on 22 December 2026, workflow #34 is waiting for capacity. Review follows #30, Generate release notes. The example catalog includes Build v3.4, Test v2.1 and Test v2.0.
 
+The [Factory walkthrough](../design-iterations/057-factory.md) compares two separate fictional ledgers. Loft, Desk and Spare are read-only Tutti peers. Arrow keys inspect the plot, Enter shows a row, and the outcome key filters recent jobs.
+
 ## Open questions and assumptions
 
 The prototype exposes owner sign-in and session errors. It has no password reset, dedicated settings, notification center or standalone HTTP error routes. The gallery keeps access errors on sign-in, settings in the layout editor and messages in the existing notification strip. The mocks freeze timers and show state transitions through links. Gallery controls sit outside the product.
 
 ## Visual checks
 
-The 35 named views below use the source components from the [dashboard screen](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). The gallery adds 131 related examples. Each product view opens without the mock bar. Change `theme=dark` to `theme=light` for its other palette.
+The state selector in [Magic Patterns](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj) exposes 49 named views. This gallery contains 180 states across 20 screens. Use these links to open a view without the gallery controls.
 
 | Magic Patterns view | Static HTML |
 | --- | --- |
@@ -27,6 +29,20 @@ The 35 named views below use the source components from the [dashboard screen](h
 | Chart table | [Dark](pages/live/table.html?theme=dark&chrome=0) · [Light](pages/live/table.html?theme=light&chrome=0) |
 | Faults | [Dark](pages/live/faults.html?theme=dark&chrome=0) · [Light](pages/live/faults.html?theme=light&chrome=0) |
 | Reconnecting | [Dark](pages/live/reconnecting.html?theme=dark&chrome=0) · [Light](pages/live/reconnecting.html?theme=light&chrome=0) |
+| Factory | [Dark](pages/live/factory.html?theme=dark&chrome=0) · [Light](pages/live/factory.html?theme=light&chrome=0) |
+| Factory · Air | [Dark](pages/live/factory-air.html?theme=dark&chrome=0) · [Light](pages/live/factory-air.html?theme=light&chrome=0) |
+| Factory · no history | [Dark](pages/live/factory-empty.html?theme=dark&chrome=0) · [Light](pages/live/factory-empty.html?theme=light&chrome=0) |
+| Factory · no matches | [Dark](pages/live/factory-no-results.html?theme=dark&chrome=0) · [Light](pages/live/factory-no-results.html?theme=light&chrome=0) |
+| Factory · loading | [Dark](pages/live/factory-loading.html?theme=dark&chrome=0) · [Light](pages/live/factory-loading.html?theme=light&chrome=0) |
+| Factory · expired | [Dark](pages/live/factory-expired.html?theme=dark&chrome=0) · [Light](pages/live/factory-expired.html?theme=light&chrome=0) |
+| Factory · unavailable | [Dark](pages/live/factory-unavailable.html?theme=dark&chrome=0) · [Light](pages/live/factory-unavailable.html?theme=light&chrome=0) |
+| Factory · failed read | [Dark](pages/live/factory-error.html?theme=dark&chrome=0) · [Light](pages/live/factory-error.html?theme=light&chrome=0) |
+| Factory · failures | [Dark](pages/live/factory-failed.html?theme=dark&chrome=0) · [Light](pages/live/factory-failed.html?theme=light&chrome=0) |
+| Factory · missing readings | [Dark](pages/live/factory-partial.html?theme=dark&chrome=0) · [Light](pages/live/factory-partial.html?theme=light&chrome=0) |
+| Factory · at capacity | [Dark](pages/live/factory-capacity.html?theme=dark&chrome=0) · [Light](pages/live/factory-capacity.html?theme=light&chrome=0) |
+| Factory · full history | [Dark](pages/live/factory-long.html?theme=dark&chrome=0) · [Light](pages/live/factory-long.html?theme=light&chrome=0) |
+| Factory · sharing off | [Dark](pages/live/factory-disabled.html?theme=dark&chrome=0) · [Light](pages/live/factory-disabled.html?theme=light&chrome=0) |
+| Factory · local owner | [Dark](pages/live/factory-local.html?theme=dark&chrome=0) · [Light](pages/live/factory-local.html?theme=light&chrome=0) |
 | Review | [Dark](pages/review/default.html?theme=dark&chrome=0) · [Light](pages/review/default.html?theme=light&chrome=0) |
 | Stale | [Dark](pages/review/stale.html?theme=dark&chrome=0) · [Light](pages/review/stale.html?theme=light&chrome=0) |
 | Refresh failed | [Dark](pages/review/refresh-failed.html?theme=dark&chrome=0) · [Light](pages/review/refresh-failed.html?theme=light&chrome=0) |
@@ -55,8 +71,6 @@ The 35 named views below use the source components from the [dashboard screen](h
 | Review interval | [Dark](dialogs/interval/default.html?theme=dark&chrome=0) · [Light](dialogs/interval/default.html?theme=light&chrome=0) |
 | Layout | [Dark](dialogs/layout/default.html?theme=dark&chrome=0) · [Light](dialogs/layout/default.html?theme=light&chrome=0) |
 
-The comparison used the original React components and the static HTML in the same Chromium build. It waited for the local fonts, disabled motion and hid carets. At 360 × 800, 768 × 1024 and 1280 × 800, all 210 screenshot pairs matched byte for byte. This comparison covers the named starting views. Hosted screenshots can vary with operating system font rendering.
-
 ## Check the gallery
 
 Run these commands from the repository root with Playwright and Chromium installed. The screenshot output stays outside the repository.
@@ -77,12 +91,12 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ### Pages
 
-| Screen | default | loading | empty | error | local | missing | partial | offline | reconnecting | forbidden | selected | machine | faults | table | no-results | maximized | custom | unavailable | chart | list | tall | edge | long | stale | playing | reverse | continuous | buffering | buffer-failed | archive-start | current-time | refresh-failed | returning | invalid | submitting | expired | Requirements |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Live dashboard (`live`) | [✅](pages/live/default.html) | [✅](pages/live/loading.html) | [✅](pages/live/empty.html) | [✅](pages/live/error.html) | [✅](pages/live/local.html) | [✅](pages/live/missing.html) | [✅](pages/live/partial.html) | [✅](pages/live/offline.html) | [✅](pages/live/reconnecting.html) | [✅](pages/live/forbidden.html) | [✅](pages/live/selected.html) | [✅](pages/live/machine.html) | [✅](pages/live/faults.html) | [✅](pages/live/table.html) | [✅](pages/live/no-results.html) | [✅](pages/live/maximized.html) | [✅](pages/live/custom.html) | [✅](pages/live/unavailable.html) | [✅](pages/live/chart.html) | [✅](pages/live/list.html) | [✅](pages/live/tall.html) | [✅](pages/live/edge.html) | [✅](pages/live/long.html) |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-003`, `L2-005`, `L2-006`, `L2-008`, `L2-009`, `L2-010`, `L2-011`, `L2-014`, `L2-015`, `L2-016`, `L2-017`, `L2-018` |
-| Review telemetry (`review`) | [✅](pages/review/default.html) | [✅](pages/review/loading.html) | [✅](pages/review/empty.html) | [✅](pages/review/error.html) |  | [✅](pages/review/missing.html) |  | [✅](pages/review/offline.html) |  |  |  |  |  | [✅](pages/review/table.html) | [✅](pages/review/no-results.html) | [✅](pages/review/maximized.html) |  |  |  |  |  |  |  | [✅](pages/review/stale.html) | [✅](pages/review/playing.html) | [✅](pages/review/reverse.html) | [✅](pages/review/continuous.html) | [✅](pages/review/buffering.html) | [✅](pages/review/buffer-failed.html) | [✅](pages/review/archive-start.html) | [✅](pages/review/current-time.html) | [✅](pages/review/refresh-failed.html) | [✅](pages/review/returning.html) |  |  |  | `L2-006`, `L2-012`, `L2-013`, `L2-014`, `L2-015`, `L2-016`, `L2-018`, `L2-019` |
-| Work board (`board`) | [✅](pages/board/default.html) | [✅](pages/board/loading.html) | [✅](pages/board/empty.html) | [✅](pages/board/error.html) | [✅](pages/board/local.html) |  |  | [✅](pages/board/offline.html) |  | [✅](pages/board/forbidden.html) | [✅](pages/board/selected.html) |  |  |  | [✅](pages/board/no-results.html) |  |  |  |  |  |  | [✅](pages/board/edge.html) | [✅](pages/board/long.html) |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-002`, `L2-003`, `L2-004`, `L2-006`, `L2-008`, `L2-015` |
-| Sign in (`login`) | [✅](pages/login/default.html) | [✅](pages/login/loading.html) | ➖ | [✅](pages/login/error.html) |  |  |  |  |  | [✅](pages/login/forbidden.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/login/invalid.html) | [✅](pages/login/submitting.html) | [✅](pages/login/expired.html) | `L2-004`, `L2-006`, `L2-008`, `L2-015` |
+| Screen | default | loading | empty | error | local | missing | partial | offline | reconnecting | forbidden | selected | machine | faults | table | no-results | maximized | custom | unavailable | chart | list | tall | edge | long | factory | factory-air | factory-empty | factory-no-results | factory-loading | factory-expired | factory-unavailable | factory-error | factory-failed | factory-partial | factory-capacity | factory-long | factory-disabled | factory-local | stale | playing | reverse | continuous | buffering | buffer-failed | archive-start | current-time | refresh-failed | returning | invalid | submitting | expired | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Live dashboard (`live`) | [✅](pages/live/default.html) | [✅](pages/live/loading.html) | [✅](pages/live/empty.html) | [✅](pages/live/error.html) | [✅](pages/live/local.html) | [✅](pages/live/missing.html) | [✅](pages/live/partial.html) | [✅](pages/live/offline.html) | [✅](pages/live/reconnecting.html) | [✅](pages/live/forbidden.html) | [✅](pages/live/selected.html) | [✅](pages/live/machine.html) | [✅](pages/live/faults.html) | [✅](pages/live/table.html) | [✅](pages/live/no-results.html) | [✅](pages/live/maximized.html) | [✅](pages/live/custom.html) | [✅](pages/live/unavailable.html) | [✅](pages/live/chart.html) | [✅](pages/live/list.html) | [✅](pages/live/tall.html) | [✅](pages/live/edge.html) | [✅](pages/live/long.html) | [✅](pages/live/factory.html) | [✅](pages/live/factory-air.html) | [✅](pages/live/factory-empty.html) | [✅](pages/live/factory-no-results.html) | [✅](pages/live/factory-loading.html) | [✅](pages/live/factory-expired.html) | [✅](pages/live/factory-unavailable.html) | [✅](pages/live/factory-error.html) | [✅](pages/live/factory-failed.html) | [✅](pages/live/factory-partial.html) | [✅](pages/live/factory-capacity.html) | [✅](pages/live/factory-long.html) | [✅](pages/live/factory-disabled.html) | [✅](pages/live/factory-local.html) |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-003`, `L2-005`, `L2-006`, `L2-008`, `L2-009`, `L2-010`, `L2-011`, `L2-014`, `L2-015`, `L2-016`, `L2-017`, `L2-018` |
+| Review telemetry (`review`) | [✅](pages/review/default.html) | [✅](pages/review/loading.html) | [✅](pages/review/empty.html) | [✅](pages/review/error.html) |  | [✅](pages/review/missing.html) |  | [✅](pages/review/offline.html) |  |  |  |  |  | [✅](pages/review/table.html) | [✅](pages/review/no-results.html) | [✅](pages/review/maximized.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/review/stale.html) | [✅](pages/review/playing.html) | [✅](pages/review/reverse.html) | [✅](pages/review/continuous.html) | [✅](pages/review/buffering.html) | [✅](pages/review/buffer-failed.html) | [✅](pages/review/archive-start.html) | [✅](pages/review/current-time.html) | [✅](pages/review/refresh-failed.html) | [✅](pages/review/returning.html) |  |  |  | `L2-006`, `L2-012`, `L2-013`, `L2-014`, `L2-015`, `L2-016`, `L2-018`, `L2-019` |
+| Work board (`board`) | [✅](pages/board/default.html) | [✅](pages/board/loading.html) | [✅](pages/board/empty.html) | [✅](pages/board/error.html) | [✅](pages/board/local.html) |  |  | [✅](pages/board/offline.html) |  | [✅](pages/board/forbidden.html) | [✅](pages/board/selected.html) |  |  |  | [✅](pages/board/no-results.html) |  |  |  |  |  |  | [✅](pages/board/edge.html) | [✅](pages/board/long.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-001`, `L2-002`, `L2-003`, `L2-004`, `L2-006`, `L2-008`, `L2-015` |
+| Sign in (`login`) | [✅](pages/login/default.html) | [✅](pages/login/loading.html) | ➖ | [✅](pages/login/error.html) |  |  |  |  |  | [✅](pages/login/forbidden.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/login/invalid.html) | [✅](pages/login/submitting.html) | [✅](pages/login/expired.html) | `L2-004`, `L2-006`, `L2-008`, `L2-015` |
 
 ### Dialogs
 

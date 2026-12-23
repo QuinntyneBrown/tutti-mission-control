@@ -1,0 +1,9 @@
+# Mission Control design iterations
+
+Open [Mission Control](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT) and choose a view in the [dashboard state selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). The [HTML gallery](../mocks/index.html) opens offline. The [state map](../mocks/README.md#visual-checks) pairs the two.
+
+Each numbered entry describes one owner task or failure mode, its design change, the relevant acceptance criterion and a way to check the result. Related changes share a design update and a tested Git checkpoint. A different viewport, theme, export, code refactor or check on its own does not earn another entry.
+
+| Iterations | Journey | Review notes |
+| --- | --- | --- |
+| 0001–0040 | J02 · Check a target | [Factory activity](057-factory.md) |

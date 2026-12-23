@@ -2,12 +2,14 @@
 
 Open the [interactive prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
 to start in Live. The [Magic Patterns canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E)
-shows 35 starting views. The prototype uses fictional jobs and UTC timestamps.
+shows 35 starting views. The [design review](design-iterations/README.md) links each change to a requirement and an offline check. The prototype uses fictional jobs and UTC timestamps.
 It sends no commands to Tutti. Use example values in the forms.
 
 ## Factory activity
 
-[Factory overview](mocks/pages/live/factory.html) uses the Live grid, status colours and the Computers table. Read the ledger totals above the recent history. Select an outcome to filter recent jobs. Current computer readings stay separate from the historical view.
+Open [Factory](mocks/pages/live/factory.html) from Live. Choose one reporting connector. The ledger totals cover the entire factory. The activity plot shows up to 100 recent jobs, with the newest last. Use arrow keys to inspect a mark and Enter to locate its row. **Back to activity** returns to the plot. Filter the table by outcome and type or order it by duration.
+
+Compare [missing readings](mocks/pages/live/factory-partial.html), [an expired report](mocks/pages/live/factory-expired.html) and [an empty ledger](mocks/pages/live/factory-empty.html). [Factory review notes](design-iterations/057-factory.md) explain individual checks.
 
 ## Factory peers
 
@@ -50,5 +52,5 @@ opens the four lanes. **New issue** saves to Backlog. Open that issue to
 confirm **Move to Ready**. The `localOwner` control hides sign-out for a trusted
 installation. The theme button switches between light and dark.
 
-The [HTML gallery](mocks/index.html) covers the 35 starting views and additional dashboard, board, dialog and notification states. The [view map](mocks/README.md#visual-checks) opens each named mock in either theme. The [Tutti component catalog](design-system/index.html)
+The [HTML gallery](mocks/index.html) also covers additional dashboard, board, dialog and notification states. The [view map](mocks/README.md#visual-checks) opens each named mock in either theme. The [Tutti component catalog](design-system/index.html)
 documents the shared design rules.

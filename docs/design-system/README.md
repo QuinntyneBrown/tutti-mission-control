@@ -209,3 +209,7 @@ Run on 2026-12-19:
 - 2026-12-21 · [Description lists](components/description-list.html#variants) and job prompts wrap long values inside their columns, including file paths and JSON.
 - 2026-12-21 · Added upload and download icons and extended the workflow list pattern to cover file selection, template actions and draft review.
 - 2026-12-22 · Added workspace search, match highlighting and active options using existing tokens.
+
+## Mission Control design updates
+
+- [057 · Factory activity](../design-iterations/057-factory.md) uses the existing status, surface, typography and focus tokens in [activity.css](assets/activity.css). The matrix combines glyphs, outcome names, totals and row links. Small status text on shaded surfaces uses the matching semantic background. [Computers](components/computers-table.html#content) distinguishes measured idle time from missing CPU data. No base token value changed.

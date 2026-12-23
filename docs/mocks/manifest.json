@@ -42,7 +42,21 @@
         "list",
         "tall",
         "edge",
-        "long"
+        "long",
+        "factory",
+        "factory-air",
+        "factory-empty",
+        "factory-no-results",
+        "factory-loading",
+        "factory-expired",
+        "factory-unavailable",
+        "factory-error",
+        "factory-failed",
+        "factory-partial",
+        "factory-capacity",
+        "factory-long",
+        "factory-disabled",
+        "factory-local"
       ],
       "route": "/live",
       "prototype": {
@@ -53,7 +67,21 @@
         "missing": "Missing",
         "table": "Chart table",
         "faults": "Faults",
-        "reconnecting": "Reconnecting"
+        "reconnecting": "Reconnecting",
+        "factory": "Factory",
+        "factory-air": "Factory · Air",
+        "factory-empty": "Factory · no history",
+        "factory-no-results": "Factory · no matches",
+        "factory-loading": "Factory · loading",
+        "factory-expired": "Factory · expired",
+        "factory-unavailable": "Factory · unavailable",
+        "factory-error": "Factory · failed read",
+        "factory-failed": "Factory · failures",
+        "factory-partial": "Factory · missing readings",
+        "factory-capacity": "Factory · at capacity",
+        "factory-long": "Factory · full history",
+        "factory-disabled": "Factory · sharing off",
+        "factory-local": "Factory · local owner"
       }
     },
     {

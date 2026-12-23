@@ -60,7 +60,7 @@ parent. The numbered acceptance criteria remain in the specification.
 The [canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=5a28PcroZq59jtor6uQHie)
 shows 35 starting views. The [interactive design](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
 opens in Live. The [dashboard state selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj)
-uses the names below. The [private board](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=mvj145md3UypfSXLdwmT64)
+includes the views below. See the [full state map](../mocks/README.md#visual-checks) for additional scenarios. The [private board](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=mvj145md3UypfSXLdwmT64)
 opens the same shell in Board. These views share an owner session and a selection.
 
 Each row links to the primary requirement and gives its acceptance criterion (AC).
@@ -71,6 +71,7 @@ observations. The prototype simulates these operations.
 | Starting view | Owner action or visible result | Criterion | Detailed design |
 | --- | --- | --- | --- |
 | **Live** | Start with Job counts, Machines, Runs and Events. | [L2-011 AC6](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Factory** | Compare current computer load, a single ledger and filterable job outcomes. | [L2-010 AC10–12](../specs/L2.md#l2-010-explain-machine-availability-and-job-counts) | [Factory states](../design-iterations/057-factory.md) |
 | **Work board** | Open Board to group work by command status. | [L2-006 AC15](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
 | **Command** | Run workflow shows the target, version and required inputs. | [L2-001 AC8](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |
 | **Receipt** | Follow run selects the committed item without repeating the write. | [L2-001 AC11](../specs/L2.md#l2-001-save-ideas-and-release-work) | [Authorize work](boards/authorize-work/README.md) |

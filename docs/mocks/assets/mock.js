@@ -44,6 +44,7 @@
     const el = e.target
     if (el.matches('[data-states]')) return navigate(el.value)
     const label = el.getAttribute('aria-label') || ''
+    if (label === 'Factory source') return go(el.value === 'MC-12' ? 'live/factory-air' : 'live/factory')
     if (label === 'Playback direction') go(el.value === '-1' ? 'review/reverse' : 'review/playing')
     if (label === 'Playhead' || label === 'Review time (UTC)') go('review/stale')
     if (label === 'Machine filter') go(id === 'board' ? 'board/selected' : id === 'review' ? 'interval' : 'live/machine')
@@ -70,9 +71,12 @@
     if (btn.hasAttribute('data-theme-toggle')) return toggle()
     const label = (btn.getAttribute('aria-label') || btn.title || btn.textContent).trim()
     if (btn.matches('.dialog__close') || ['Close','Cancel','Dismiss'].includes(label)) return go(back)
+    if (btn.closest('.activity') && !['Retry','Open Live'].includes(label)) return
+    if (btn.closest('.activity') && label === 'Retry') return go('live/factory')
     const review = id === 'review'
     const targets = {
-      'Live':'live','Board':'board','Review':'review','New job':'job','New issue':'issue',
+      'Factory':state === 'local' ? 'live/factory-local' : 'live/factory','Open Live':'live',
+      'Live':state === 'factory-local' ? 'live/local' : 'live','Board':state === 'factory-local' ? 'board/local' : 'board','Review':'review','New job':'job','New issue':'issue',
       'Home lab':'boards','Personal':'boards','New board':'boards','Machines':'machines','Manage':'machines',
       'Sign out':'login','Run workflow':'workflow','Move to Ready':id === 'detail' ? 'receipt' : 'detail',
       'Follow run':'live/selected','Review telemetry':'review','Interval':'interval','Load interval':'review',
