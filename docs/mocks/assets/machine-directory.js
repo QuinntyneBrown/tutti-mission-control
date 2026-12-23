@@ -242,11 +242,28 @@
       find2("[data-jump-report]").hidden = n < 5;
       for (const b of view.querySelectorAll("[data-history-mode]")) b.setAttribute("aria-pressed", String(faults === (b.dataset.historyMode === "faults")));
     };
+    let tied = 0;
+    const jobs = (waiting) => {
+      const cards = Array.from(view.querySelectorAll("[data-job-ref]"));
+      for (const card of cards) card.hidden = waiting && card.dataset.pending !== "true";
+      for (const b of view.querySelectorAll("[data-jobs-mode]")) b.setAttribute("aria-pressed", String(waiting === (b.dataset.jobsMode === "waiting")));
+      const n = cards.filter((c) => !c.hidden).length;
+      find2("[data-jobs-shown]").textContent = waiting ? n + " of " + cards.length + " jobs · Waiting" : cards.length + " jobs shown";
+    };
     view.addEventListener("click", (e) => {
       const button = e.target.closest("button");
       if (!button) return;
       if (button.dataset.runJump) jump(find2("#run-" + button.dataset.runJump));
-      else if (button.dataset.historyMode) filter(button.dataset.historyMode === "faults");
+      else if (button.hasAttribute("data-find-waits")) {
+        if (find2("[data-jobs-mode]")) jobs(true);
+        jump(find2("[data-pending=true]"));
+      } else if (button.dataset.jobsMode) jobs(button.dataset.jobsMode === "waiting");
+      else if (button.hasAttribute("data-longest")) {
+        const options = view.querySelectorAll("[data-oldest=true]");
+        const card = options[tied++ % options.length];
+        jump(card);
+        if (options.length > 1) find2("[data-jobs-shown]").textContent = card.dataset.jobRef + " · " + ((tied - 1) % options.length + 1) + " of " + options.length + " tied. Choose Longest wait again for the next job.";
+      } else if (button.dataset.historyMode) filter(button.dataset.historyMode === "faults");
       else if (button.hasAttribute("data-jump-report")) {
         const visible = rows().filter((el) => !el.hidden);
         jump(visible[visible.length - 1]);

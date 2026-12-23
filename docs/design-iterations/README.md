@@ -24,3 +24,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0765–0807 | J02 · Read an archive | [Choose and recover a UTC interval](073-interval.md) |
 | 0808–0843 | J02 · Review playback | [Move through a recorded run](074-playback.md) |
 | 0844–0879 | J02 · Continue or leave Review | [Cross an archive boundary and resume Live](075-continuity.md) |
+| 0880–0918 | J02 · Edit the dashboard | [Arrange and restore dashboard tiles](076-layout.md) |

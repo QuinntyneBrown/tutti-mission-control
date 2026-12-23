@@ -190,7 +190,10 @@
         "event-multiple",
         "event-distant",
         "event-failed",
-        "event-detail"
+        "event-detail",
+        "stacked",
+        "missing-kind",
+        "single"
       ],
       "route": "/live",
       "prototype": {
@@ -208,6 +211,12 @@
         "machine": "Live machine · Studio",
         "faults": "Faults",
         "table": "Chart table",
+        "maximized": "Grid · focused counts",
+        "custom": "Grid · saved dashboard",
+        "unavailable": "Grid · retained plugin",
+        "tall": "Grid · long events",
+        "edge": "Grid · last tile focused",
+        "long": "Grid · long dashboard",
         "factory": "Factory",
         "factory-air": "Factory · Air",
         "factory-empty": "Factory · no history",
@@ -353,7 +362,10 @@
         "event-multiple": "Events · several faults",
         "event-distant": "Events · outside the short range",
         "event-failed": "Events · failed check",
-        "event-detail": "Events · failure evidence"
+        "event-detail": "Events · failure evidence",
+        "stacked": "Grid · wide chart above runs",
+        "missing-kind": "Grid · unknown type name",
+        "single": "Grid · one visible tile"
       }
     },
     {
@@ -491,7 +503,9 @@
         "return-denied",
         "return-expired",
         "return-studio",
-        "return-cancel"
+        "return-cancel",
+        "max-counts",
+        "layout-saved"
       ],
       "route": "/review",
       "prototype": {
@@ -511,6 +525,7 @@
         "current-time": "History · current UTC limit",
         "refresh-failed": "Refresh failed",
         "returning": "History · checking current snapshot",
+        "maximized": "Grid · focused archive events",
         "no-results": "History · faults before interruption",
         "offline": "Playback · offline at completion",
         "trace-26": "Review run · 26",
@@ -614,7 +629,9 @@
         "return-denied": "History · lost access during return",
         "return-expired": "History · session ends on return",
         "return-studio": "History · resume Studio",
-        "return-cancel": "History · cancel refresh"
+        "return-cancel": "History · cancel refresh",
+        "max-counts": "Grid · focused archive counts",
+        "layout-saved": "Grid · saved in Review"
       }
     },
     {
@@ -1978,11 +1995,59 @@
         "table",
         "list",
         "duplicate",
-        "limit"
+        "limit",
+        "conflict",
+        "duplicate-chart",
+        "undo",
+        "reset",
+        "phone",
+        "tall",
+        "full",
+        "title",
+        "long-title",
+        "only",
+        "keyboard",
+        "discard",
+        "storage",
+        "rejected",
+        "review-error",
+        "last-position",
+        "drag",
+        "revision",
+        "gap"
       ],
       "opens_from": "live",
       "prototype": {
-        "default": "Layout"
+        "default": "Layout",
+        "busy": "Grid · saving changes",
+        "invalid": "Grid · empty layout",
+        "failed": "Grid · save interrupted",
+        "added": "Grid · first chart",
+        "moved": "Grid · new reading order",
+        "resized": "Grid · full width and tall",
+        "removed": "Grid · removed events",
+        "unavailable": "Grid · missing plugin",
+        "scroll": "Grid · large layout",
+        "review": "Grid · edit during Review",
+        "conflict": "Grid · newer saved layout",
+        "duplicate-chart": "Grid · two of one type",
+        "undo": "Grid · last removal undone",
+        "reset": "Grid · defaults restored",
+        "phone": "Grid · adapted preview",
+        "tall": "Grid · tall comparison",
+        "full": "Grid · full width",
+        "title": "Grid · missing title",
+        "long-title": "Grid · long tile name",
+        "only": "Grid · one remaining tile",
+        "keyboard": "Grid · keyboard reorder",
+        "discard": "Grid · revert all edits",
+        "storage": "Grid · storage unavailable",
+        "rejected": "Grid · position rejected",
+        "review-error": "Grid · Review save interrupted",
+        "last-position": "Grid · last position",
+        "drag": "Grid · valid drop",
+        "revision": "Grid · revision comparison",
+        "gap": "Grid · unused grid slot"
       }
     },
     {
@@ -2081,7 +2146,14 @@
         "danger",
         "with-action"
       ],
-      "opens_from": "live"
+      "opens_from": "live",
+      "prototype": {
+        "info": "Grid · layout unchanged",
+        "success": "Grid · layout saved",
+        "warning": "Grid · newer grid available",
+        "danger": "Grid · layout could not load",
+        "with-action": "Grid · review the saved grid"
+      }
     }
   ]
 }

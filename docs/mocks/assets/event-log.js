@@ -294,4 +294,5 @@
   if (document.querySelector('template[id^="watch-"],template[id^="selected-"]')) new MutationObserver((events) => {
     for (const event of events) for (const node of event.addedNodes) if (node.nodeType === 1 && node.matches(".console__shell")) mount(node);
   }).observe(document.body, { subtree: true, childList: true });
+  document.addEventListener("layout-mounted", (event) => mount(event.detail));
 })();

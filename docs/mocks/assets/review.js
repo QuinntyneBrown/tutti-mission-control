@@ -181,6 +181,62 @@
     };
   }
 
+  // shared/mission/gridViews.ts
+  var editViews = [
+    "Grid · saving changes",
+    "Grid · empty layout",
+    "Grid · save interrupted",
+    "Grid · first chart",
+    "Grid · new reading order",
+    "Grid · full width and tall",
+    "Grid · removed events",
+    "Grid · missing plugin",
+    "Grid · large layout",
+    "Grid · edit during Review",
+    "Grid · newer saved layout",
+    "Grid · two of one type",
+    "Grid · last removal undone",
+    "Grid · defaults restored",
+    "Grid · adapted preview",
+    "Grid · tall comparison",
+    "Grid · full width",
+    "Grid · missing title",
+    "Grid · long tile name",
+    "Grid · one remaining tile",
+    "Grid · keyboard reorder",
+    "Grid · revert all edits",
+    "Grid · storage unavailable",
+    "Grid · position rejected",
+    "Grid · Review save interrupted",
+    "Grid · last position",
+    "Grid · valid drop",
+    "Grid · revision comparison",
+    "Grid · unused grid slot"
+  ];
+  var gridViews = [
+    "Grid · focused counts",
+    "Grid · saved dashboard",
+    "Grid · retained plugin",
+    "Grid · long events",
+    "Grid · last tile focused",
+    "Grid · long dashboard",
+    "Grid · wide chart above runs",
+    "Grid · unknown type name",
+    "Grid · one visible tile"
+  ];
+  var archiveGridViews = [
+    "Grid · focused archive events",
+    "Grid · focused archive counts",
+    "Grid · saved in Review"
+  ];
+  var gridNotices = [
+    "Grid · layout unchanged",
+    "Grid · layout saved",
+    "Grid · newer grid available",
+    "Grid · layout could not load",
+    "Grid · review the saved grid"
+  ];
+
   // shared/mission/playbackViews.ts
   var playbackViews = [
     "Playback · table at current time",
@@ -1225,6 +1281,10 @@
     "Session expired",
     "Empty board",
     "Invalid issue",
+    ...editViews,
+    ...gridViews,
+    ...archiveGridViews,
+    ...gridNotices,
     ...historyViews,
     ...playbackViews,
     ...intervalViews,

@@ -46,8 +46,11 @@
   const go = (key, sample = params.get('board') === 'sample', issued = false, command = false) => {
     if (!/^[a-z-]+(\/[a-z0-9-]+)?$/.test(key)) return
     const path = new URL(url(key), location.href)
+    if (id === 'live' && key === 'live' && !document.querySelector('[aria-label="Machine filter"]')?.value) path.searchParams.set('allMachines','1')
     if (id === 'live' && key.split('/')[0] === 'review') {
       path.searchParams.set('fromLive',state)
+      path.searchParams.set('liveTable',document.querySelector('[data-kind="Job counts"] [data-count-view=table][aria-pressed=true]')?'1':'0')
+      path.searchParams.set('liveFaults',document.querySelector('[data-event-log]')?.dataset.faults==='true'?'1':'0')
       const machine = document.querySelector('[aria-label="Machine filter"]')?.value
       const run = document.querySelector('[data-run-row][aria-pressed="true"]')?.dataset.runRow
       if (/^MC-(07|12|18|24)$/.test(machine)) path.searchParams.set('liveMachine',machine)
@@ -57,7 +60,7 @@
     }
     if (id === 'review' && key.split('/')[0] === 'live') {
       path.searchParams.set('focus','review')
-      for (const name of ['liveRange','liveRun']) if (params.get(name)) path.searchParams.set(name,params.get(name))
+      for (const name of ['liveRange','liveRun','liveTable','liveFaults']) if (params.get(name)) path.searchParams.set(name,params.get(name))
     }
     if (key === 'board/paused' && ['live','connection'].includes(id)) path.searchParams.set('previous',id + '/' + state)
     if (id === 'board' && ['detail','result'].includes(key.split('/')[0])) path.searchParams.set('from','board/' + state)
@@ -170,12 +173,16 @@
         document.querySelector('[data-clear-event]')?.click()
       }
     }
+    const view = params.get('liveTable')
+    const faults = params.get('liveFaults')
+    if (view) document.querySelector('[data-kind="Job counts"] [data-count-view="'+(view==='1'?'table':'chart')+'"][aria-pressed=false]')?.click()
+    if (faults) document.querySelector('[data-event-mode="'+(faults==='1'?'faults':'all')+'"][aria-pressed=false]')?.click()
     document.querySelector('[aria-label="Machine filter"]')?.focus({preventScroll:true})
   }
   if (dialog) {
-    const selectors = ['[data-interval-errors]:not([hidden]),[data-read-failure]:not([hidden]),[data-interval-busy]:not([hidden])','[data-revoke="cancel"]:not([hidden]),[data-pair="keep"]:not([hidden]),[data-machine-detail]:not([hidden]) h3,[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
+    const selectors = ['[data-layout-error]:not([hidden]),[data-layout-editor][aria-busy=true] [data-layout-status]','[data-interval-errors]:not([hidden]),[data-read-failure]:not([hidden]),[data-interval-busy]:not([hidden])','[data-revoke="cancel"]:not([hidden]),[data-pair="keep"]:not([hidden]),[data-machine-detail]:not([hidden]) h3,[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
       '.dialog__body input:enabled,.dialog__body textarea:enabled,.dialog__body select:enabled','button:enabled']
-    const focus = selectors.flatMap(selector => [...dialog.querySelectorAll(selector)]).find(el => el.getClientRects().length)
+    const focus = selectors.flatMap(selector => [...dialog.querySelectorAll(selector)]).find(el => !el.closest('[inert]') && el.getClientRects().length)
     focus?.focus({preventScroll:!focus.matches('[data-interval-busy]')})
   }
 })()

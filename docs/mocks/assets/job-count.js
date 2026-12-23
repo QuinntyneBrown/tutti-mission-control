@@ -598,4 +598,5 @@
       shell.dispatchEvent(new Event("update-summary"));
     }, true);
   }
+  document.addEventListener("layout-mounted", (event) => mount(event.detail));
 })();
