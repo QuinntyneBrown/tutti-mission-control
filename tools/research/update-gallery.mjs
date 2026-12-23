@@ -5,6 +5,7 @@ const root = 'docs/research/mission-control/'
 const walkthrough = [
   ['factory', 'Factory', 'The three machines are online. One is paused. The active ledger, the last 100 entries and the finished total each cover a different set.'],
   ['factory-phone', 'Factory on a phone', 'The twenty-column strip fits the page. Each mark is just 13.61 CSS pixels wide, and Tab skips the plot.'],
+  ['factory-reflow', 'Ten-column trial', 'At 360 px, the smallest mark grows from 13.61 to 29.20 px and the grid needs 234 px more height. Only the layout changed.'],
   ['factory-mock', 'Factory design', 'End selects the newest mark. The readout and row link give the owner a way to check the selection. This mock uses a separate sample.'],
   ['live', 'Live', 'Two jobs are active. The gap interrupts the steps. The table behind this chart combines 285 seconds blocked with 120 seconds in the queue.'],
   ['counts-all', 'All sources', 'The board labels two active jobs Current. Both come from the stale report. Waiting appears as zero despite the absence of a single waiting measurement.'],
@@ -20,7 +21,7 @@ export function galleryData() {
   const items = walkthrough.map(([id, name, note]) => ({
     id: 'tutti-' + id, group: 'Tutti', title: 'Tutti · ' + name,
     image: 'tutti/' + id + '.png', alt: alt.get(id), note, source: 'tutti.md',
-    kind: id === 'factory-mock' ? 'HTML mock' : 'Test fixture'
+    kind: id === 'factory-mock' ? 'HTML mock' : id === 'factory-reflow' ? 'CSS trial' : 'Test fixture'
   }))
   let group
   for (const line of index.split('\n')) {

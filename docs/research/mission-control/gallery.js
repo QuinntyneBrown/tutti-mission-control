@@ -12,6 +12,8 @@ const topics = [
     'Move the playhead, reveal the failed row and mark the same instant on the plot. Here another job started at the exact time of failure. A clock alone cannot identify the event.'],
   ['inspect', 'Touch and keyboard', 'How do I inspect one job in a hundred?', 'tutti-factory-phone', 'tutti-factory-mock',
     'The phone view fits all 100 marks but skips them on Tab. Adapt the mock’s keyboard selection, details and table link. Keep a snapshot fixed during inspection.'],
+  ['reflow', 'Mark size', 'How much height do larger marks need?', 'tutti-factory-phone', 'tutti-factory-reflow',
+    'Compare the same 100 entries at 360 pixels. Ten columns more than double the smallest mark dimension. Keep a list option near the heading to save scrolling.'],
   ['health', 'Independent states', 'Does a check-in mean ready?', 'tutti-factory', 'argo-cd',
     'A computer can be online and paused. Separate contact, local service reachability and acceptance so a good reading cannot conceal a different problem.'],
   ['scope', 'Changing scope', 'What changed when I chose a station?', 'estrack-network', 'estrack-station',
@@ -39,7 +41,17 @@ const topics = [
   ['period', 'Reporting periods', 'Is that a current value or a peak?', 'github-status', 'noaa',
     'Write the time period beside the number. A daily status strip, a 24-hour maximum and a fresh sample each answer a different question. A hundred jobs can span any duration.'],
   ['outlier', 'Slow outliers', 'What made the slow cases different?', 'honeycomb-investigate', 'honeycomb-histogram',
-    'Start with a selected interval. Show the comparison group and its size, keep unfinished work visible and check job mix before attributing delays to a machine.']
+    'Start with a selected interval. Show the comparison group and its size, keep unfinished work visible and check job mix before attributing delays to a machine.'],
+  ['station', 'Phone · Detail', 'Where should detail open on a phone?', 'dsn-now', 'dsn-phone',
+    'Keep the station list and update time readable. The phone layout offers a separate detail view. Return to the same machine and scroll position after inspection.'],
+  ['labels', 'Phone · Labels', 'Can the same composition shrink?', 'estrack-network', 'estrack-phone',
+    'Small labels are the cost of preserving the full desktop composition. Rearrange the parts of a narrow dashboard before shrinking its controls.'],
+  ['filters', 'Phone · Filters', 'How much space should filters take?', 'argo-cd', 'argo-phone',
+    'The desktop view has a filter applied. The phone view opens with filters and results competing for width. Keep the active scope visible and let the owner open additional filters when needed.'],
+  ['duration', 'Phone · Period', 'Did the time period change?', 'github-status', 'status-phone',
+    'The narrow view labels a 30-day period instead of the desktop 90 days. Keep an explicit owner choice on resize and always disclose the duration of the displayed data.'],
+  ['panes', 'Phone · Panels', 'Can I still see the plot?', 'open-mct-plot', 'open-mct-phone',
+    'The navigator and inspector dominate the narrow default view. Put the signal first on a phone, with a single visible control for opening the inspector.']
 ]
 
 const find = selector => document.querySelector(selector)

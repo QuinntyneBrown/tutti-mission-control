@@ -4,7 +4,7 @@
 
 **Start with the job that waited 405 seconds.** In a controlled run, 285 seconds passed while it was blocked and 120 while it was queued. The Live table displayed a single wait of 405 seconds. A person deciding whether to add a computer needs to know which part could plausibly change.
 
-These are observations from the compiled Angular application and .NET API at [f828442](https://github.com/QuinntyneBrown/tutti-mission-control/tree/f828442ce3204807e529e034b8e390dc4023d481), with a disposable board and synthetic data. The one image labelled **HTML mock** comes from the design library. None of the images show the research workers or a private board.
+These are observations from the compiled Angular application and .NET API at [f828442](https://github.com/QuinntyneBrown/tutti-mission-control/tree/f828442ce3204807e529e034b8e390dc4023d481), with a disposable board and synthetic data. The **HTML mock** comes from the design library. The **CSS trial** changes the grid in a temporary browser page only. None of the images show the research workers or a private board.
 
 ## Factory · Make the hundred marks inspectable
 
@@ -22,6 +22,24 @@ These are observations from the compiled Angular application and .NET API at [f8
 [Issue 057](../../design-iterations/057-factory.md) already describes the better interaction. Reuse its symbols, one Tab stop, arrows, Home/End, selection details, Enter to locate the row and Back to activity. Offer the same action from the table on touch devices. Clear source-specific inspection and filters on a source change. The [mock test](../../../tests/factory-design.test.mjs) and [product test](../../../tests/connector.test.mjs) cover different surfaces. Add the keyboard round trip to the latter surface.
 
 For a changing list, keep selection local to the displayed snapshot. A row index can refer to a different job after refresh. Freeze inspection with a dated “new data available” control or clear the selection and explain the refresh. Never fabricate a durable identity from type and timestamp. [RecentJob](../../../backend/MissionControl.Api/RecentJob.cs) deliberately omits job IDs.
+
+### Phone layout trial
+
+| Shipped layout · 20 columns | CSS trial · 10 columns |
+| --- | --- |
+| [20 columns at 360 px](tutti/factory-phone.png) | [![The same hundred marks in ten rows of ten, with larger squares occupying most of the lower half of the phone.](tutti/factory-reflow.png)](tutti/factory-reflow.png) |
+
+In the [2d33639](https://github.com/QuinntyneBrown/tutti-mission-control/tree/2d33639f21cdb893fcc8d4f3a8efff16fcdf2c74) research checkout I applied temporary grid styles to the same 100-entry sample. Each number below is the smallest mark dimension in CSS pixels. The first two columns of results use the existing 2 px gap. The final column tests a 4 px gap.
+
+| Viewport | Matrix width | 20 columns | 10 columns | 10 with wider gaps |
+| ---: | ---: | ---: | ---: | ---: |
+| 320 | 270 | 11.61 | 25.20 | 23.41 |
+| 360 | 310 | 13.61 | 29.20 | 27.41 |
+| 575 | 525 | 24.36 | 32.00 | 32.00 |
+
+**Use the width of the plot itself.** Ten 24 px marks plus nine 2 px gaps need 258 px. With 4 px gaps they need 276 px and would exceed the smallest measured matrix. The 10-column trial increased total matrix height from 76 to 310 px at 360 px. At 320 × 800 the bottom of the taller matrix fell about 7 px below the first viewport. Keep scrolling available and put the table option near the heading.
+
+This is a size experiment. It adds no interactivity, labels or symbols. Offer full-row controls when space is tight. Recalculate arrow navigation from the actual column count and keep the same selected entry on resize within a frozen snapshot. Test with text enlargement and touch. See the [five other narrow examples](screenshots/README.md#which-interactions-survive-at-360-pixels) and [W3C reflow guidance](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
 
 ## Live · Distinguish time spent blocked from time spent queued
 
@@ -75,11 +93,11 @@ From a checkout with the [project prerequisites](../../../README.md#run-the-owne
 
 ```sh
 npm run build
-node tools/research/capture-dashboard.mjs --measure
+node tools/research/capture-dashboard.mjs --measure --reflow
 node tools/research/check-freshness.mjs
 ```
 
-The [capture script](../../../tools/research/capture-dashboard.mjs) starts a short-lived test server, pairs simulated sources and injects a 15-event history. It backdates the test submission and claim inside that disposable fixture. No real connector participates. Screenshots go to the ignored directory `test-results/mission-control-study/`. Omit `--measure` for just the walkthrough. Times change on rerun.
+The [capture script](../../../tools/research/capture-dashboard.mjs) starts a short-lived test server, pairs simulated sources and injects a 15-event history. It backdates the test submission and claim inside that disposable fixture. No real connector participates. Screenshots go to the ignored directory `test-results/mission-control-study/`. Omit both flags for just the walkthrough. The `--reflow` pass restores the original grid before checking filters. Times change on rerun.
 
 The [two-source script](../../../tools/research/check-freshness.mjs) runs separately on another disposable board. It records six reports, takes the three filtered tile screenshots and visits the 119, 120 and 121 second boundaries. Two runs showed the same totals, late-arrival order and boundary labels.
 

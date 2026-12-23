@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import { measureDashboard } from './measure-dashboard.mjs'
+import { measureDashboard, measureGrid } from './measure-dashboard.mjs'
 import { owner, pair } from '../../tests/server.mjs'
 
 const output = 'test-results/mission-control-study'
@@ -85,6 +85,7 @@ try {
   await capture('factory')
   if (process.argv.includes('--measure')) await measureDashboard(page, 'factory')
   await capture('factory-phone', phone)
+  if (process.argv.includes('--reflow')) await measureGrid(page, output)
   const marks = page.locator('.factory__matrix > span')
   const box = await marks.first().boundingBox()
   const focusable = await marks.evaluateAll(nodes => nodes.filter(node => node.tabIndex >= 0).length)

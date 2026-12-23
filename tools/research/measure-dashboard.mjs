@@ -41,3 +41,46 @@ export async function measureDashboard(page, view) {
   await page.locator('.app[data-theme="dark"]').waitFor()
   await page.setViewportSize(viewport)
 }
+
+// Compare layouts on the same disposable snapshot. Restore the shipped grid before continuing.
+export async function measureGrid(page, output) {
+  const previous = page.viewportSize()
+  const matrix = page.locator('.factory__matrix')
+  const rows = []
+  try {
+    for (const width of [320, 360, 575]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const variant of ['shipped', 'ten', 'ten-wide-gap']) {
+        const measurement = await matrix.evaluate(async (element, variant) => {
+          element.style.gridTemplateColumns = variant === 'shipped' ? '' : 'repeat(10, 1fr)'
+          element.style.gap = variant === 'ten-wide-gap' ? 'var(--space-1)' : ''
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+          await Promise.allSettled(element.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))
+          const boxes = Array.from(element.children, cell => cell.getBoundingClientRect())
+          const rect = element.getBoundingClientRect()
+          return {
+            grid: rect.width, height: rect.height, gap: getComputedStyle(element).columnGap,
+            smallest: Math.min(...boxes.map(box => Math.min(box.width, box.height))),
+            columns: boxes.filter(box => box.top === boxes[0].top).length,
+            below: Math.max(0, rect.bottom - innerHeight)
+          }
+        }, variant)
+        rows.push({ width, variant, ...measurement })
+        if (width === 360 && variant === 'ten') {
+          await page.screenshot({ path: output + '/factory-reflow.png', animations: 'disabled' })
+        }
+      }
+    }
+  } finally {
+    await matrix.evaluate(element => {
+      element.style.removeProperty('grid-template-columns')
+      element.style.removeProperty('gap')
+    })
+    await page.setViewportSize(previous)
+    await matrix.evaluate(async element => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      await Promise.allSettled(element.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))
+    })
+  }
+  console.table(rows)
+}
