@@ -7,3 +7,9 @@
 .job-count__sample {max-width:100%; overflow-wrap:anywhere}
 .job-count__table th:first-child {width:26%}
 .job-count__table {min-width:25rem}
+.job-count__marker[data-event-sequence] {border-inline-start:var(--mission-2) solid var(--color-fg-default)}
+.job-count__sub[aria-current] {font-weight:var(--font-weight-semibold); color:var(--color-fg-default); background:var(--color-accent-subtle)}
+
+@media (min-width:62rem) and (min-height:47rem) {
+  .job-count__graph {height:clamp(5rem,calc(100cqh - 13.5rem),13rem)}
+}

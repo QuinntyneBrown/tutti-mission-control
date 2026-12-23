@@ -1,6 +1,7 @@
 import {computed,DestroyRef,inject,Injectable,signal} from '@angular/core';
 import {Session} from '../session';
 import {Interval} from './interval';
+import {CommandStatus} from './command-status';
 import {Sample} from './sample';
 
 @Injectable()
@@ -9,7 +10,17 @@ export class Review {
   continuous=signal(false);
   failed=signal(false);
   earliest=0;
-  private pending?:Promise<{scope:Interval;rows:Sample[]}|null>;
+  private pending?:Promise<{scope:Interval;rows:Sample[];commands:CommandStatus[]}|null>;
+  private commands=signal<CommandStatus[]>([]);
+  statuses=computed(()=>{
+    const states=new Map<string,string>();
+    const time=this.time();
+    for(const entry of this.commands()){
+      if(Date.parse(entry.at)>time)break;
+      states.set(entry.run,entry.status);
+    }
+    return states;
+  });
   private crossing=false;
   change(direction:number,continuous=this.continuous()){
     this.pause();this.reset();
@@ -26,7 +37,7 @@ export class Review {
     if(start>=end)return;
     const scope={...old,start,end};
     const version=this.version;
-    this.pending=this.read(scope,version).then(rows=>({scope,rows})).catch(()=>null);
+    this.pending=this.read(scope,version).then(result=>({scope,...result})).catch(()=>null);
   }
   async cross(time:number){
     if(this.crossing)return;
@@ -38,8 +49,8 @@ export class Review {
     this.pending=undefined;
     if(!this.playing())return;
     if(!result){this.pause();this.failed.set(true);return}
-    const {scope,rows}=result;
-    this.interval.set(scope);this.data.set(rows);
+    const {scope,rows,commands}=result;
+    this.interval.set(scope);this.data.set(rows);this.commands.set(commands);
     this.time.set(Math.max(scope.start,Math.min(scope.end,time)));
     this.prefetch();
   }
@@ -50,7 +61,7 @@ export class Review {
   next=computed(()=>this.events().find(e=>e.time>this.time())?.time);
   fault=computed(()=>{
     const faults=this.events().filter(e=>['Failed','Interrupted','Cancelled'].includes(String(e.data.value['status'])));
-    return (faults.find(e=>e.time>this.time())??faults[0])?.time;
+    return faults.find(e=>e.time>this.time())??faults[0];
   });
   timer=0;
   constructor(){inject(DestroyRef).onDestroy(()=>this.clear())}
@@ -99,14 +110,15 @@ export class Review {
     const {board,machine,run,start,end}=scope;
     const query=new URLSearchParams({machine,run,start:String(start),end:String(end)});
     const rows:Sample[]=[];
+    let commands:CommandStatus[]=[];
     for(let page=0;;page++){
       const response=await this.auth.request('boards/'+board+'/archive?'+query+'&page='+page);
       if(!response.ok||version!==this.version) throw Error();
       const result=await response.json();
       if(version!==this.version)throw Error();
-      this.earliest=result.earliest;
+      if(page===0){this.earliest=result.earliest;commands=result.commands??[]}
       rows.push(...result.baseline,...result.rows);
-      if(result.rows.length<100)return rows;
+      if(result.rows.length<100)return {rows,commands};
       query.set('high',String(result.high));
     }
   }
@@ -121,15 +133,18 @@ export class Review {
     this.loading.set(true);
     this.error.set('');
     try {
-      const rows=await this.read(scope,version);
+      const {rows,commands}=await this.read(scope,version);
       if(version!==this.version)return false;
-      this.interval.set(scope);this.time.set(end);this.data.set(rows);
+      this.interval.set(scope);this.time.set(end);this.data.set(rows);this.commands.set(commands);
       return true;
     }catch{if(version===this.version)this.error.set('Error loading history. Retry the same interval.');return false}
     finally{if(version===this.version)this.loading.set(false)}
   }
+  cancelLoad(){
+    if(this.loading()){this.reset();this.loading.set(false)}
+  }
   clear(){
     this.pause();
-    this.reset();this.interval.set(null);this.data.set([]);this.error.set('');
+    this.reset();this.interval.set(null);this.data.set([]);this.commands.set([]);this.error.set('');this.loading.set(false);
   }
 }

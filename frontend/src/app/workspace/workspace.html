@@ -39,7 +39,7 @@
   }@else{
     @for(id of [current.id];track id){
       <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [samples]="samples()" [now]="now()" [updated]="updated()"
-        [(selected)]="selected" (inspect)="inspect($event)" (eventTime)="eventTime.set($event)">
+        [(selected)]="selected" (inspect)="inspect($event)" (event)="event.set($event)">
         <ng-container *ngTemplateOutlet="navigation"/>
         @if(!review.interval()){
           <button class="btn btn--sm" workflow [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
@@ -129,9 +129,12 @@
       }
       @if(modal()==='Run details'){
         <h3>{{detail()?.title}}</h3><p class="mono">{{detail()?.id}}</p>
-        @if(eventTime()){<p>Event at {{eventTime()}}</p>}
+        @if(event();as row){
+          <p>Event at {{row.data.at}} · Delivery {{row.sequence}} · {{row.data.job}} · {{row.data.value['status']}}</p>
+        }
+        <p>Command · {{detail()?.status}}</p>
         <p>Assignment · {{detail()?.machine||'Any eligible'}}</p>
-        <p>Claimant · {{detail()?.claimant||'Unclaimed'}}</p>
+        <p>Claimant · {{detail()?.claimant||(detail()?.status==='Unknown'?'Unknown':'Unclaimed')}}</p>
         @if(!history().at(-1)?.report?.jobs?.length){<p>Acceptance unconfirmed</p>}
         @if(history().at(-1)?.report?.result?.startsWith('Submission uncertain')){
           <p role="alert">Uncertain submission. Check local Tutti before creating another job.</p>
@@ -144,7 +147,7 @@
             <li><time>{{entry.at}}</time> {{entry.status}} {{entry.actor}}
               @if(entry.report?.execution){<p>Execution · {{entry.report?.execution}}</p>}
               @for(job of entry.report?.jobs;track $index){<p>{{job.id}} · {{job.state}} {{job.reason}}</p>}
-              @if(entry.report?.result){<pre class="mission__output">{{entry.report?.result}}</pre>}
+              @if(!review.interval()&&entry.report?.result){<pre class="mission__output">{{entry.report?.result}}</pre>}
             </li>
           }
         </ol>

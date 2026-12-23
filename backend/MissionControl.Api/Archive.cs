@@ -19,6 +19,8 @@ internal sealed class Archive(BoardStore store)
         min=row.IsDBNull(3)?(int?)null:row.GetInt32(3),max=row.IsDBNull(4)?(int?)null:row.GetInt32(4)
     };
 
+    internal static string Cutoff(long ms)=>DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime.ToString("O")[..23];
+
     public void Map(WebApplication app)
     {
         app.MapGet("/api/boards/{id}/archive",(string id,long start,long end,string? machine,string? run,
@@ -48,7 +50,21 @@ internal sealed class Archive(BoardStore store)
                 """,Read,id,cursor,start,end,machine??"",run??"",buckets,page*100L);
             var earliest=db.Rows("SELECT MIN(observed) FROM observations WHERE board=$0 AND ($1='' OR source=$1) AND ($2='' OR json_extract(payload,'$.run')=$2)",
                 r=>r.IsDBNull(0)?start:r.GetInt64(0),id,machine??"",run??"")[0];
-            return Results.Ok(new {baseline,rows,high=cursor,earliest});
+            // History is written in UTC round-trip format. Match the playhead's millisecond
+            // precision and use the board's history order for changes in one millisecond.
+            var commands=page==0?db.Rows("""
+                WITH changes AS (
+                  SELECT h.job,h.at,h.status,h.id,substr(h.at,1,23) instant,
+                    lead(substr(h.at,1,23)) OVER (PARTITION BY h.job ORDER BY substr(h.at,1,23),h.id) following
+                  FROM history h JOIN jobs j ON j.id=h.job
+                  WHERE j.board=$0 AND ($1='' OR coalesce(j.claimant,j.machine)=$1)
+                    AND ($2='' OR j.id=$2) AND substr(h.at,1,23)<=$4
+                )
+                SELECT job,at,status FROM changes
+                WHERE instant>=$3 OR following IS NULL OR following>=$3 ORDER BY instant,id
+                """,r=>new {run=r.GetString(0),at=r.GetString(1),status=r.GetString(2)},
+                id,machine??"",run??"",Cutoff(start),Cutoff(end)):[];
+            return Results.Ok(new {baseline,rows,high=cursor,earliest,commands});
         });
     }
 }

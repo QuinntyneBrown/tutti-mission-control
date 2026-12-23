@@ -4,6 +4,12 @@ namespace MissionControl.Api;
 
 internal sealed class Progress(BoardStore store)
 {
+    static Report? ReadReport(string json,bool review)
+    {
+        var report=JsonSerializer.Deserialize<Report>(json);
+        return review && report!=null ? report with { Result=null } : report;
+    }
+
     public void Map(WebApplication app)
     {
         using var db=store.Open();
@@ -41,13 +47,17 @@ internal sealed class Progress(BoardStore store)
                 return Results.NoContent();
             });
         });
-        app.MapGet("/api/boards/{id}/history/{job}",(string id,string job)=>{
+        app.MapGet("/api/boards/{id}/history/{job}",(string id,string job,long? through)=>{
+            if(through<0||through>DateTimeOffset.MaxValue.ToUnixTimeMilliseconds())return Results.BadRequest();
             using var db=store.Open();
             var entries=db.Rows("""
                 SELECT h.at,h.status,h.actor,h.report FROM history h JOIN jobs j ON h.job=j.id
-                WHERE j.board=$0 AND j.id=$1 ORDER BY h.id
+                WHERE j.board=$0 AND j.id=$1 AND ($2='' OR substr(h.at,1,23)<=$2) ORDER BY h.id
                 """,r=>new {at=r.GetString(0),status=r.GetString(1),actor=r.IsDBNull(2)?null:r.GetString(2),
-                    report=r.IsDBNull(3)?null:JsonSerializer.Deserialize<Report>(r.GetString(3))},id,job);
+                    report=r.IsDBNull(3)?null:ReadReport(r.GetString(3),through.HasValue)},id,job,
+                through.HasValue?Archive.Cutoff(through.Value):"");
+            if(entries.Count==0&&through.HasValue&&db.Rows("SELECT id FROM jobs WHERE board=$0 AND id=$1",
+                r=>r.GetString(0),id,job).Count!=0)return Results.Ok(entries);
             return entries.Count==0?Results.NotFound():Results.Ok(entries);
         });
     }

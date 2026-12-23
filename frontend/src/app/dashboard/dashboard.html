@@ -15,9 +15,9 @@
       <input class="input" aria-label="Playhead UTC" [value]="review.iso(review.time())" #instant (change)="review.fromText(instant.value)">
       <button class="btn" [disabled]="!review.previous()" (click)="review.seek(review.previous())">Previous event</button>
       <button class="btn" [disabled]="!review.next()" (click)="review.seek(review.next())">Next event</button>
-      <button class="btn" [disabled]="!review.fault()" (click)="review.seek(review.fault())">Jump to fault</button>
+      <button class="btn" [disabled]="!review.fault()" (click)="choose(review.fault())">Jump to fault</button>
     </div>
-    <span>{{review.iso(scope.start)}} – {{review.iso(scope.end)}}</span>
+    <span class="dashboard__interval">{{review.iso(scope.start)}} – {{review.iso(scope.end)}}</span>
   }@else{
   <select class="select" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
     <option value="">All machines</option>
@@ -84,7 +84,7 @@
     }
     @switch(tile.type){
     @case('counts'){
-      <app-job-counts [history]="history()" [scope]="countScope()" [machines]="machines()"
+      <app-job-counts [history]="history()" [event]="chosen()" [jump]="jump()" [scope]="countScope()" [machines]="machines()"
         [loaded]="!!updated()||!!review.interval()" [(table)]="table"/>
     }
     @case('machines'){
@@ -105,15 +105,12 @@
     @case('runs'){
     <div class="console__head"><h2 class="panel__title">Runs</h2></div>
     @for(item of runs();track item.id){
-      <button class="console__row" (click)="selectRun(item)">{{item.title}} · {{item.status}}</button>
+      <button class="console__row" (click)="selectRun(item)">{{item.title}} · {{review.interval()?'Command · ':''}}{{item.status}}</button>
     }@empty{<p class="empty">No runs</p>}
     }
     @case('events'){
-    <div class="console__head"><h2 class="panel__title">Events</h2>
-      <button class="btn" (click)="faults.set(!faults())">{{faults()?'All':'Faults'}}</button></div>
-    @for(e of events();track e.sequence){
-      <button class="console__row dashboard__event" (click)="locate(e)">{{e.data.at}} · {{e.data.job}} · {{e.data.value['status']}}</button>
-    }@empty{<p class="empty">{{faults()?'No faults':'No events'}}</p>}
+      <app-event-log [events]="events()" [selected]="chosen()" [faults]="faults()" [command]="command()" [jump]="jump()"
+        [message]="eventMessage()" (clear)="delivery.set(null)" (toggle)="toggleFaults()" (select)="choose($event)" (locate)="locate($event)"/>
     }
     @default{
       @let definition=registry.entries.get(tile.type);

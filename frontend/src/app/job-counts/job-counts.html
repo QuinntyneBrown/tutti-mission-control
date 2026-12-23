@@ -56,7 +56,7 @@
       </div>
     }
     @if (table()) {
-      <div class="job-count__grid" tabindex="0" role="region" aria-label="Job count history">
+      <div class="job-count__grid" #grid tabindex="0" role="region" aria-label="Job count history">
         <table class="job-count__table">
           <thead><tr><th>UTC</th><th>Source</th><th>Active</th><th>Waiting</th>@if(!history().measured){<th>Queue wait</th>}</tr></thead>
           <tbody>
@@ -64,7 +64,10 @@
               <tr>
                 <th><button class="job-count__sample" [attr.aria-pressed]="point.time===p.time" (click)="selected.set(p.time)">{{p.reports[0].data.at}}</button></th>
                 <td>@for (report of p.reports; track report.sequence) {
-                  <span class="job-count__sub">{{sources().get(report.data.source) || report.data.source}} {{report.data.job}}</span>
+                  <span class="job-count__sub" [attr.aria-current]="event()?.sequence===report.sequence?'true':null">
+                    {{sources().get(report.data.source) || report.data.source}} {{report.data.job}}
+                    @if(event()?.sequence===report.sequence){ · {{report.data.value['status']}} · Delivery {{report.sequence}}}
+                  </span>
                 }</td>
                 @for (key of metrics; track key) {
                   <td>{{p[key].value ?? '—'}}<span class="job-count__sub">{{p[key].status}} {{p[key].coverage}}</span></td>
@@ -103,9 +106,12 @@
               }
             }
             <span class="job-count__marker" [style.left.%]="x(point.time)"></span>
+            @if(event();as row){
+              <span class="job-count__marker" [attr.data-event-sequence]="row.sequence" [style.left.%]="x(row.time)"></span>
+            }
           </div>
         </div>
-        <div class="job-count__time mono"><time>{{history().start | date:'HH:mm:ss':'UTC'}}</time>
+        <div class="job-count__time mono" #axis><time>{{history().start | date:'HH:mm:ss':'UTC'}}</time>
           <time>{{history().end | date:'HH:mm:ss':'UTC'}} UTC</time>
         </div>
       </div>

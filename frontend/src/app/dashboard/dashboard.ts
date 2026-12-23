@@ -6,6 +6,7 @@ import {Tile} from './tile';
 import {Layout} from './layout';
 import {Session} from '../session';
 import {Review} from './review';
+import {EventLog} from '../event-log/event-log';
 import {JobCounts} from '../job-counts/job-counts';
 import {countHistory} from '../job-counts/count-history';
 import {inject,linkedSignal} from '@angular/core';
@@ -15,7 +16,7 @@ import {Machine} from '../workspace/machine';
 import {Sample} from './sample';
 
 @Component({
-  imports:[JobCounts,FactoryPeers,NgComponentOutlet],
+  imports:[EventLog,JobCounts,FactoryPeers,NgComponentOutlet],
   selector:'app-dashboard',
   host:{'(document:keydown.escape)':'restore()'},
   templateUrl:'./dashboard.html',
@@ -111,19 +112,52 @@ export class Dashboard {
   source=computed(()=>this.review.interval()?this.review.data():this.samples());
   scope=computed(()=>this.review.interval()?.machine??this.machine());
   runId=computed(()=>this.review.interval()?.run??this.selected());
-  eventTime=output<string>();
+  event=output<Sample>();
   table=signal(false);
   faults=signal(false);
   isFault(s:Sample){return ['Failed','Interrupted','Cancelled'].includes(String(s.data.value['status']))}
-  events=computed(()=>this.visible().filter(e=>e.data.key==='state'&&(!this.faults()||this.isFault(e))));
+  events=computed(()=>this.visible().filter(e=>e.data.key==='state'&&(!this.faults()||this.isFault(e)))
+    .sort((a,b)=>b.time-a.time||a.sequence-b.sequence));
+  delivery=linkedSignal({
+    source:()=>[this.board(),this.review.interval(),this.review.time(),this.scope(),this.runId(),this.range()],
+    computation:():number|null=>null
+  });
+  chosen=computed(()=>this.events().find(e=>e.sequence===this.delivery()));
+  command=computed(()=>this.runs().find(i=>i.id===this.chosen()?.data.run)?.status??'Unknown');
+  jump=signal(0);
+  eventMessage=linkedSignal(()=>{
+    this.delivery();this.faults();
+    return '';
+  });
+  choose(e:Sample|undefined){
+    if(!e)return;
+    if(this.review.interval())this.review.seek(e.time);
+    else this.locate(e);
+    this.delivery.set(e.sequence);
+    this.jump.update(n=>n+1);
+  }
+  toggleFaults(){
+    const active=this.chosen();
+    this.faults.update(enabled=>!enabled);
+    if(active&&this.faults()&&!this.isFault(active)){
+      this.delivery.set(null);
+      this.eventMessage.set('Faults hides the selected event. Selection cleared.');
+    }
+  }
   selectRun(item:Item){
     if(!this.review.interval())this.selected.set(item.id);
     else this.review.pause();
     this.inspect.emit(item);
   }
   locate(e:Sample){
-    const item=this.items().find(i=>i.id===e.data.run);
-    if(item){if(this.review.interval())this.review.seek(e.time);this.selectRun(item);this.eventTime.emit(e.data.at)}
+    const item=this.runs().find(i=>i.id===e.data.run)??this.items().find(i=>i.id===e.data.run);
+    if(!item){this.notice.set('Run details unavailable');return}
+    this.selectRun(this.review.interval()?this.historical(item):item);
+    this.event.emit(e);
+  }
+  historical(item:Item):Item{
+    const status=this.review.statuses().get(item.id)??'Unknown';
+    return {...item,status,claimant:['Ready','Backlog','Unknown'].includes(status)?null:item.claimant};
   }
   items=input.required<Item[]>();
   machines=input.required<Machine[]>();
@@ -137,9 +171,7 @@ export class Dashboard {
   now=input.required<number>();
   reference=computed(()=>this.review.interval()?this.review.time():Math.max(this.now(), Date.parse(this.updated())||0));
   runs=computed(()=>this.items().filter(i=>i.status!=='Backlog'&&Date.parse(i.created)<=this.reference()&&
-    (!this.scope()||(i.claimant??i.machine)===this.scope())&&(!this.runId()||i.id===this.runId())).map(i=>this.review.interval()?{...i,status:
-      this.review.data().filter(e=>e.time<=this.reference()&&e.data.run===i.id&&e.data.key==='state')
-        .at(-1)?.data.value['status']?.toString()??'Unconfirmed'}:i));
+    (!this.scope()||(i.claimant??i.machine)===this.scope())&&(!this.runId()||i.id===this.runId())).map(i=>this.review.interval()?this.historical(i):i));
   scoped=computed(()=>this.source().filter(s=>s.time<=this.reference()&&
     (!this.scope()||s.data.source===this.scope())&&(!this.runId()||s.data.run===this.runId())));
   start=computed(()=>Math.max(this.review.interval()?.start??0,this.reference()-this.range()*60000));

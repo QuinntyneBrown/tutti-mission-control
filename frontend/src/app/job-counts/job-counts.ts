@@ -1,5 +1,6 @@
-import { Component, computed, input, linkedSignal, model, signal } from '@angular/core';
+import { afterRenderEffect, ElementRef, viewChild, Component, computed, input, linkedSignal, model, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
+import { Sample } from '../dashboard/sample';
 import { Machine } from '../workspace/machine';
 import { countEvidence, countHistory, freshness, isWaiting, jobKey, metrics } from './count-history';
 
@@ -12,6 +13,10 @@ import { countEvidence, countHistory, freshness, isWaiting, jobKey, metrics } fr
 })
 export class JobCounts {
   readonly history = input.required<ReturnType<typeof countHistory>>();
+  readonly jump = input.required<number>();
+  readonly event = input<Sample>();
+  readonly axis = viewChild<ElementRef<HTMLElement>>('axis');
+  readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
   readonly scope = input.required<string>();
   readonly machines = input.required<Machine[]>();
   readonly loaded = input.required<boolean>();
@@ -20,7 +25,7 @@ export class JobCounts {
   readonly metrics = metrics;
   readonly freshness = freshness;
   readonly selected = linkedSignal({
-    source: () => this.scope(),
+    source: () => [this.scope(),this.jump()],
     computation: (): number | null => null,
   });
   readonly index = computed(() => this.history().observed.findIndex(p => p.time === this.selected()));
@@ -58,6 +63,27 @@ export class JobCounts {
     }
     return elapsed;
   });
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.jump();
+      if (!this.event()) return;
+      const axis = this.axis()?.nativeElement;
+      const tile = axis?.closest('section');
+      if (axis && tile) {
+        const bottom = axis.getBoundingClientRect().bottom-tile.getBoundingClientRect().bottom;
+        if (bottom > 0) tile.scrollTop += bottom;
+      }
+      const grid = this.grid()?.nativeElement;
+      const current = grid?.querySelector('[aria-current="true"]');
+      if (grid && current) {
+        const edge = grid.getBoundingClientRect(), row = current.getBoundingClientRect();
+        const head = grid.querySelector('thead')!.getBoundingClientRect().height;
+        if (row.top < edge.top+head) grid.scrollTop -= edge.top+head-row.top;
+        else if (row.bottom > edge.bottom) grid.scrollTop += row.bottom-edge.bottom;
+      }
+    });
+  }
 
   x(time: number) {
     const {start,end} = this.history();

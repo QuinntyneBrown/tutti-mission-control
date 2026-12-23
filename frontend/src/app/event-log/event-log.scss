@@ -1,0 +1,11 @@
+:host {display:flex; flex-direction:column; flex:1; min-inline-size:0}
+.console__head {padding-inline-end:var(--space-12); padding-block:var(--space-2)}
+.event-log__list {flex:1 1 auto; min-height:var(--space-20,5rem)}
+.event-log__label {display:block; overflow-wrap:anywhere}
+.event-log__row {padding-block:var(--space-2)}
+.event-log__actions {gap:var(--space-1)}
+.event-log__actions [data-event-command] {margin-inline-end:auto}
+.event-log__selected time {display:inline-block}
+@media (max-height:47rem) {
+  .event-log__list {max-height:55dvh}
+}

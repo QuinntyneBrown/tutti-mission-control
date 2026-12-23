@@ -56,6 +56,7 @@
               "../docs/design-system/assets/components.css",
               "../docs/design-system/assets/mission-control.css",
               "../docs/design-system/assets/job-count.css",
+              "../docs/design-system/assets/event-log.css",
               "src/styles.scss"
             ]
           },

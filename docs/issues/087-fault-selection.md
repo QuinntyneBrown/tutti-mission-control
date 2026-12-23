@@ -1,6 +1,6 @@
 # 087 — Reveal the selected failure at a shared instant
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
 
 ## Goal
 
@@ -26,9 +26,15 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 4. HTML mocks match the design (UI)
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing with a green `npm test`
-- [ ] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing with a green `npm test`
+- [x] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
 
 ## Notes
 
 Part of [085 Apply the five monitoring study findings](085-monitoring-evidence.md). Verify the [research reproduction](../research/mission-control/changes.md) on the compiled dashboard.
+
+## Verification
+
+The [compiled acceptance tests](../../tests/fault-selection.test.mjs) first found no selected row and no historical command evidence. They now exercise three simultaneous deliveries, including two faults. They verify focus, row and time-axis visibility at 360, 991, 992 and 1280 px, selection in the table, distinct event steps, scope changes, missing command evidence, late responses, answer exclusion and recovery from a failed return to Live.
+
+The [study fixture](../../tools/research/capture-dashboard.mjs) now reveals B’s failure and C’s start at the same instant and keeps Command · Claimed. The 15 deliveries form 14 instants. Separate browser checks covered both themes, including maximized Events, with 84 layout checks and 24 automated accessibility scans.

@@ -40,12 +40,13 @@ export class Workspace {
   async loadInterval(){
     if(await this.review.load({board:this.board()!.id,start:Date.parse(this.start()),end:Date.parse(this.end()),
         machine:this.intervalMachine(),run:this.intervalRun()})){
-      this.view.set('Live');this.close();
+      this.generation++;this.view.set('Live');this.close();
     }
   }
   disconnected=signal(false);
   blocked(){return !!this.review.interval()||this.disconnected()||!this.updated();}
-  eventTime=signal('');
+  event=signal<Sample|null>(null);
+  private inspection=0;
   samples=signal<Sample[]>([]);
   updated=signal('');
   now=signal(Date.now());
@@ -109,6 +110,7 @@ export class Workspace {
   }
   select(board:Board){
     this.close();
+    this.review.clear();
     this.view.set('Live');
     this.board.set(board);
     this.samples.set([]);this.updated.set('');
@@ -131,19 +133,20 @@ export class Workspace {
       if(feed.status===410){previous=[];feed=await this.auth.request(path)}
       if(!feed.ok)throw Error();
       const samples:Sample[]=await feed.json();
-      if(version!==this.generation)return;
+      if(version!==this.generation)return false;
       const merged=[...new Map([...previous,...samples].map(s=>[s.sequence,s])).values()]
         .sort((a,b)=>a.sequence-b.sequence).slice(-2000);
       this.disconnected.set(false);
       this.samples.set(merged.sort((a,b)=>a.time-b.time||a.sequence-b.sequence));
 
-      if(version!==this.generation)return;
+      if(version!==this.generation)return false;
       this.items.set(data.items);
       this.machines.set(data.machines);
       if(!this.updated() && this.factories().length)this.view.set('Factory');
       this.updated.set(new Date().toISOString());
       this.board.set(this.boards().find(b=>b.id===data.id)!);
-    }catch{if(version===this.generation)this.disconnected.set(true)}
+      return true;
+    }catch{if(version===this.generation)this.disconnected.set(true);return false}
   }
   open(title:string){
     this.share.set(false);
@@ -155,7 +158,11 @@ export class Workspace {
     this.error.set(''); this.modal.set(title);
     this.dialog().nativeElement.showModal();
   }
-  close(){this.dialog().nativeElement.close();this.modal.set('');this.error.set('')}
+  close(){
+    this.inspection++;
+    if(this.modal()==='Review interval')this.review.cancelLoad();
+    this.dialog().nativeElement.close();this.modal.set('');this.error.set('');
+  }
   async create(name:string){
     try{
       const response=await this.auth.request('boards',{name});
@@ -225,20 +232,24 @@ export class Workspace {
     finally{this.busy.set(false)}
   }
   async inspect(item:Item){
-    this.eventTime.set('');
+    const version=++this.inspection, board=this.board()!.id;
+    const scope=this.review.interval(), through=scope?this.review.time():null;
+    const valid=()=>version===this.inspection&&board===this.board()?.id&&this.review.interval()===scope&&
+      (through===null||this.review.time()===through);
+    this.event.set(null);
     this.history.set([]);
     this.detail.set(item);
-    this.open(item.status==='Backlog'?'Issue details':'Run details');
+    this.open(item.status==='Backlog'&&!scope?'Issue details':'Run details');
     try{
-      const response=await this.auth.request('boards/'+this.board()!.id+'/history/'+item.id);
+      const response=await this.auth.request('boards/'+board+'/history/'+item.id+(through===null?'':'?through='+through));
       if(!response.ok)throw Error();
-      const entries=await response.json();
-      if(item===this.detail())this.history.set(this.review.interval()?entries.filter((e:Entry)=>Date.parse(e.at)<=this.review.time()):entries);
-    }catch{this.error.set('Unable to read history')}
+      const entries:Entry[]=await response.json();
+      if(valid())this.history.set(through===null?entries:entries.filter(e=>Date.parse(e.at)<=through));
+    }catch{if(valid())this.error.set('Unable to read history')}
   }
   async returnLive(){
     this.review.pause();
-    await this.refresh();
-    if(!this.disconnected())this.review.clear();
+    const scope=this.review.interval();
+    if(await this.refresh()&&this.review.interval()===scope)this.review.clear();
   }
 }

@@ -9,3 +9,22 @@
 .dashboard__machine {cursor:default}
 .dashboard__machine .btn {color:var(--color-fg-default);padding-inline:0}
 @media(max-width:39.99rem){.dashboard__details{max-width:none;max-height:none;width:100%;height:100%;border:0}}
+
+.console__play {
+  order:1;
+  flex:1 1 100%;
+  min-width:0;
+  padding:var(--space-2);
+}
+.console__play .input {flex:1 1 14rem; width:auto; min-width:0; font-family:var(--font-family-mono)}
+.console__play [type=range] {flex:1 1 8rem; min-width:5rem; accent-color:var(--color-fg-accent)}
+.console__filters time, .dashboard__interval {overflow-wrap:anywhere}
+.dashboard__interval {margin-inline-start:auto; color:var(--color-fg-muted); font:var(--text-caption)}
+@media (max-width:39.99rem) {
+  .dashboard__interval {margin-inline-start:0}
+  .console__play .btn {flex-grow:1}
+}
+@media (min-width:62rem) and (min-height:47rem) {
+  .console__tile:has(> app-job-counts) {container-type:size}
+  .console__tiles:has(app-event-log [data-event-selected]:not([hidden])) {grid-auto-rows:minmax(17rem,1fr)}
+}

@@ -1,0 +1,44 @@
+<div class="console__head">
+  <h2 class="panel__title">Events</h2>
+  <button class="btn btn--sm" (click)="toggle.emit()">{{faults()?'All':'Faults'}}</button>
+</div>
+<div class="event-log__strip">
+  <span>{{events().length}} {{faults() ? (events().length===1?'fault':'faults') : (events().length===1?'event':'events')}}</span>
+  <span>Newest first · UTC</span>
+</div>
+@if (message()) {<p class="event-log__hint" role="status">{{message()}}</p>}
+<div class="event-log__selected" [hidden]="!selected()" data-event-selected>
+  <div class="event-log__note"><p role="status" aria-atomic="true">
+    @if (selected(); as row) {
+      <strong>{{row.data.job}} · {{row.data.value['status']}} · {{position()+1}} of {{ties().length}}</strong>
+      {{ties().length===1?'event':'events'}} at this time · Delivery {{row.sequence}}
+      <time class="mono">{{row.data.at}}</time>
+    }
+  </p>
+    <button class="btn btn--sm" aria-label="Clear event selection" (click)="clear.emit()">×</button>
+  </div>
+  @if (selected(); as row) {
+    <div class="event-log__actions">
+      <span data-event-command>Command · {{command()}}</span>
+      @if (ties().length>1) { <button class="btn btn--sm" (click)="cycle()">Same time</button> }
+      <button class="btn btn--sm" (click)="locate.emit(row)">Locate in run</button>
+    </div>
+  }
+</div>
+<div class="event-log__list" #list role="group" aria-label="Events, newest first. Use Up, Down, Home or End to move.">
+  @for (row of events(); track row.sequence; let i=$index) {
+    <button class="console__row dashboard__event event-log__row" [attr.data-event-sequence]="row.sequence"
+      [tabIndex]="tabStop()===row.sequence?0:-1" (focus)="focused.set(row.sequence)"
+      [attr.aria-pressed]="selected()?.sequence===row.sequence" (click)="select.emit(row)"
+      aria-keyshortcuts="ArrowUp ArrowDown Home End" (keydown)="navigate($event,i)">
+      <span class="event-log__time mono">
+        <time [attr.datetime]="row.data.at" [title]="row.data.at">{{row.time | date:'HH:mm:ss':'UTC'}}</time>
+        @if (groups().get(row.time)!>1) { <span data-tie>Same time</span> }
+      </span>
+      <span class="console__grow">
+        <span class="event-log__label">{{row.data.job}} · {{row.data.value['status']}}</span>
+        <span class="text-caption">Delivery {{row.sequence}}</span>
+      </span>
+    </button>
+  } @empty { <p class="empty">{{faults()?'No faults':'No events'}}</p> }
+</div>
