@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = 'docs/videos'
@@ -18,4 +18,25 @@ test('the research film scripts are valid, ordered and can be checked offline', 
     assert.ok(words >= 75 && paragraphs >= 5, film)
   }
   assert.notEqual(spawnSync(process.execPath, [audio, root, '--dry-run']).status, 0)
+})
+
+
+test('the viewing order covers all eight research questions plus the short film', () => {
+  const guide = readFileSync(join(root, 'README.md'), 'utf8')
+  assert.equal(episodes().length, 9)
+  for (const [index, film] of episodes().entries()) {
+    assert.equal(Number(film.slice(0, 2)), index + 1)
+    assert.ok(guide.includes('](' + film + '/script.md)'))
+  }
+})
+
+test('pronunciations change narration while the visual names stay intact', async () => {
+  const { script, spoken } = await import('../tools/video-audio/speech.mjs')
+  assert.equal(spoken('Tutti on CPU in UTC'), 'Tootie on C P U in U T C')
+  assert.equal(spoken('CPU and CPUtime'), 'C P U and CPUtime')
+  const { takes } = script(join(root, '01-still-two'))
+  assert.match(takes[1].line, /Tutti Mission Control/)
+  assert.match(takes[1].input[0], /Tootie Mission Control/)
+  assert.equal(takes[0].input[2], 'Ryan')
+  assert.equal(takes[3].input[2], 'af_heart')
 })

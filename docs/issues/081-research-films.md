@@ -19,3 +19,5 @@ Give a busy owner a short narrated introduction, then let the team watch the evi
 Follow the [definition of done](../definition-of-done.md). Run offline checks of the scripts, cue order, source coverage and deliverables. Review the rendered frames and voice tracks. Probe and decode the finished films, check the mix and run the repository suite before publication.
 
 The [script check](../../tests/research-film.test.mjs) failed before the speech generator existed. The [voice tool](../../tools/video-audio/speech.mjs) validates the text and estimates length offline. It sends only the spoken lines and voice settings to the selected public Hugging Face Space on explicit synthesis. Intermediate takes are ignored.
+
+The [viewing order](../videos/README.md) maps each chapter to the experiment or comparison it explains. The index check first failed before the guide existed. The script checks cover all nine episodes, including the short summary.
