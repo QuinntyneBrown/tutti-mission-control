@@ -18,6 +18,7 @@ A job fails at the same instant another one starts. The chart stays flat. What w
 | 06 · The open slot | [MP4](06-open-slot/06-open-slot.mp4) | [Scenes](06-open-slot/slides.html) · [Run sheet](06-open-slot/README.md) |
 | 07 · Hidden peaks | [MP4](07-hidden-peaks/07-hidden-peaks.mp4) | [Scenes](07-hidden-peaks/slides.html) · [Run sheet](07-hidden-peaks/README.md) |
 | 08 · The hour | [MP4](08-the-hour/08-the-hour.mp4) | [Scenes](08-the-hour/slides.html) · [Run sheet](08-the-hour/README.md) |
+| 09 · The owner test | [MP4](09-owner-test/09-owner-test.mp4) | [Scenes](09-owner-test/slides.html) · [Run sheet](09-owner-test/README.md) |
 
 ## Viewing order
 

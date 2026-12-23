@@ -75,3 +75,16 @@ node tools/video-build/check-viewer.mjs
 ```
 
 The last command uses the repository's Playwright dependency and an installed Google Chrome. It runs offline, using a temporary browser with sound muted. It exercises playback, the next-film control, the link to every scene, the keyboard and the layout at phone and desktop widths. Set SCREENSHOTS to an existing local scratch directory to save the layout checks.
+
+## Assemble one chaptered film
+
+Use Node 24, FFmpeg with an AAC encoder and FFprobe. Choose a new destination outside the repository for the combined copy. A checkout with the nine MP4s and their release clocks is sufficient.
+
+```sh
+node tools/video-build/assemble.mjs "$HOME/Movies/Still two.mp4"
+node tools/video-build/assemble.mjs "$HOME/Movies/Still two.mp4" --check
+```
+
+The first command copies the existing H.264 picture and encodes one continuous stereo track. The assembler clips each audio input to 1,600 samples per frame at 48 kHz, so encoder padding cannot accumulate between chapters. It uses the edit times of the original pictures and writes nine chapter markers. The second command checks an existing file without rewriting it.
+
+For the production mix, pass `--use-mixes` and a new output path. This reads the lossless stereo WAVs in `docs/videos/.cache/NN` instead of decoding the released AAC streams. The local program was built this way. The individual films remain the delivery files in Git.

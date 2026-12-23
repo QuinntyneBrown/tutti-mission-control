@@ -24,7 +24,7 @@ test('the local playlist has a working path to every published episode', () => {
   const index = read(join(root, 'index.html'))
   assert.equal(index, playlist(films))
   assert.doesNotMatch(index, /<track\b|<script\b[^>]*https?:/i)
-  assert.ok(films.length >= 2)
+  assert.equal(films.length, 9)
   const guide = read(join(root, 'README.md'))
   for (const { slug } of films) {
     assert.ok(index.includes(slug + '/' + slug + '.mp4'))
