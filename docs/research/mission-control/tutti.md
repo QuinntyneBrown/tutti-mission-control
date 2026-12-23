@@ -39,7 +39,23 @@ For a changing list, keep selection local to the displayed snapshot. A row index
 
 Show **Blocked 4m 45s · Queued 2m · Total waiting 6m 45s** in the selected record. If a boundary is missing, show Unknown for that segment. These are observed transitions. An unobserved retry or a reporting delay can limit precision. Do not label the two minutes “waiting for capacity” without evidence from the scheduler.
 
-[Buildkite’s breakdown](screenshots/buildkite-detail.png) is a useful model for phase labels. Its dispatch segment needs an assignment event. The [observation validator](../../../backend/MissionControl.Api/Observations.cs) currently accepts a count or a status. It cannot supply a blocker ID, retry cause, eligible execution set or a dispatch timestamp. The connector that claimed an item and the computer that executed a job can differ.
+[Buildkite’s breakdown](screenshots/buildkite-detail.png) is a useful model for phase labels. Its dispatch segment needs an assignment event. The [observation validator](../../../backend/MissionControl.Api/Observations.cs) currently accepts a count or a status. It cannot supply a blocker ID, retry cause, eligible execution set or a dispatch timestamp. A [separate run report](../../../backend/MissionControl.Connector/Worker.cs) can carry a waiting message or execution name. [Item history](../../../frontend/src/app/workspace/workspace.html) already renders job reasons. Link the matching report when present and authorized. Never infer a dependency or an executor from the claimant.
+
+## Live · A fresh reading can hide a stale contributor
+
+This separate experiment at [f99bd96](https://github.com/QuinntyneBrown/tutti-mission-control/tree/f99bd9663c1504db322a4cd374ecbad6859b8689) used the API’s supported numeric count messages. A first source reported **2 active** six minutes ago. A second source last reported **0 active** fifteen seconds ago. Neither source sent a waiting count or job states.
+
+| All sources | First source alone | Second source alone |
+| --- | --- | --- |
+| [![The combined tile says Current, Active 2, Waiting 0 and shows a peak of eight.](tutti/counts-all.png)](tutti/counts-all.png) | [![Filtering to the first source shows Stale and a single reading of two active jobs.](tutti/counts-first.png)](tutti/counts-first.png) | [![Filtering to the second source shows Current, a peak of six and a last active value of zero.](tutti/counts-second.png)](tutti/counts-second.png) |
+
+**What to keep.** The second source sent 1, 2, 0, 0, then a late reading of 6 observed between 1 and 2. The table put 6 in its correct historical position and kept the latest 0. In single-source Review, a playhead 119 or 120 seconds after the first report showed Current, then Stale at 121 seconds. This matches [L2-009 AC4 and L2-012 AC4](../../specs/L2.md).
+
+**What to change.** The [combined calculation](../../../frontend/src/app/dashboard/dashboard.ts) carries forward the last count per source. The [headline](../../../frontend/src/app/dashboard/dashboard.html) determines freshness from the last point in the combined stream. As a result, both active jobs came from a six-minute-old reading under **Current**. The empty waiting series also appeared as a line at 0. Neither a whole-fleet zero nor a whole-fleet two is established at the end.
+
+Show **Active · Partial · 0 reported by 1 of 2 sources** and **Waiting · No measurement**. In details keep **Last reported 2 · 6 min ago** for the stale source. Track time by source and metric before summing. End or flag partial coverage explicitly. Distinguish sources expected to report that metric from merely paired machines. If the expected set is unknown, show reporting sources without inventing a denominator.
+
+This case tests a valid [count payload](../../../backend/MissionControl.Api/Observations.cs). The [standard connector](../../../backend/MissionControl.Connector/Worker.cs) normally sends job **state changes**. A long-running job may have no new transition for minutes. Check connector contact separately and retain the last known state. Do not expire a running job into a fabricated finish. The experiment demonstrates a behavior in the reader. It does not estimate its incidence in deployed fleets.
 
 ## Review · Finish the jump to the fault
 
@@ -60,9 +76,12 @@ From a checkout with the [project prerequisites](../../../README.md#run-the-owne
 ```sh
 npm run build
 node tools/research/capture-dashboard.mjs --measure
+node tools/research/check-freshness.mjs
 ```
 
 The [capture script](../../../tools/research/capture-dashboard.mjs) starts a short-lived test server, pairs simulated sources and injects a 15-event history. It backdates the test submission and claim inside that disposable fixture. No real connector participates. Screenshots go to the ignored directory `test-results/mission-control-study/`. Omit `--measure` for just the walkthrough. Times change on rerun.
+
+The [two-source script](../../../tools/research/check-freshness.mjs) runs separately on another disposable board. It records six reports, takes the three filtered tile screenshots and visits the 119, 120 and 121 second boundaries. Two runs showed the same totals, late-arrival order and boundary labels.
 
 The [measurement pass](../../../tools/research/measure-dashboard.mjs) used Chromium, reduced motion and axe-core 4.14.1. It combined Factory, Live and paused Review with both themes at widths 320, 360, 575, 576, 767, 768, 991, 992, 1199, 1200, 1280 and 1440 CSS pixels. Height was 800 below 768 and 940 elsewhere. Two passes produced identical measurements for all 72 combinations.
 

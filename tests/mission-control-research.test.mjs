@@ -67,7 +67,7 @@ test('every reference screenshot has a source, a local preview and a specific al
 
 test('the Tutti comparison includes the compiled Factory, Live and Review views and a labelled mock', () => {
   const audit = readFileSync(study + '/tutti.md', 'utf8')
-  for (const name of ['factory', 'factory-phone', 'live', 'review', 'factory-mock']) {
+  for (const name of ['factory', 'factory-phone', 'live', 'review', 'factory-mock', 'counts-all', 'counts-first', 'counts-second']) {
     const file = 'tutti/' + name + '.png'
     assert.ok(audit.includes('](' + file + ')'), file)
     const png = readFileSync(study + '/' + file)

@@ -2,6 +2,10 @@
 const topics = [
   ['fleet', 'Machine capacity', 'Which machine can take work?', 'tutti-factory', 'dsn-now',
     'Keep every machine visible when one is selected. Put reported free slots, acceptance and report age beside each name. A quiet CPU alone cannot answer the question.'],
+  ['partial', 'Partial coverage', 'Is the whole count current?', 'tutti-counts-all', 'tutti-counts-first',
+    'A fresh report from the second source hides an old reading from the first. Check every contributing source before labelling an aggregate current.'],
+  ['missing', 'Zero and missing', 'Which zero was actually measured?', 'tutti-counts-all', 'tutti-counts-second',
+    'The second source reported zero active jobs. Neither source reported a waiting count. Draw a measured zero and leave missing measurements blank.'],
   ['wait', 'Queue time', 'Why did this job wait 405 seconds?', 'tutti-live', 'buildkite-detail',
     'The job spent 285 seconds blocked and 120 seconds queued. Show the two phases before suggesting more capacity. A measured dispatch phase needs its own timestamp.'],
   ['fault', 'Finding a fault', 'Where did the failure go?', 'tutti-review', 'yamcs-archive',

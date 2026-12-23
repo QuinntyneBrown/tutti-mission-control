@@ -7,6 +7,9 @@ const walkthrough = [
   ['factory-phone', 'Factory on a phone', 'The twenty-column strip fits the page. Each mark is just 13.61 CSS pixels wide, and Tab skips the plot.'],
   ['factory-mock', 'Factory design', 'End selects the newest mark. The readout and row link give the owner a way to check the selection. This mock uses a separate sample.'],
   ['live', 'Live', 'Two jobs are active. The gap interrupts the steps. The table behind this chart combines 285 seconds blocked with 120 seconds in the queue.'],
+  ['counts-all', 'All sources', 'The board labels two active jobs Current. Both come from the stale report. Waiting appears as zero despite the absence of a single waiting measurement.'],
+  ['counts-first', 'First source', 'The single report says two jobs were active six minutes ago. Filtering to this source reveals its age.'],
+  ['counts-second', 'Second source', 'This source most recently reported zero active jobs. A late report of six correctly appears before the later zero.'],
   ['review', 'Review', 'The clock reached the fault. A different job started at the same time and the failed event remains below the visible edge of the list.']
 ]
 
