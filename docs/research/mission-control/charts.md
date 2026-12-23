@@ -1,6 +1,6 @@
 # Charts for a three-computer factory
 
-[Try the four examples](examples.html) · [Compare 46 screenshots](index.html) · [Read the Tutti measurements](tutti.md) · [View the original sources](screenshots/README.md)
+[Try the four examples](examples.html) · [Compare 48 screenshots](index.html) · [Read the Tutti measurements](tutti.md) · [View the original sources](screenshots/README.md)
 
 **Give each mark one meaning.** A job, an observation, an elapsed interval and an aggregate need different charts. Mixing them can make a gap look like downtime or a quiet computer look available. The figures here are synthetic teaching examples. The [Tutti captures](tutti.md) show the running application.
 

@@ -61,6 +61,8 @@ The [Factory reader](../../../backend/MissionControl.Connector/FactoryReader.cs)
 
 **Factory and Machines** · L2-010 AC1–2, AC6–12, L2-014 AC7
 
+Follow [design 067](../../design-iterations/067-machines.md) for per-source peer detail. In the [expiry reproduction](tutti.md#did-a-failure-disappear-when-a-source-expired) keep the selected report available at exactly 60 seconds. At 61, show that it expired and offer an explicit switch. Verify that a later check-in cannot undo a switch made by the owner.
+
 Use stable machine rows within one reporting source. Keep last contact, local service reachability, accepting work, free slots and measured CPU in separate fields. [Elastic Fleet](https://www.elastic.co/docs/reference/fleet/monitor-elastic-agent) makes last activity inspectable alongside status. Use Tutti’s own expiry rule.
 
 - With the [five-slot example](charts.md#capacity-is-a-separate-question), show **5 configured · 3 accepting · 1 reported free on an accepting peer**. The local free count is unknown. Keep a paused computer visible. Expire peer capacity after 60 seconds and clear it on a failed read.

@@ -18,6 +18,8 @@ const topics = [
     'Compare the same 100 entries at 360 pixels. Ten columns more than double the smallest mark dimension. Keep a list option near the heading to save scrolling.'],
   ['health', 'Independent states', 'Does a check-in mean ready?', 'tutti-factory', 'argo-cd',
     'A computer can be online and paused. Separate contact, local service reachability and acceptance so a good reading cannot conceal a different problem.'],
+  ['expiry', 'Source expiry', 'Did this failure go away?', 'tutti-source-selected', 'tutti-source-expired',
+    'The reporting source changed during polling. Compare the first computer name and the totals. Keep an explicit scope visible on expiry and offer a switch before loading another ledger.'],
   ['scope', 'Changing scope', 'What changed when I chose a station?', 'estrack-network', 'estrack-station',
     'The month stays fixed while the scope narrows. In Tutti, repeat the selected source beside the counts and clear selections that belong to the previous source.'],
   ['occupancy', 'Execution gaps', 'What does an empty lane prove?', 'dask-busy', 'dask-gaps',

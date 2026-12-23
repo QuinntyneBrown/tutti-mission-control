@@ -37,6 +37,18 @@ The grid correctly displays the new order. The risk is mistaking a different job
 
 [Grafana Explore](https://grafana.com/docs/grafana/latest/visualizations/explore/logs-integration/) allows pausing a live log for inspection. [CloudWatch Live Tail](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatchLogs_LiveTail.html) pauses when the detail pane opens. [W3C guidance on updates](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide) explains why a pause must survive a focus change and why a status display should catch up to current information on resume.
 
+### Did a failure disappear when a source expired?
+
+| Chosen report | After the chosen report expired |
+| --- | --- |
+| [![First source selected, 20 jobs, one failed review visible and the Failed filter active.](tutti/source-selected.png)](tutti/source-selected.png) | [![Eight jobs from Second source, no source picker, the Failed filter still active and no matching rows.](tutti/source-expired.png)](tutti/source-expired.png) |
+
+**The failed review never changed state.** This separate [5f859eb](https://github.com/QuinntyneBrown/tutti-mission-control/tree/5f859ebb5e042ec2af2873dd71a4e1fadf8d5256) fixture has two reporters with different ledgers. I explicitly selected First source and filtered to Failed. At the next refresh after its check-in expired, the summary switched from 20 jobs to 8. The source picker disappeared. The Computers panel named Second source. The filter remained Failed and the table said **No matching jobs**. Renewing First source restored the original selection and failure without a click. Both runs gave the same results.
+
+The [API](../../../backend/MissionControl.Api/MachineAccess.cs) kept the first report and its peer’s measured zero free slots at ages 59 and 60 seconds. At 61 seconds it correctly withheld both. The [Factory selector](../../../frontend/src/app/factory-overview/factory-overview.ts) falls back to the first available report. The [header](../../../frontend/src/app/factory-summary/factory-summary.html) shows the source control only with multiple reporting sources. Both sample reports show four enabled slots and 40% peer CPU. One says zero peer slots are free and the other says two. Those numbers describe different observations.
+
+**Keep the selected scope visible.** Show **First source · Report expired** and a deliberate **Switch to Second source** action. Clear expired counts, capacity and inspection. On an explicit switch reset source-specific filters. If the original reporter returns, changing the active source should still respect the owner’s most recent choice. The [machine design](../../design-iterations/067-machines.md) already distinguishes expiry, unknown CPU and conflicting reports by source.
+
 ### Which marks remain visible?
 
 The [color check](../../../tools/research/measure-colors.mjs) reads the browser’s resolved sRGB fills and panel backgrounds in the compiled fixture. It composites each mark at its computed opacity before calculating the [relative luminance ratio](https://www.w3.org/WAI/WCAG22/Techniques/general/G18). These are estimates for flat fills against the panel, rounded to two places. The columns headed Failed measure the same marks after applying that filter.
@@ -140,6 +152,7 @@ npm run build
 node tools/research/capture-dashboard.mjs --measure --reflow
 node tools/research/check-freshness.mjs
 node tools/research/check-snapshot.mjs
+node tools/research/check-source-expiry.mjs
 ```
 
 The [capture script](../../../tools/research/capture-dashboard.mjs) starts a short-lived test server, pairs simulated sources and injects a 15-event history. It backdates the test submission and claim inside that disposable fixture. No real connector participates. Screenshots go to the ignored directory `test-results/mission-control-study/`. Omit both flags for just the walkthrough. The `--reflow` pass restores the original grid before checking filters. Times change on rerun.
@@ -147,6 +160,8 @@ The [capture script](../../../tools/research/capture-dashboard.mjs) starts a sho
 The [two-source script](../../../tools/research/check-freshness.mjs) runs separately on another disposable board. It records six reports, takes the three filtered tile screenshots and visits the 119, 120 and 121 second boundaries. Two runs showed the same totals, late-arrival order and boundary labels.
 
 The [stationary pointer script](../../../tools/research/check-snapshot.mjs) sends two successive reports to a new test board. It hovers position 91, waits for the next automatic refresh and records the detail, failure position, hover state and bounding box. Compare `inspection-before.png` and `inspection-after.png` in the same output directory.
+
+The [source expiry script](../../../tools/research/check-source-expiry.mjs) checks the 59, 60 and 61 second API responses within separate whole-second boundaries. It backdates only the disposable board’s first check-in, waits for ordinary browser polling and then renews the check-in. It records the observed switch and return plus `source-selected.png` and `source-expired.png`. The waits target the current fallback behavior.
 
 The [measurement pass](../../../tools/research/measure-dashboard.mjs) used Chromium, reduced motion and axe-core 4.14.1. It combined Factory, Live and paused Review with both themes at widths 320, 360, 575, 576, 767, 768, 991, 992, 1199, 1200, 1280 and 1440 CSS pixels. Height was 800 below 768 and 940 elsewhere. Two passes produced identical measurements for all 72 combinations.
 

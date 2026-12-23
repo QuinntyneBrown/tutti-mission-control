@@ -9,6 +9,8 @@ const walkthrough = [
   ['factory-mock', 'Factory design', 'End selects the newest mark. The readout and row link give the owner a way to check the selection. This mock uses a separate sample.'],
   ['inspection-before', 'Before refresh', 'The pointer is on position 91. The only failure is a review created at 07:40 UTC. The white outline shows the previewed position.'],
   ['inspection-after', 'After refresh', 'One queued job enters the sample. The pointer stays at 91 and now previews a successful test. The failed review has moved to position 90.'],
+  ['source-selected', 'Chosen report', 'The owner selected First source and filtered to Failed. Its 20 jobs include one failed review.'],
+  ['source-expired', 'After expiry', 'The chosen report expired. The picker vanished and the remaining source has eight jobs. Failed stayed selected. The original review reappeared when its source checked in.'],
   ['live', 'Live', 'Two jobs are active. The gap interrupts the steps. The table behind this chart combines 285 seconds blocked with 120 seconds in the queue.'],
   ['counts-all', 'All sources', 'The board labels two active jobs Current. Both come from the stale report. Waiting appears as zero despite the absence of a single waiting measurement.'],
   ['counts-first', 'First source', 'The single report says two jobs were active six minutes ago. Filtering to this source reveals its age.'],
