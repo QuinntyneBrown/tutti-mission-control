@@ -7,12 +7,14 @@
       "title": "Live dashboard",
       "requirements": [
         "L2-003",
+        "L2-004",
         "L2-005",
         "L2-006",
         "L2-008",
         "L2-009",
         "L2-010",
         "L2-011",
+        "L2-012",
         "L2-014",
         "L2-015",
         "L2-016",
@@ -100,7 +102,37 @@
         "filter-expired",
         "filter-capacity",
         "filter-off",
-        "filter-lost"
+        "filter-lost",
+        "session-lost",
+        "paused-run",
+        "paused-machine",
+        "fail-once",
+        "expired-cursor",
+        "resume-denied",
+        "resume-expired",
+        "checking-access",
+        "checking-targets",
+        "initial-read",
+        "initial-error",
+        "resync",
+        "resumed",
+        "replaced",
+        "continuity",
+        "connecting",
+        "late-batch",
+        "behind",
+        "resume-error",
+        "target-error",
+        "target-change",
+        "local-offline",
+        "new-snapshot",
+        "repeat-snapshot",
+        "opening-stream",
+        "local-retry",
+        "resume-scope",
+        "locked",
+        "verified",
+        "lost-receipt"
       ],
       "route": "/live",
       "prototype": {
@@ -110,7 +142,9 @@
         "missing": "Missing",
         "error": "Error",
         "empty": "Boards · Personal",
+        "offline": "Live · connection lost",
         "reconnecting": "Reconnecting",
+        "forbidden": "Live · access denied",
         "machine": "Live machine · Studio",
         "faults": "Faults",
         "table": "Chart table",
@@ -171,7 +205,37 @@
         "filter-expired": "Live machine · expired",
         "filter-capacity": "Live machine · no free slots",
         "filter-off": "Live machine · no discovery",
-        "filter-lost": "Live machine · connector offline"
+        "filter-lost": "Live machine · connector offline",
+        "session-lost": "Live · session expired",
+        "paused-run": "Live · interrupted run view",
+        "paused-machine": "Live · interrupted machine view",
+        "fail-once": "Live · interrupted retry",
+        "expired-cursor": "Live · expired position",
+        "resume-denied": "Live · access lost on retry",
+        "resume-expired": "Live · sign in on retry",
+        "checking-access": "Live · checking authorization",
+        "checking-targets": "Live · checking permissions",
+        "initial-read": "Live · requesting first snapshot",
+        "initial-error": "Live · no snapshot available",
+        "resync": "Live · replacing snapshot",
+        "resumed": "Live · updates caught up",
+        "replaced": "Live · new snapshot ready",
+        "continuity": "Live · delivery details",
+        "connecting": "Live · subscribing",
+        "late-batch": "Live · duplicate delivery ignored",
+        "behind": "Live · missing update",
+        "resume-error": "Live · subscription failed",
+        "target-error": "Live · capabilities unavailable",
+        "target-change": "Live · permissions changed",
+        "local-offline": "Live · local connection lost",
+        "new-snapshot": "Live · starting again",
+        "repeat-snapshot": "Live · replacement failed",
+        "opening-stream": "Live · stream not ready",
+        "local-retry": "Live · trusted local access",
+        "resume-scope": "Live · filtered recovery",
+        "locked": "Live · owner check failed",
+        "verified": "Live · working connection",
+        "lost-receipt": "Live · unconfirmed request"
       }
     },
     {
@@ -283,6 +347,7 @@
         "L2-004",
         "L2-006",
         "L2-008",
+        "L2-014",
         "L2-015"
       ],
       "states": [
@@ -349,7 +414,8 @@
         "after-studio",
         "after-air",
         "after-mini",
-        "after-pro"
+        "after-pro",
+        "paused"
       ],
       "route": "/board",
       "prototype": {
@@ -359,6 +425,7 @@
         "empty": "Empty board",
         "error": "Board · open failed",
         "offline": "Board · disconnected",
+        "forbidden": "Board · access denied",
         "selected": "Board · Studio",
         "no-results": "Board · no matches",
         "long": "Board · full history",
@@ -415,7 +482,8 @@
         "after-studio": "Removed work · MC-07",
         "after-air": "Removed work · MC-12",
         "after-mini": "Removed work · MC-18",
-        "after-pro": "Removed work · MC-24"
+        "after-pro": "Removed work · MC-24",
+        "paused": "Board · last known snapshot"
       }
     },
     {
@@ -1524,9 +1592,13 @@
       "title": "Board feedback",
       "requirements": [
         "L2-001",
+        "L2-002",
         "L2-003",
         "L2-004",
-        "L2-006"
+        "L2-005",
+        "L2-006",
+        "L2-011",
+        "L2-015"
       ],
       "states": [
         "info",
@@ -1534,17 +1606,44 @@
         "warning",
         "danger",
         "stacked",
-        "with-action"
+        "with-action",
+        "accepted",
+        "conflict",
+        "complete",
+        "stopped",
+        "confirmed",
+        "failure",
+        "pinned"
       ],
-      "opens_from": "board"
+      "opens_from": "board",
+      "prototype": {
+        "info": "Feedback · saved in Ready",
+        "success": "Feedback · new private issue",
+        "warning": "Feedback · unavailable target",
+        "danger": "Feedback · result uncertain",
+        "stacked": "Feedback · several changes",
+        "with-action": "Feedback · interrupted request",
+        "accepted": "Feedback · waiting locally",
+        "conflict": "Feedback · different request",
+        "complete": "Feedback · completed work",
+        "stopped": "Feedback · report stopped",
+        "confirmed": "Feedback · matching receipt",
+        "failure": "Feedback · failed to start",
+        "pinned": "Feedback · pinned target"
+      }
     },
     {
       "kind": "notification",
       "id": "connection",
       "title": "Connection banner",
       "requirements": [
+        "L2-004",
         "L2-006",
+        "L2-008",
+        "L2-009",
         "L2-010",
+        "L2-011",
+        "L2-012",
         "L2-014",
         "L2-015"
       ],
@@ -1556,7 +1655,15 @@
         "persistent",
         "with-action"
       ],
-      "opens_from": "live"
+      "opens_from": "live",
+      "prototype": {
+        "info": "Connection · verifying targets",
+        "success": "Connection · available",
+        "warning": "Connection · waiting",
+        "danger": "Connection · refresh failed",
+        "persistent": "Connection · interrupted",
+        "with-action": "Connection · replace snapshot"
+      }
     },
     {
       "kind": "notification",

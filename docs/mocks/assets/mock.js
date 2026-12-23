@@ -7,7 +7,7 @@
   const state = get('state')
   const dialog = document.querySelector('[role=dialog]')
   const back = document.body.dataset.back
-  const local = state === 'local' || state === 'factory-local' || params.get('local') === '1'
+  const local = ['local','local-offline','local-retry'].includes(state) || state === 'factory-local' || params.get('local') === '1'
   if (local) document.querySelector('.console [title="Sign out"]')?.remove()
   const pages = ['live', 'board', 'review', 'login']
   const url = (key) => {
@@ -46,6 +46,7 @@
   const go = (key, sample = params.get('board') === 'sample', issued = false, command = false) => {
     if (!/^[a-z-]+(\/[a-z0-9-]+)?$/.test(key)) return
     const path = new URL(url(key), location.href)
+    if (key === 'board/paused' && ['live','connection'].includes(id)) path.searchParams.set('previous',id + '/' + state)
     if (id === 'board' && ['detail','result'].includes(key.split('/')[0])) path.searchParams.set('from','board/' + state)
     if (['detail','result'].includes(id) && key.startsWith('board/')) path.searchParams.set('focus','work')
     if (key.split('/')[0] === 'boards' && ['live','board'].includes(id)) path.searchParams.set('from',id + '/' + state)

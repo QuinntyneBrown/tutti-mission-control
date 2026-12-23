@@ -17,3 +17,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0370–0437 | J01 and J02 · Check a run | [Follow a claim and inspect local jobs](066-inspection.md) |
 | 0438–0503 | J02 · Inspect machines | [Find a machine and check peer capacity](067-machines.md) |
 | 0504–0564 | J01 · Manage access | [Pair a connector and review revocation](068-enrollment.md) |
+| 0565–0624 | J02 · Follow Live | [Resume a private dashboard and respond to changes](069-live.md) |
