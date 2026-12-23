@@ -50,13 +50,28 @@ export async function measureGrid(page, output) {
   const previous = page.viewportSize()
   const matrix = page.locator('.factory__matrix')
   const rows = []
+  const variants = [
+    { name: 'shipped' },
+    { name: 'ten', columns: 10 },
+    { name: 'ten-wide-gap', columns: 10, wide: true },
+    { name: 'six', columns: 6, wide: true },
+    { name: 'six-uncapped', columns: 6, wide: true, uncapped: true },
+    { name: 'five-uncapped', columns: 5, wide: true, uncapped: true },
+    { name: 'adaptive', wide: true, uncapped: true, adaptive: true }
+  ]
   try {
     for (const width of [320, 360, 575]) {
       await page.setViewportSize({ width, height: 800 })
-      for (const variant of ['shipped', 'ten', 'ten-wide-gap']) {
-        const measurement = await matrix.evaluate(async (element, variant) => {
-          element.style.gridTemplateColumns = variant === 'shipped' ? '' : 'repeat(10, 1fr)'
-          element.style.gap = variant === 'ten-wide-gap' ? 'var(--space-1)' : ''
+      for (const variant of variants) {
+        const measurement = await matrix.evaluate(async (element, { columns, wide, uncapped, adaptive }) => {
+          const fixed = columns ? 'repeat(' + columns + ', 1fr)' : ''
+          element.style.gridTemplateColumns = adaptive ? 'repeat(auto-fill, minmax(44px, 1fr))' : fixed
+          element.style.gap = wide ? 'var(--space-1)' : ''
+          for (const cell of element.children) {
+            cell.style.maxHeight = uncapped ? 'none' : ''
+            cell.style.height = adaptive ? '44px' : ''
+            cell.style.aspectRatio = adaptive ? 'auto' : ''
+          }
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           await Promise.allSettled(element.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))
           const boxes = Array.from(element.children, cell => cell.getBoundingClientRect())
@@ -68,8 +83,8 @@ export async function measureGrid(page, output) {
             below: Math.max(0, rect.bottom - innerHeight)
           }
         }, variant)
-        rows.push({ width, variant, ...measurement })
-        if (width === 360 && variant === 'ten') {
+        rows.push({ width, variant: variant.name, ...measurement })
+        if (width === 360 && variant.name === 'ten') {
           await page.screenshot({ path: output + '/factory-reflow.png', animations: 'disabled' })
         }
       }
@@ -78,6 +93,11 @@ export async function measureGrid(page, output) {
     await matrix.evaluate(element => {
       element.style.removeProperty('grid-template-columns')
       element.style.removeProperty('gap')
+      for (const cell of element.children) {
+        cell.style.removeProperty('max-height')
+        cell.style.removeProperty('height')
+        cell.style.removeProperty('aspect-ratio')
+      }
     })
     await page.setViewportSize(previous)
     await matrix.evaluate(async element => {

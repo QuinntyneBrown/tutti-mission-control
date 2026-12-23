@@ -71,6 +71,20 @@ In the [2d33639](https://github.com/QuinntyneBrown/tutti-mission-control/tree/2d
 
 This is a size experiment. It adds no interactivity, labels or symbols. Offer full-row controls when space is tight. Recalculate arrow navigation from the actual column count and keep the same selected entry on resize within a frozen snapshot. Test with text enlargement and touch. See the [five other narrow examples](screenshots/README.md#which-interactions-survive-at-360-pixels) and [W3C reflow guidance](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
 
+### Could larger targets fit?
+
+The [third workflow](workflows/03-decisions.workflow.json), card 9, suggested six columns for touch. A fresh [measurement pass](../../../tools/research/measure-dashboard.mjs) at [5bcb0d5](https://github.com/QuinntyneBrown/tutti-mission-control/tree/5bcb0d56801cec31322483a36b122738f3c55cd5) tested that proposal in the actual panel. Simply changing to six columns leaves the [32 px height cap](../../../frontend/src/app/factory-overview/factory-overview.scss) in place. That limits the smaller dimension to 32 px at all three widths. Removing the cap gives the following measurements with 4 px gaps.
+
+| Viewport | Six columns, smallest side | Six columns, grid height | Five columns, smallest side | Adaptive, columns × rows | Adaptive grid height |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 320 | 41.67 | 772 | 50.80 | 5 × 20 | 956 |
+| 360 | 48.34 | 886 | 58.80 | 6 × 17 | 812 |
+| 575 | 84.17 | 1,495 | 101.81 | 11 × 10 | 476 |
+
+Sizes are CSS pixels. The adaptive trial uses as many columns as fit with at least 44 px each, a fixed 44 px height and no square constraint. At 360 px this saves 74 px of height over six square columns. The grid alone still extends beyond an 800 px screen. At 575 px the last of ten rows has only one entry. On resize, preserve the selected entry and use the rendered columns for Up and Down. Stop at a missing neighbor in the last row.
+
+**First test a compact overview with a prominent list option.** Compare it with the adaptive layout for people who prefer direct touch. Measure wrong-job selections and scrolling before choosing. The [44 px enhanced target](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) is a Level AAA benchmark. The [24 px minimum](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) is Level AA. Each has exceptions. These temporary CSS changes test geometry only.
+
 ## Live · Distinguish time spent blocked from time spent queued
 
 [![Live shows two active and one waiting job. The chart has two stepped series and a visible gap. A peer has one free slot and another is paused.](tutti/live.png)](tutti/live.png)
