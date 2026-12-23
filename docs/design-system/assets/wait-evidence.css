@@ -1,0 +1,54 @@
+.wait-evidence, .job-finder, .wait-evidence__phases {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-2);
+}
+.wait-evidence {
+  border-top: var(--mission-1,thin) solid var(--color-border-default);
+  padding-block-start: var(--space-3);
+}
+.wait-evidence__title, .job-finder__oldest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.wait-evidence__gap {
+  color: var(--color-warning-fg);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+}
+.run-inspection ol.wait-evidence__phases { padding-block-start: var(--space-3); }
+.wait-evidence__phases li {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--space-1) solid var(--color-fg-accent);
+}
+.wait-evidence__phases li[data-phase=Blocked] { border-inline-start: var(--space-1) dashed var(--color-warning-fg); }
+.wait-evidence__phases .mono, .job-finder__oldest span { font-size: var(--font-size-xs); }
+.wait-evidence__phases li > .mono { color: var(--color-fg-muted); }
+.wait-evidence__strip {
+  display: flex;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  height: var(--space-2);
+}
+.wait-evidence__strip span { background-color: var(--color-fg-accent); }
+.wait-evidence dt:is([data-phase=Queued],[data-phase=Blocked])::before {
+  content: "";
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-inline-end: var(--space-1);
+  background: var(--color-fg-accent);
+}
+.wait-evidence__strip span[data-phase=Blocked], .wait-evidence dt[data-phase=Blocked]::before {
+  background: repeating-linear-gradient(120deg,var(--color-warning-fg) 0 var(--space-1),var(--color-warning-bg) var(--space-1) var(--space-2));
+}
+.run-jobs__item { scroll-margin-block-start: calc(var(--target-comfortable) + var(--space-5)); }
+.run-jobs__item:focus-visible { outline: var(--mission-2,medium) solid var(--color-fg-accent); outline-offset: var(--space-1); }
+.job-finder__oldest { justify-content: flex-start; }
+@media (forced-colors: active) {
+  .wait-evidence__strip, .wait-evidence dt[data-phase]::before { display: none; }
+}
