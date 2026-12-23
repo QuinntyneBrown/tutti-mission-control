@@ -1,0 +1,20 @@
+# 060 — Study mission control interfaces and charts
+
+**Status:** Open · **Type:** Research · **Journey:** J02
+
+## Goal
+
+Help an owner notice a stalled job, understand available capacity and replay what happened. Run an hour or more of public web research and evidence review across the available Tutti workers. Save the workflow, screenshots and recommendations here.
+
+## Requirements and design
+
+- Compare [monitoring and review journeys](../journeys.md) against [L2-009 through L2-019](../specs/L2.md), especially freshness, privacy, inspection and replay.
+- Examine the [telemetry design](../detailed-designs/telemetry/monitor-jobs/README.md), existing dashboard and sample states. Keep research separate from product changes.
+- Use a finite Tutti workflow with independent source checks and follow-up reviews. Record evidence, uncertainty, tradeoffs and specific changes a reader can evaluate.
+- Keep public screenshots traceable to their sources. Exclude private dashboards, worker identities, prompts from private work and operational records.
+
+## Verification
+
+Follow the [definition of done](../definition-of-done.md). Check workflow imports, references, screenshot readability and the repository tests. Changes to product requirements, UI designs, components and behavior are outside this research issue.
+
+The [workflow files and repeat procedure](../research/mission-control/workflows/README.md) were accepted by Tutti. The [offline test](../../tests/mission-control-research.test.mjs) first failed because the workflow directory was missing.
