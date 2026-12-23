@@ -42,3 +42,5 @@ The [occupancy example](../research/mission-control/workflows/README.md#measure-
 The [fourth experiment](../research/mission-control/examples.html#fault) keeps the total level while a job fails and a different one starts. The new test failed on the absent figure, then caught a changing accessible name. It now verifies stepping, selecting either record at one time, focus and both boundaries. The 52 checks above were repeated with both event selections.
 
 A [follow-up on larger touch targets](../research/mission-control/tutti.md#could-larger-targets-fit) tested the six-column suggestion from card 9 of the third workflow. The original measurement did not include the proposed layouts. Two passes agreed on all 21 size and spacing combinations. The 360 px grid returned to its original dimensions after each trial.
+
+The [proposed changes](../research/mission-control/changes.md) link the five priorities to existing requirements, code, mock designs and regression cases. The entry-point test failed on the missing guide. Local link and section checks cover all study Markdown files and this issue.

@@ -20,6 +20,7 @@ A better reading is **Active · Partial · 0 reported by 1 of 2 sources**. Keep 
 | See how a conclusion changes | [Interactive chart experiments](examples.html) on freshness, queue entry, lost spikes and simultaneous events |
 | Check the shipped behavior | [Measured Tutti walkthrough](tutti.md) with repeatable Chromium and .NET fixtures |
 | Choose a chart and its data | [Chart guide](charts.md) with units, denominators, gaps, time bounds and worked examples |
+| Plan product changes | [Five changes and their acceptance checks](changes.md) with existing designs, data limits and counterexamples |
 | Repeat the distributed study | [Four importable workflows](workflows/README.md) with 68 jobs and review steps |
 
 Open the two HTML files from a local checkout. They use local images, scripts and fonts. No account, service or live board is needed. External source links require a connection. GitHub’s file view shows the HTML source.

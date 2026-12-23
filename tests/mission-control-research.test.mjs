@@ -1,6 +1,7 @@
 // Acceptance test for issue 060. No network access or job submission.
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 
 const study = 'docs/research/mission-control'
@@ -92,7 +93,7 @@ test('the research entry point connects the evidence, local exercises and repeat
   const report = readFileSync(study + '/README.md', 'utf8')
   const project = readFileSync('README.md', 'utf8')
   assert.ok(project.includes('](' + study + '/README.md)'))
-  for (const page of ['tutti.md', 'charts.md', 'index.html', 'examples.html', 'screenshots/README.md', 'workflows/README.md']) {
+  for (const page of ['tutti.md', 'charts.md', 'changes.md', 'index.html', 'examples.html', 'screenshots/README.md', 'workflows/README.md']) {
     assert.ok(report.includes('](' + page + ')'), page)
   }
   const count = ['screenshots', 'tutti'].reduce((sum, folder) =>
@@ -111,5 +112,29 @@ test('the public figure list only includes attributed images and stays offline b
   for (const [file, url] of figures) {
     assert.match(file, /^[a-z0-9-]+\.png$/)
     assert.equal(new URL(url).protocol, 'https:')
+  }
+})
+
+test('the study links to local files and the referenced sections exist', () => {
+  const docs = readdirSync(study, { recursive: true })
+    .filter(path => path.endsWith('.md')).map(path => join(study, path))
+  docs.push('docs/issues/060-mission-control-research.md')
+  for (const page of docs) {
+    const content = readFileSync(page, 'utf8')
+    for (const [, url] of content.matchAll(/\]\(([^)]+)\)/g)) {
+      if (url.startsWith('https://')) continue
+      const [path, anchor] = url.split('#')
+      const file = path ? join(dirname(page), decodeURIComponent(path)) : page
+      assert.ok(existsSync(file), page + ' → ' + url)
+      if (!anchor) continue
+      const target = readFileSync(file, 'utf8')
+      if (file.endsWith('.html')) {
+        assert.ok(target.includes('id="' + anchor + '"'), url)
+      } else if (file.endsWith('.md')) {
+        const headings = [...target.matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
+          title.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replaceAll(' ', '-'))
+        assert.ok(headings.includes(anchor), page + ' → ' + url)
+      }
+    }
   }
 })
