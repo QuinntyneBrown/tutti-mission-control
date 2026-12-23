@@ -55,8 +55,11 @@
     if (id === 'live' && key === 'live' && !document.querySelector('[aria-label="Machine filter"]')?.value) path.searchParams.set('allMachines','1')
     if (id === 'live' && key.split('/')[0] === 'review') {
       path.searchParams.set('fromLive',state)
-      path.searchParams.set('liveTable',document.querySelector('[data-kind="Job counts"] [data-count-view=table][aria-pressed=true]')?'1':'0')
-      path.searchParams.set('liveFaults',document.querySelector('[data-event-log]')?.dataset.faults==='true'?'1':'0')
+      // A hidden tile keeps its saved presentation when the owner enters Review.
+      const table = document.querySelector('[data-kind="Job counts"] [data-count-view=table]')
+      const events = document.querySelector('[data-event-log]')
+      if (table) path.searchParams.set('liveTable', table.getAttribute('aria-pressed') === 'true' ? '1' : '0')
+      if (events) path.searchParams.set('liveFaults', events.dataset.faults === 'true' ? '1' : '0')
       const machine = document.querySelector('[aria-label="Machine filter"]')?.value
       const run = document.querySelector('[data-run-row][aria-pressed="true"]')?.dataset.runRow
       if (/^MC-(07|12|18|24)$/.test(machine)) path.searchParams.set('liveMachine',machine)

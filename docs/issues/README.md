@@ -89,3 +89,4 @@
 - [088 Explain blocked and queued time for each job](088-wait-phases.md)
 - [089 Hold a dated Factory sample during inspection](089-factory-sample.md)
 - [090 Keep capacity with the chosen reporting machine](090-factory-capacity.md)
+- [091 Show which Live settings will reopen after a layout save](091-layout-live-settings.md)

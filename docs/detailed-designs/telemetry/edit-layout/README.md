@@ -18,6 +18,8 @@ Placement follows document order, advancing to the next free slot that fits each
 
 The saved layout contains ordered IDs, types, spans, settings and board filters. The API excludes credentials, samples, subscriptions, mode, playback buffers and transient focus. The prototype models persistence with browser storage per fictional board. The target service checks access before restoring a layout and fetching fresh values.
 
+**Live settings** compares the machine, run, trailing range, Job counts presentation and Events filter with the saved choices for this board. A first save compares with the defaults. A difference in any of the five settings marks the draft as changed even if the grid is untouched. The save button describes the values that will reopen. In Review, the comparison uses the Live selection from entry. Clearing the machine or run explicitly selects the entire scope. Hiding a tile preserves its presentation for the next time it appears. See the [keyboard and reload checks](../../../issues/091-layout-live-settings.md).
+
 `DashboardGrid` holds the maximized ID separately. Maximize expands one tile across the grid and hides its peers without destroying their settings. Restore or Escape returns focus to the invoking control. Removing that tile clears the maximized ID and focuses the next available tile. Neither action changes playback or grants command access.
 
 ### 047 · Add registered tile instances

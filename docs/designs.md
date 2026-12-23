@@ -69,6 +69,8 @@ In the [machine directory](mocks/dialogs/machines/default.html), search by stabl
 3. Drag a tile, use the move buttons or set its position directly. Change its size, then try **Undo change** and **Redo change**. [Save layout](design-iterations/076-layout.md) keeps the arrangement for this board in the browser. **Cancel** discards the draft.
 4. Maximize a tile and press Escape to restore the grid. To reset the draft, select **Restore all tiles**.
 
+To check a filter-only save, open [Air](mocks/pages/live/filter-air.html), choose **5 min**, **Table** and **Faults**, then open **Edit layout → Live settings**. Compare changed values with the previous choices. Save and reopen Live. The [same panel during Review](mocks/dialogs/layout/review.html) shows which settings will return when you leave the archive.
+
 ## Replay earlier and later observations
 
 Open **Review** and choose **Backward** before pressing **Play**. Pause, change the rate and switch to **Forward**. Select **Continuous** to load the next window in the chosen direction. The example archive uses local data from 10:00 to 10:15 UTC. An interval inside those bounds allows movement across either edge.

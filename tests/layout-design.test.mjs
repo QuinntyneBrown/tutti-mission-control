@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-006 AC1 and AC10–18, L2-013 AC4 and AC8, L2-015 AC3–6,
+// Traces to: L2-006 AC1 and AC10–18, L2-011 AC5 and AC7, L2-013 AC4 and AC8, L2-015 AC3–6,
 // L2-016 AC1–9, L2-017 AC1 and AC3–5, L2-018 AC3 and AC5–6
 // Description: Edit the dashboard by identity and verify temporary focus, reversal and board-scoped saves.
 import {test,before,after} from 'node:test'
@@ -161,6 +161,120 @@ test('Review saves preserve the original Live presentation and filtering, includ
   await button('Return to live').click()
   await page.locator('[data-playback]').waitFor({state:'detached'})
   for(const reload of [false,true]){
+    if(reload)await page.reload()
+    assert.equal(await button('Table').getAttribute('aria-pressed'),'true')
+    assert.equal(await button('Faults').getAttribute('aria-pressed'),'true')
+  }
+})
+
+test('A filter-only edit previews the values that will reopen and compares them with this board',async t=>{
+  const {page,button,field}=await example(t,'pages/live/filter-air',320)
+  await field('Trailing range').selectOption('300')
+  await button('Table').click()
+  await button('Faults').click()
+  await button('Edit layout').click()
+  const status=page.locator('[data-save-state]')
+  const toggle=button('Live settings')
+  const settings=page.getByRole('region',{name:'When Live reopens'})
+  assert.equal(await status.innerText(),'Unsaved changes')
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false')
+  await toggle.press('Enter')
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true')
+  assert.ok(await settings.isVisible())
+  const proposed=await settings.locator('dd strong').allTextContents()
+  assert.deepEqual(proposed,['Air · MC-12','All runs','5 min','Table','Faults'])
+  assert.deepEqual(await settings.locator('dd span:visible').allTextContents(),
+    ['Was All machines','Was 15 min','Was Chart','Was All events'])
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320)
+  await toggle.press('Space')
+  assert.ok(await settings.isHidden())
+  await button('Cancel').click()
+  assert.equal(await page.evaluate(()=>localStorage.getItem('mission-demo-layout:Home lab')),null)
+  await button('Edit layout').click()
+  await button('Save layout').click()
+  await page.locator('[role=dialog]').waitFor({state:'detached'})
+  await page.reload()
+  await button('Edit layout').click()
+  assert.equal(await status.innerText(),'No changes')
+  await toggle.click()
+  assert.deepEqual(await settings.locator('dd strong').allTextContents(),proposed)
+  assert.equal(await settings.locator('dd span:visible').count(),0)
+})
+
+test('Review explains which Live settings it preserves and keeps the archive out of the save',async t=>{
+  const {page,button,field}=await example(t)
+  await field('Trailing range').selectOption('1800')
+  await button('Table').click()
+  await button('Faults').click()
+  await button('Review').click()
+  await field('Playhead').waitFor()
+  await button('Chart').click()
+  await button('Edit layout').click()
+  assert.equal(await button('Live settings').count(),1)
+  await button('Live settings').click()
+  const settings=page.getByRole('region',{name:'When Live reopens'})
+  assert.deepEqual(await settings.locator('dd strong').allTextContents(),
+    ['All machines','All runs','30 min','Table','Faults'])
+  assert.match(await settings.innerText(),/Review time/)
+  assert.match(await settings.innerText(),/fresh readings/)
+  await button('Save layout').click()
+  await page.locator('[role=dialog]').waitFor({state:'detached'})
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mission-demo-layout:Home lab')))
+  assert.deepEqual(Object.keys(saved).sort(),['faults','range','revision','scope','selected','table','tiles'])
+  assert.ok(saved.table && saved.faults && saved.range===1800)
+  assert.ok(await field('Playhead').isVisible())
+})
+
+test('Saving in Review respects a deliberate return to all machines and all runs',async t=>{
+  const {page,button}=await example(t)
+  await button('Edit layout').click()
+  await button('Save layout').click()
+  await page.locator('[role=dialog]').waitFor({state:'detached'})
+  await page.evaluate(()=>{
+    const key='mission-demo-layout:Home lab'
+    const sample=JSON.parse(localStorage.getItem(key))
+    localStorage.setItem(key,JSON.stringify({...sample,scope:'MC-07',selected:34}))
+  })
+  await page.goto(pathToFileURL('docs/mocks/pages/review/default.html')+
+    '?chrome=0&fromLive=default&liveRange=900&liveTable=0&liveFaults=0')
+  await button('Edit layout').click()
+  await button('Save layout').click()
+  await page.locator('[role=dialog]').waitFor({state:'detached'})
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mission-demo-layout:Home lab')))
+  assert.deepEqual([saved.scope,saved.selected],['',0])
+})
+
+test('Hiding the counts and events tiles keeps their Live options available when restoring defaults',async t=>{
+  const {page,button}=await example(t)
+  const save=async()=>{
+    await button('Save layout').click()
+    await page.locator('[role=dialog]').waitFor({state:'detached'})
+  }
+  await button('Table').click()
+  await button('Faults').click()
+  await button('Edit layout').click()
+  await button('Remove Job counts').click()
+  await page.locator('[data-draft-id="3"]').click()
+  await button('Remove Events').click()
+  await save()
+  await page.reload()
+  assert.equal(await button('Table').count(),0)
+  assert.equal(await button('Faults').count(),0)
+  await button('Review').click()
+  await page.locator('[data-playback]').waitFor()
+  await button('Edit layout').click()
+  await button('Live settings').click()
+  const settings=page.getByRole('region',{name:'When Live reopens'})
+  assert.deepEqual((await settings.locator('dd strong').allTextContents()).slice(-2),['Table','Faults'])
+  await button('Cancel').click()
+  await button('Return to live').click()
+  await page.locator('[data-playback]').waitFor({state:'detached'})
+  await button('Edit layout').click()
+  await button('Live settings').press('Enter')
+  assert.deepEqual((await settings.locator('dd strong').allTextContents()).slice(-2),['Table','Faults'])
+  await button('Restore all tiles').press('Enter')
+  await save()
+  for (const reload of [false,true]){
     if(reload)await page.reload()
     assert.equal(await button('Table').getAttribute('aria-pressed'),'true')
     assert.equal(await button('Faults').getAttribute('aria-pressed'),'true')
