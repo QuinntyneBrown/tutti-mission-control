@@ -2,8 +2,21 @@
 
 Open the [interactive prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
 to start in Live. The [Magic Patterns canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E)
-shows 35 starting views. The [design review](design-iterations/README.md) links each change to a requirement and an offline check. The prototype uses fictional jobs and UTC timestamps.
+retains 35 starting views. The [dashboard selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj) offers 988 named states across 20 screens. The [design review](design-iterations/README.md) links 1,000 changes to requirements and offline checks. The prototype uses fictional jobs and UTC timestamps.
 It sends no commands to Tutti. Use example values in the forms.
+
+## Review a change
+
+In the [offline gallery](mocks/index.html), choose **Changes** and enter an owner task, criterion or number. **Copy state name** gives the label to select in Magic Patterns. **Open mock** launches the matching interactive example. Try the following paths.
+
+| Owner task | Starting example | Expected result |
+| --- | --- | --- |
+| Save an idea before authorizing work | [Issue preview](mocks/dialogs/issue/preview.html) | Saving creates a Backlog item. [Moving it to Ready](mocks/dialogs/detail/first.html) authorizes a separate claim. |
+| Recover an uncertain submission | [Missing response](mocks/dialogs/job/lost-response.html) | Compare the unchanged retry with an edited request. The [job walkthrough](design-iterations/064-jobs.md) covers duplicate prevention. |
+| Check a waiting workflow | [Two queue visits](mocks/dialogs/result/requeued.html) | Read the two queue segments separately from the intervening block. Compare [a missing boundary](mocks/dialogs/result/wait-gap.html). |
+| Investigate a late event | [Delayed observation](mocks/pages/live/event-late.html) | Evidence shows observation and receipt times. The timeline uses observation order. |
+| Leave a historical view safely | [Refresh before resuming](mocks/pages/review/return-targets.html) | Dispatch waits for a current reading and eligible targets. [A failed return](mocks/pages/review/return-retry.html) leaves the archive available. |
+| Inspect a new arrival | [Change 0964](mocks/index.html?change=0964) | Position 91 stays put through the check-in. Show latest clears the old selection. |
 
 ## Owner access
 
@@ -11,13 +24,15 @@ Open [Sign in](mocks/pages/login/default.html) with sample text. Compare [Sessio
 
 ## Factory activity
 
-Open [Factory](mocks/pages/live/factory.html) from Live. Choose one reporting connector. The ledger totals cover the entire factory. The activity plot shows up to 100 recent jobs, with the newest last. Use arrow keys to inspect a mark and Enter to locate its row. **Back to activity** returns to the plot. Filter the table by outcome and type or order it by duration.
+Open [Factory](mocks/pages/live/factory.html) from Live. Choose one reporting connector. The ledger totals cover the entire factory. The activity plot shows up to 100 recent jobs, with the newest last. Use arrow keys to inspect a mark and Enter to locate its row. **Back to activity** returns to the plot. Filter the table by outcome and type or order it by duration or start delay. In [the full example](mocks/pages/live/factory-failed-long.html) the sample has five failures among 100 recent jobs. The independent ledger counts nine failures among 124 finished jobs.
+
+In [the capacity example](mocks/pages/live/factory-slots.html), distinguish five configured slots, three accepting slots and one reported opening. The local free count is unknown. [Check the 60-second boundary](mocks/pages/live/factory-held-60.html) to see what happens when the held report expires.
 
 Compare [missing readings](mocks/pages/live/factory-partial.html), [an expired report](mocks/pages/live/factory-expired.html) and [an empty ledger](mocks/pages/live/factory-empty.html). [Factory review notes](design-iterations/057-factory.md) explain individual checks.
 
 ## Factory peers
 
-In the existing Live Machines tile and Manage machines dialog, group read-only peer rows below the paired machine. Reuse the machine list spacing and text labels. Only the paired machine opens board controls. [Live mock](mocks/pages/live/default.html) · [Machines mock](mocks/dialogs/machines/default.html)
+In the [machine directory](mocks/dialogs/machines/default.html), search by stable ID. Expand a paired machine to compare its read-only Tutti peers. A node can appear under several reporters. Only a paired identity can claim work. The [access walkthrough](design-iterations/068-enrollment.md) covers a new pairing and revocation.
 
 ## Follow a workflow
 
@@ -37,9 +52,9 @@ In the existing Live Machines tile and Manage machines dialog, group read-only p
 
 ## Compare tiles
 
-1. Open **Edit layout** in [Live or Review](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). Select **Telemetry chart** and **Add tile**. Choose **Active** under Metrics.
-2. Add a **Telemetry table** or **Telemetry list** and select **Waiting**. Use the settings button to rename either instance.
-3. Drag a tile by its heading or use the arrow controls. Choose **Full width**, **Tall** or both. **Save layout** keeps the arrangement for this board in the browser. **Cancel** discards the draft.
+1. Open **Edit layout** in [Live](mocks/pages/live/default.html). Select **Telemetry chart** and **Add tile**. Give the new instance a title.
+2. Choose **Configure**, pick a source and change metric order. **Apply metrics** updates the draft. Add a second tile as a table or list, then select a different source. [Compare the two configurations](design-iterations/077-series.md).
+3. Drag a tile, use the move buttons or set its position directly. Change its size, then try **Undo change** and **Redo change**. [Save layout](design-iterations/076-layout.md) keeps the arrangement for this board in the browser. **Cancel** discards the draft.
 4. Maximize a tile and press Escape to restore the grid. To reset the draft, select **Restore all tiles**.
 
 ## Replay earlier and later observations
@@ -56,5 +71,5 @@ opens the four lanes. **New issue** saves to Backlog. Open that issue to
 confirm **Move to Ready**. The `localOwner` control hides sign-out for a trusted
 installation. The theme button switches between light and dark.
 
-The [HTML gallery](mocks/index.html) also covers additional dashboard, board, dialog and notification states. The [view map](mocks/README.md#visual-checks) opens each named mock in either theme. The [Tutti component catalog](design-system/index.html)
+The [HTML gallery](mocks/index.html) pairs each named dashboard, board, dialog and notification state with its local example. The [view map](mocks/README.md#visual-checks) opens each named mock in either theme. The [Tutti component catalog](design-system/index.html)
 documents the shared design rules.

@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- Generated with node tools/build-design-gallery.mjs from tools/design-gallery.html and the review notes. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design gallery — Tutti Mission Control</title>
+  <link rel="stylesheet" href="../design-system/tokens/tokens.css">
+  <link rel="stylesheet" href="../design-system/assets/components.css">
+  <link rel="stylesheet" href="../design-system/assets/mission-control.css">
+  <link rel="stylesheet" href="assets/gallery.css">
+  <script src="assets/gallery.js" defer></script>
+</head>
+<body class="gallery">
+  <a class="skip-link" href="#main">Skip to gallery</a>
+  <header class="gallery__masthead">
+    <span class="gallery__identity"><!-- lockup --><span>Mission Control</span></span>
+    <h1>Design gallery</h1>
+    <nav aria-label="Design references">
+      <a href="../design-iterations/README.md">Change log</a>
+      <a href="../design-system/index.html">Design system</a>
+      <a href="README.md">Coverage</a>
+    </nav>
+    <button type="button" class="btn btn--sm gallery__theme" data-theme-switch hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <span>Light</span>
+    </button>
+  </header>
+  <main id="main">
+    <div data-browser class="gallery__workspace" hidden>
+      <section class="gallery__navigator" aria-label="Browse designs">
+        <div class="gallery__controls">
+          <div class="gallery__modes" role="group" aria-label="Browse by">
+            <button type="button" data-mode="view" aria-pressed="true">Views <span></span></button>
+            <button type="button" data-mode="change" aria-pressed="false">Changes <span></span></button>
+          </div>
+          <label class="gallery__search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input class="input" type="search" aria-label="Search designs" aria-controls="matches" placeholder="Task, L2 requirement or #1000" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="gallery__filters">
+            <select class="select select--sm" aria-label="Filter by screen" aria-controls="matches">
+              <option value="">All screens</option>
+            </select>
+            <button type="button" class="btn btn--sm btn--ghost" data-clear>Clear filters</button>
+          </div>
+        </div>
+        <div class="gallery__status">
+          <span data-total role="status" aria-atomic="true"></span>
+          <span class="gallery__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> Browse</span>
+        </div>
+        <ul id="matches" role="listbox" tabindex="0" aria-label="Matching designs" aria-describedby="keys" class="gallery__matches"></ul>
+        <p id="keys" class="sr-only">Use the arrow keys to preview a result. Press Enter to open its mock.</p>
+        <p data-empty class="gallery__empty" hidden>Try a shorter search or clear the screen filter.</p>
+      </section>
+      <section class="gallery__preview" aria-label="Design preview">
+        <div class="gallery__heading">
+          <div>
+            <p class="gallery__context" data-context></p>
+            <h2 tabindex="-1" data-title></h2>
+          </div>
+          <a class="btn btn--primary" data-open href="pages/live/default.html">Open mock
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
+        </div>
+        <div class="gallery__toolbar">
+          <div class="gallery__modes gallery__sizes" role="group" aria-label="Preview width">
+            <button type="button" data-width="360" title="360 × 800">Phone</button>
+            <button type="button" data-width="768" title="768 × 1024">Tablet</button>
+            <button type="button" data-width="1280" title="1280 × 800">Desktop</button>
+          </div>
+          <span class="mono" data-dimensions></span>
+        </div>
+        <div class="gallery__stage">
+          <div class="gallery__viewport" inert>
+            <iframe tabindex="-1" title="Scaled mock preview" width="1280" height="800"></iframe>
+          </div>
+        </div>
+        <div class="gallery__source">
+          <a href="https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj" target="_blank" rel="noopener">Magic Patterns
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+          </a>
+          <span data-name></span>
+          <button class="btn btn--ghost btn--sm" type="button" data-copy>Copy state name</button>
+          <span data-feedback role="status"></span>
+        </div>
+        <section class="gallery__notes" aria-label="Verification steps">
+          <div class="gallery__note-head">
+            <h3 data-note-title>Check this view</h3>
+            <button class="btn btn--ghost btn--sm" type="button" data-related hidden>Show related changes</button>
+          </div>
+          <div data-checks></div>
+        </section>
+        <button class="btn btn--sm gallery__back" type="button" data-back>Back to results</button>
+      </section>
+    </div>
+    <div data-fallback class="gallery__fallback">
+      <h2>All screens</h2>
+<!-- mock links -->
+    </div>
+    <script id="catalog" type="application/json"><!-- review data --></script>
+  </main>
+</body>
+</html>

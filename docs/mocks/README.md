@@ -1,21 +1,29 @@
 # Tutti Mission Control mocks
 
 <!-- Cast: Home lab and Personal. Studio MC-07, Air MC-12, Mini MC-18 and Pro MC-24 are fictional fixtures. Catalog: Build v3.4, Test v2.1 and Test v2.0. Clock: 2026-12-22, 10:15 UTC. -->
-Open [the gallery](index.html) from disk. Start with [Live](pages/live/default.html), [Board](pages/board/default.html) or [Review](pages/review/default.html). Use the state selector, or press T to change theme. Append `?theme=dark&chrome=0` for a product-only view. Escape closes dialogs.
+Open [the gallery](index.html) directly from disk. No server, network or sign-in is required for the examples. For an interactive walkthrough, choose **Open mock** on [Live](index.html?view=live/default), [Board](index.html?view=board/default) or [Review](index.html?view=review/default). Press **T** to change the theme, or open a mock with `?theme=dark&chrome=0` to hide the gallery controls.
+
+## Find a design
+
+- **Views** lists the 988 named Magic Patterns states. **Changes** lists the [1,000 review entries](../design-iterations/README.md) in order. Several checks can start on the same screen.
+- Search for [a task](index.html?change=0964&q=stationary+pointer), [a criterion](index.html?change=0993&q=L2-010+AC8), a state name or [a change number](index.html?change=1000). Filter by screen when a task appears in several places.
+- Press **/** to focus search, then **Down** to enter the results. Use the arrows, Home, End or Page Up and Page Down to select a result. **Enter** opens the mock. **Escape** returns to search. **Clear filters** restores the list.
+- The phone, tablet and desktop controls show the selected HTML file at 360 × 800, 768 × 1,024 or 1,280 × 800, scaled to fit the preview. **Open mock** opens the full interactive example. The address retains the selected state, filters, size and theme.
+- **Copy state name** gives the exact label for the [Magic Patterns dashboard selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj). With scripting disabled the index still lists all 988 files.
 
 ## Reference
 
-The [Magic Patterns prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT) defines the visible UI. The `prototype` entries in [manifest.json](manifest.json) map its named starting views to static files. Other examples capture interactions or illustrate additional states with the same components. These HTML files never contact Tutti or submit work.
+The [Magic Patterns prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT) defines the visible UI. Each `prototype` entry in [manifest.json](manifest.json) maps a named state to one HTML example. Both designs simulate the owner workflows with fictional data. Neither sends a command to Tutti.
 
 The Home lab board uses Studio, Air, Mini and Pro. At 10:15 UTC on 22 December 2026, workflow #34 is waiting for capacity. Review follows #30, Generate release notes. The example catalog includes Build v3.4, Test v2.1 and Test v2.0.
 
-The [Factory walkthrough](../design-iterations/057-factory.md) compares two separate fictional ledgers. Loft, Desk and Spare are read-only Tutti peers. Arrow keys inspect the plot, Enter shows a row, and the outcome key filters recent jobs. Use [Inspect sample](pages/live/factory-arrival.html) to hold the report through an arrival. The [inspection guide](../design-iterations/078-factory-inspection.md) covers timing, source expiry and the three capacity readings.
-
-[Choose a board](dialogs/boards/default.html) supports searching, selecting and creating fictional examples. Only the selected example name travels with this tab when browser session storage is available. Signing out clears it. Use sample names. Saving an issue or completing pairing here opens an illustrative record with fixed text. The interactive design retains edits until it is reset.
+The [Factory walkthrough](../design-iterations/057-factory.md) compares two fictional ledgers. Loft, Desk and Spare are read-only Tutti peers. Use arrow keys to inspect the plot, Enter to locate a row and the outcome key to filter recent jobs. [Hold the report](pages/live/factory-arrival.html) through a new arrival or [inspect discovery and expiry](../design-iterations/078-factory-inspection.md).
 
 ## Open questions and assumptions
 
-The prototype exposes owner sign-in and session errors. It has no password reset, dedicated settings, notification center or standalone HTTP error routes. The gallery keeps access errors on sign-in, settings in the layout editor and messages in the existing notification strip. The mocks freeze timers and show state transitions through links. Gallery controls sit outside the product.
+Use fictional values throughout. Where browser storage is available, the tab can retain a sample board name, selection and command choices for navigation. Saved layout and metric settings can persist across reloads under the demo board name. Use **Restore all tiles** and **Save layout** to reset the arrangement. Some examples open a prewritten receipt or historical record to make the next check repeatable.
+
+Loading, error and recovery examples can hold a state for inspection. Playback, connection recovery and the incoming Factory report also have timed demonstrations. A protected request, session denial or stale read is a local simulation. The examples provide no standalone password reset, settings or HTTP error routes. The prototype uses the existing sign-in screen, layout editor and notification strip.
 
 ## Visual checks
 
@@ -1014,9 +1022,11 @@ The state selector in [Magic Patterns](https://www.magicpatterns.com/os/dwmg5h7u
 
 ## Check the gallery
 
-Run these commands from the repository root with Playwright and Chromium installed. The screenshot output stays outside the repository.
+Run these commands from the repository root with Playwright and Chromium installed. The screenshot output stays outside the repository. After changing a state, [gallery template](../../tools/design-gallery.html) or review entry, run `node tools/build-design-gallery.mjs` to refresh the searchable index. The generator reads the manifest and the review notes. It checks numbering, acceptance criteria, state names and the presence of each linked file. If you regenerate the coverage matrix with `check_mocks.py --write`, run the gallery generator afterward to restore the interactive index.
 
 ```sh
+node tools/build-design-gallery.mjs --check
+node --test tests/design-gallery.test.mjs
 python3 .agents/skills/writing-html-mocks/scripts/check_mocks.py docs/mocks
 python3 .agents/skills/writing-html-mocks/scripts/screenshot_mocks.py docs/mocks --out "${TMPDIR:-/tmp}/tutti-mocks"
 npm run test:design
