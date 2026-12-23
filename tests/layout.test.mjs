@@ -70,7 +70,8 @@ test('independent metric order and validation',async t=>{
 test('accept 500 scoped metrics, reject 501 and unknown fields',async t=>{
  const {DatabaseSync}=await import('node:sqlite')
  const {db,post}=await owner(t)
- const store=new DatabaseSync(db)
+ // The signed-in dashboard can refresh while this fixture seeds the machines.
+ const store=new DatabaseSync(db,{timeout:3000})
  const insert=store.prepare("INSERT INTO machines(id,board,name,digest) VALUES(?,'home','Fixture',?)")
  const metrics=[]
  for(let i=0;i<250;i++){

@@ -7,7 +7,8 @@ import {owner,pair} from './server.mjs'
 import {DatabaseSync} from 'node:sqlite'
 test('archive pages, earlier baseline and numeric buckets',async t=>{
  const host=await owner(t),m=await pair(host)
- const db=new DatabaseSync(host.db)
+ // The signed-in dashboard can refresh while this fixture seeds the archive.
+ const db=new DatabaseSync(host.db,{timeout:3000})
  const start=Date.now()-10000
  const insert=db.prepare('INSERT INTO observations VALUES(?,?,?,?,?,?,?)')
  for(let i=-1;i<235;i++){
