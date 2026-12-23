@@ -51,3 +51,30 @@ test('every chapter has a linked, separate narration recording', () => {
     assert.ok(guide.includes('](' + path + ')'))
   }
 })
+
+test('each spoken idea gets an edit and every capture has a close look in a chapter', async () => {
+  const { script } = await import('../tools/video-audio/speech.mjs')
+  const { pictures, story, cut } = await import('../tools/video-build/edit.mjs')
+  const detail = new Set()
+  for (const name of episodes()) {
+    const { number, takes } = script(join(root, name))
+    const cues = story[number]
+    assert.equal(cues.length, takes.length, name)
+    for (const cue of cues) {
+      assert.ok(cue.title.length && cue.scene.length)
+      for (const id of cue.pictures) {
+        assert.ok(pictures[id], id)
+        if (number !== '01' && cue.scene !== 'mosaic') detail.add(id)
+      }
+    }
+  }
+  assert.equal(Object.keys(pictures).length, 48)
+  assert.deepEqual(detail, new Set(Object.keys(pictures)))
+  const spot = cut({ number: '01', frames: 1800, outro: 1671, takes: [0,257,579,900,1157,1543].map(f => ({f})) })
+  assert.deepEqual(spot.map(shot => shot.frame), [0,84,131,199,257,415,515,579,643,739,836,900,964,1013,1157,1286,1414,1543,1671])
+  assert.equal(spot.at(-1).end, 1800)
+  for (const [i, shot] of spot.entries()) {
+    assert.ok(shot.frame < shot.end)
+    if (i) assert.equal(spot[i - 1].end, shot.frame)
+  }
+})

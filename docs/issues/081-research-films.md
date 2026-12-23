@@ -25,3 +25,5 @@ The [viewing order](../videos/README.md) maps each chapter to the experiment or 
 The [soundtrack checks](../../tools/video-audio/test_mix.py) first failed without a mixer. Four cases now cover release timing, overlap, song boundaries and stereo limiting. An independent rebuild of the first mix reproduced the same 60 seconds of audio byte for byte.
 
 The audio delivery check first failed with a missing MP3. All nine separate narration tracks are linked from the viewing order. The 110 individual readings were recorded through the Hugging Face APIs. Their edited durations total 18 minutes. The scripts and the source library stand on their own for readers who prefer text.
+
+The [edit map](../../tools/video-build/edit.mjs) assigns each paragraph to a visual and each study image to a chapter. Its offline acceptance check failed before the edit existed. The [camera guide](../../tools/video-build/README.md) covers the 3D sets. Three frames of every camera were rendered and reviewed during development.
