@@ -1,0 +1,9 @@
+:host {display:block; min-inline-size:0}
+.console__head {padding-inline-end:var(--space-12)}
+.job-count__metric-head strong {font-size:var(--font-size-lg)}
+.job-count__reported, .job-count__table {overflow-wrap:anywhere}
+.job-count__plot {margin-inline:var(--space-2)}
+.job-count__plot svg {left:0; width:100%}
+.job-count__sample {max-width:100%; overflow-wrap:anywhere}
+.job-count__table th:first-child {width:26%}
+.job-count__table {min-width:25rem}

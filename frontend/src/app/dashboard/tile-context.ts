@@ -1,5 +1,5 @@
 import {Tile} from './tile';
-import {Sample} from './sample';
+import type {countHistory} from '../job-counts/count-history';
 
 export interface TileContext {
   tile:Tile;
@@ -8,7 +8,7 @@ export interface TileContext {
   maximized:boolean;
   review:boolean;
   time:number;
-  points:(Sample & {active:number;waiting:number;localActive:number;localWaiting:number})[];
+  history:(source?:string)=>ReturnType<typeof countHistory>;
   focus():void;
   maximize():void;
   restore():void;

@@ -34,7 +34,13 @@ try {
     const chart = tile.getByRole('img', { name: /Job counts over time/ })
     await chart.waitFor()
     await tile.getByText(at(value === a.id ? 360 : 15), { exact: false }).first().waitFor()
-    console.log(label, await tile.locator('.console__inset > p').innerText(), await tile.locator('.dashboard__legend').innerText())
+    const active = tile.locator('[data-count-metric="active"]')
+    const waiting = tile.locator('[data-count-metric="waiting"]')
+    const status = {all:'Partial',first:'Stale',second:'Current'}[label]
+    await active.locator('[data-status="'+status+'"]').waitFor()
+    if (label !== 'first') assert.match(await active.innerText(), /Active 0/)
+    assert.match(await waiting.innerText(), /No measurement/)
+    console.log(label, await active.innerText(), await waiting.innerText())
     await tile.screenshot({ path: output + '/counts-' + label + '.png', animations: 'disabled' })
     await host.click('Table')
     const rows = page.getByRole('region', { name: 'Job count history' }).locator('tbody tr')
@@ -56,7 +62,9 @@ try {
     await instant.fill(timestamp)
     await instant.press('Tab')
     await page.getByText(timestamp, { exact: true }).first().waitFor()
-    console.log('Seconds since first source reported', elapsed, await tile.locator('.console__inset > p').innerText())
+    const reading = await tile.locator('[data-count-metric="active"]').innerText()
+    assert.match(reading, elapsed <= 120 ? /Current/ : /Stale/)
+    console.log('Seconds since first source reported', elapsed, reading)
   }
 } finally {
   for (const fn of cleanup.reverse()) await fn()

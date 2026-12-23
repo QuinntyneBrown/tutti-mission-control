@@ -48,6 +48,7 @@ export class Workspace {
   eventTime=signal('');
   samples=signal<Sample[]>([]);
   updated=signal('');
+  now=signal(Date.now());
   share=signal(false);
   history=signal<Entry[]>([]);
   key=signal('');
@@ -94,7 +95,8 @@ export class Workspace {
   constructor(){
     void this.init();
     const timer=setInterval(()=>{if(this.board()&&!this.review.interval()) void this.refresh()},5000);
-    inject(DestroyRef).onDestroy(()=>clearInterval(timer));
+    const clock=setInterval(()=>this.now.set(Date.now()),1000);
+    inject(DestroyRef).onDestroy(()=>{clearInterval(timer); clearInterval(clock)});
   }
   async init(){
     try {

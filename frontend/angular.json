@@ -55,6 +55,7 @@
               "../docs/design-system/tokens/tokens.css",
               "../docs/design-system/assets/components.css",
               "../docs/design-system/assets/mission-control.css",
+              "../docs/design-system/assets/job-count.css",
               "src/styles.scss"
             ]
           },

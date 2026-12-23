@@ -1,6 +1,6 @@
 # 086 — Show which reports contribute to each job count
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
 
 ## Goal
 
@@ -26,9 +26,15 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 4. HTML mocks match the design (UI)
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing with a green `npm test`
-- [ ] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing with a green `npm test`
+- [x] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
 
 ## Notes
 
 Part of [085 Apply the five monitoring study findings](085-monitoring-evidence.md). Verify the [research reproduction](../research/mission-control/changes.md) on the compiled dashboard.
+
+## Verification
+
+The [compiled dashboard tests](../../tests/count-coverage.test.mjs) first reproduced a current-looking two and a fabricated Waiting zero. The [two-source check](../../tools/research/check-freshness.mjs) now shows a partial zero, an excluded two and no Waiting measurement. A single source stays current at 120 seconds and becomes stale at 121. Tests cover the reverse crossing, independent tiles, tied state reports, machine selection, Live expiry between polls, and keyboard inspection across Chart and Table.
+
+The board has no registry of expected numeric reporters. The unfiltered reading therefore gives the current report count and stale exclusions without claiming fleet coverage. The machine filter identifies one expected source. Tracked jobs and measurements are selectable independently.

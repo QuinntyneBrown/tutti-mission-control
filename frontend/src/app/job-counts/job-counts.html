@@ -1,0 +1,124 @@
+<div class="console__head">
+  <h2 class="panel__title">Job counts</h2>
+  <div class="segmented" role="group" aria-label="Display job counts">
+    <button class="segmented__option" [attr.aria-pressed]="!table()" (click)="table.set(false)">Chart</button>
+    <button class="segmented__option" [attr.aria-pressed]="table()" (click)="table.set(true)">Table</button>
+  </div>
+</div>
+<div class="job-count__body">
+  @let point = reading();
+  @if (!loaded()) { <p>Loading</p> }
+  @else if (!history().rows.length || !point) { <p>Missing</p><span class="text-caption">No measurements in this selection.</span> }
+  @else {
+    <div class="job-count__values">
+      @for (metric of metrics; track metric) {
+        @let value = point[metric];
+        <div class="job-count__metric" [attr.data-count-metric]="metric">
+          <div class="job-count__metric-head">
+            <span class="job-count__chip"></span>
+            <strong>{{metric | titlecase}} {{value.value ?? '—'}}</strong>
+          </div>
+          <span class="job-count__hint" [attr.data-status]="value.status">
+            {{value.status}} @if(value.coverage){ · {{value.coverage}}}
+            @if (history().measured && value.latest!=null) {
+              <time class="job-count__reported mono">{{iso(value.latest)}}</time>
+            }
+          </span>
+        </div>
+      }
+    </div>
+    <div class="job-count__basis">
+      <span>{{history().measured ? 'Machine reports' : 'Tracked jobs'}}</span>
+      <button [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">Count details</button>
+    </div>
+    @if (expanded()) {
+      <div class="job-count__evidence" role="region" aria-label="Count details" tabindex="0">
+        @if (history().measured) {
+          <p>Each metric uses its latest reading per source. Readings older than 120 seconds are excluded.</p>
+        } @else {
+          <p>Running counts as active. Queued and blocked jobs count as waiting. Each job keeps its last reported state through silence.</p>
+        }
+        <ul class="job-count__list">
+          @for (row of evidence(); track row.sequence) {
+            @let source = row.data.source;
+            <li [attr.data-count-reporter]="source" [attr.data-count-job]="row.data.job || null">
+              <strong>{{sources().get(source) ?? 'Recorded source'}} · <bdi class="mono">{{source}}</bdi></strong>
+              @if (history().measured) {
+                <span>{{row.data.key | titlecase}} · {{row.data.value['count']}} {{row.data.value['count']===1?'job':'jobs'}} ·
+                  {{point.time-row.time > freshness ? 'Stale · excluded' : 'Current'}}</span>
+              } @else {
+                <span>{{row.data.job}} · {{row.data.value['status']}} · Run {{row.data.run}}</span>
+              }
+              <time class="mono">{{row.data.at}}</time>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (table()) {
+      <div class="job-count__grid" tabindex="0" role="region" aria-label="Job count history">
+        <table class="job-count__table">
+          <thead><tr><th>UTC</th><th>Source</th><th>Active</th><th>Waiting</th>@if(!history().measured){<th>Queue wait</th>}</tr></thead>
+          <tbody>
+            @for (p of history().observed; track p.time) {
+              <tr>
+                <th><button class="job-count__sample" [attr.aria-pressed]="point.time===p.time" (click)="selected.set(p.time)">{{p.reports[0].data.at}}</button></th>
+                <td>@for (report of p.reports; track report.sequence) {
+                  <span class="job-count__sub">{{sources().get(report.data.source) || report.data.source}} {{report.data.job}}</span>
+                }</td>
+                @for (key of metrics; track key) {
+                  <td>{{p[key].value ?? '—'}}<span class="job-count__sub">{{p[key].status}} {{p[key].coverage}}</span></td>
+                }
+                @if(!history().measured){
+                  <td>@for (row of p.reports; track row.sequence) {
+                    <span class="job-count__sub">{{waits().get(row.sequence) ?? 'Unknown'}}</span>
+                  }</td>
+                }
+              </tr>
+            } @empty { <tr><td colspan="4">No new observations in this range.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="job-count__chart">
+        <div class="job-count__graph" role="slider" tabindex="0" aria-label="Inspect job counts"
+          aria-valuemin="0" [attr.aria-valuemax]="history().observed.length"
+          [attr.aria-valuenow]="index()<0?history().observed.length:index()"
+          [attr.aria-valuetext]="iso(point.time)+' · Active '+(point.active.value??point.active.status)+' · Waiting '+(point.waiting.value??point.waiting.status)"
+          (keydown)="navigate($event)" (click)="inspect($event)">
+          <div class="job-count__y" aria-hidden="true"><span>{{peak()}}</span><span style="top:100%">0</span></div>
+          <div class="job-count__plot">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Job counts over time. Select Table for exact values.">
+              @for (y of [0,50,100]; track y) {
+                <line x1="0" x2="100" [attr.y1]="y" [attr.y2]="y" vector-effect="non-scaling-stroke"/>
+              }
+              @for (line of lines(); track line.metric) {
+                @if(line.d){<path [attr.data-series-line]="line.metric" [attr.d]="line.d" vector-effect="non-scaling-stroke"/>}
+              }
+            </svg>
+            @for (line of lines(); track line.metric) {
+              @for (p of line.marks; track p.time) {
+                <span class="job-count__point" [attr.data-series-mark]="line.metric" [attr.data-selected]="point.time===p.time?'':null"
+                  [style.left.%]="x(p.time)" [style.top.%]="y(p[line.metric].value!)"></span>
+              }
+            }
+            <span class="job-count__marker" [style.left.%]="x(point.time)"></span>
+          </div>
+        </div>
+        <div class="job-count__time mono"><time>{{history().start | date:'HH:mm:ss':'UTC'}}</time>
+          <time>{{history().end | date:'HH:mm:ss':'UTC'}} UTC</time>
+        </div>
+      </div>
+    }
+    <div class="job-count__readout">
+      <div class="job-count__step">
+        <button class="btn btn--sm" aria-label="Earlier observation" [disabled]="!history().observed.length||index()===0"
+          (click)="move(index()<0?history().observed.length-1:index()-1)">‹</button>
+        <button class="btn btn--sm" aria-label="Later observation" [disabled]="index()<0||index()>=history().observed.length-1"
+          (click)="move(index()+1)">›</button>
+      </div>
+      <span class="mono" role="status">{{index()<0?'Through':'Selected'}} {{point.time | date:'HH:mm:ss':'UTC'}} UTC</span>
+      @if(index()>=0){<button class="btn btn--sm" (click)="selected.set(null)">Show latest</button>}
+    </div>
+  }
+</div>

@@ -6,32 +6,22 @@ import {Tile} from './tile';
 import {Layout} from './layout';
 import {Session} from '../session';
 import {Review} from './review';
-import {inject} from '@angular/core';
+import {JobCounts} from '../job-counts/job-counts';
+import {countHistory} from '../job-counts/count-history';
+import {inject,linkedSignal} from '@angular/core';
 import {Component,computed,input,model,output,signal} from '@angular/core';
 import {Item} from '../workspace/item';
 import {Machine} from '../workspace/machine';
 import {Sample} from './sample';
 
 @Component({
-  imports:[FactoryPeers,NgComponentOutlet],
+  imports:[JobCounts,FactoryPeers,NgComponentOutlet],
   selector:'app-dashboard',
   host:{'(document:keydown.escape)':'restore()'},
   templateUrl:'./dashboard.html',
   styleUrl:'./dashboard.scss'
 })
 export class Dashboard {
-  metrics=['active','waiting'] as const;
-  color(metric:string){return metric==='active'?'var(--color-brand)':'var(--color-warning-icon)'}
-  x(time:number){return 600*(1-(this.reference()-time)/(this.range()*60000))}
-  y(count:number){return 155-150*count/this.peak()}
-  line(metric:'active'|'waiting'){
-    let previous=0;
-    return this.visible().map(p=>{
-      const point=(p.time-previous>120000?'M'+this.x(p.time)+' ':'H'+this.x(p.time)+'V')+this.y(p[metric]);
-      previous=p.time;
-      return point;
-    }).join(' ');
-  }
   configuring=signal('');
   draft=signal<string[]>([]);
   options=computed(()=>['active','waiting',...this.machines().flatMap(m=>['active:'+m.id,'waiting:'+m.id])]);
@@ -58,7 +48,7 @@ export class Dashboard {
   }
   context(tile:Tile):TileContext{
     return {tile,label:this.registry.entries.get(tile.type)!.label,editing:this.editing(),maximized:this.maximized()===tile.id,
-      time:this.reference(),review:!!this.review.interval(),points:this.visible(),
+      time:this.reference(),review:!!this.review.interval(),history:this.histories(),
       focus:()=>document.getElementById('zoom-'+tile.id)?.focus(),maximize:()=>this.maximized.set(tile.id),
       restore:()=>this.restore(),remove:()=>{if(this.editing())this.remove(tile.id)}};
   }
@@ -144,35 +134,36 @@ export class Dashboard {
   machine=signal('');
   range=signal(15);
   target=signal<Machine|null>(null);
-  reference=computed(()=>this.review.interval()?this.review.time():Date.parse(this.updated()));
+  now=input.required<number>();
+  reference=computed(()=>this.review.interval()?this.review.time():Math.max(this.now(), Date.parse(this.updated())||0));
   runs=computed(()=>this.items().filter(i=>i.status!=='Backlog'&&Date.parse(i.created)<=this.reference()&&
     (!this.scope()||(i.claimant??i.machine)===this.scope())&&(!this.runId()||i.id===this.runId())).map(i=>this.review.interval()?{...i,status:
       this.review.data().filter(e=>e.time<=this.reference()&&e.data.run===i.id&&e.data.key==='state')
         .at(-1)?.data.value['status']?.toString()??'Unconfirmed'}:i));
   scoped=computed(()=>this.source().filter(s=>s.time<=this.reference()&&
     (!this.scope()||s.data.source===this.scope())&&(!this.runId()||s.data.run===this.runId())));
-  points=computed(()=>{
-    const jobs=new Map<string,string>();
-    const counts=new Map<string,number>();
-    const queued=new Map<string,number>();
-    return this.scoped().map(s=>{
-      const {source,job,key,value}=s.data;
-      if(key==='state')jobs.set(source+':'+job,String(value['status']));
-      else counts.set(source+':'+key,Number(value['count']));
-      for(const metric of ['active','waiting']){
-        if(key==='state')counts.set(source+':'+metric,[...jobs].filter(([id,state])=>
-          id.startsWith(source+':')&&(metric==='active'?state==='Running':['Queued','Blocked'].includes(state))).length);
-      }
-      const total=(metric:string)=>[...counts].reduce((n,[k,v])=>n+(k.endsWith(':'+metric)?v:0),0);
-      const id=source+':'+job;
-      if(['Queued','Blocked'].includes(String(value['status']))&&!queued.has(id))queued.set(id,s.time);
-      const wait=value['status']==='Running'&&queued.has(id)?(s.time-queued.get(id)!)/1000+' s':'Unknown';
-      if(value['status']==='Running')queued.delete(id);
-      return {...s,wait,localActive:counts.get(source+':active')??0,localWaiting:counts.get(source+':waiting')??0,active:total('active'),waiting:total('waiting')};
-    });
+  start=computed(()=>Math.max(this.review.interval()?.start??0,this.reference()-this.range()*60000));
+  visible=computed(()=>this.scoped().filter(p=>p.time>=this.start()));
+  hasJobs=computed(()=>this.scoped().some(s=>s.data.key==='state'));
+  hasReports=computed(()=>this.scoped().some(s=>s.data.key!=='state'));
+  basis=linkedSignal(()=>{
+    const jobs=this.hasJobs(), reports=this.hasReports();
+    return reports&&!jobs?'reports':'jobs';
   });
-  visible=computed(()=>this.points().filter(p=>p.time>=Math.max(this.review.interval()?.start??0,this.reference()-this.range()*60000)));
-  peak=computed(()=>Math.max(1,...this.visible().map(p=>Math.max(p.active,p.waiting))));
+  histories=computed(()=>{
+    const rows=this.scoped(), start=this.start(), end=this.reference();
+    const measured=this.basis()==='reports', scope=this.scope();
+    const cache=new Map<string,ReturnType<typeof countHistory>>();
+    return (source='')=>{
+      if(!cache.has(source)){
+        const matching=source?rows.filter(row=>row.data.source===source):rows;
+        cache.set(source,countHistory(matching,start,end,measured,!!(source||scope)));
+      }
+      return cache.get(source)!;
+    };
+  });
+  history=computed(()=>this.histories()());
+  countScope=computed(()=>JSON.stringify([this.scope(),this.runId(),this.basis(),this.review.interval(),this.review.interval()?this.review.time():null,this.range()]));
   filter(id:string){this.machine.set(id);this.selected.set('');this.target.set(null)}
   claims(id:string){return this.items().filter(i=>i.claimant===id&&['Claimed','Running'].includes(i.status)).length}
 }

@@ -1,2 +1,4 @@
-:host { display:block; }
-.metric__bars{display:flex;height:6rem;align-items:end;gap:var(--space-1)} .metric__bars span{background:var(--color-brand);flex:1}
+:host {display:block}
+.metric__bars {display:flex; block-size:var(--space-24); align-items:end; gap:var(--mission-1)}
+.metric__bars span {background:var(--color-fg-accent); flex:1; min-block-size:var(--mission-2)}
+.table {overflow-wrap:anywhere}

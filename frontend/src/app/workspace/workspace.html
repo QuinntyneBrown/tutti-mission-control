@@ -38,7 +38,7 @@
     </div>
   }@else{
     @for(id of [current.id];track id){
-      <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [samples]="samples()" [updated]="updated()"
+      <app-dashboard [board]="current.id" [items]="items()" [machines]="machines()" [samples]="samples()" [now]="now()" [updated]="updated()"
         [(selected)]="selected" (inspect)="inspect($event)" (eventTime)="eventTime.set($event)">
         <ng-container *ngTemplateOutlet="navigation"/>
         @if(!review.interval()){

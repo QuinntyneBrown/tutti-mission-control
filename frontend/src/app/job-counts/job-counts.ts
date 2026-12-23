@@ -1,0 +1,98 @@
+import { Component, computed, input, linkedSignal, model, signal } from '@angular/core';
+import { DatePipe, TitleCasePipe } from '@angular/common';
+import { Machine } from '../workspace/machine';
+import { countEvidence, countHistory, freshness, isWaiting, jobKey, metrics } from './count-history';
+
+@Component({
+  selector: 'app-job-counts',
+  imports: [DatePipe, TitleCasePipe],
+  templateUrl: './job-counts.html',
+  styleUrl: './job-counts.scss',
+  host: { class: 'job-count' },
+})
+export class JobCounts {
+  readonly history = input.required<ReturnType<typeof countHistory>>();
+  readonly scope = input.required<string>();
+  readonly machines = input.required<Machine[]>();
+  readonly loaded = input.required<boolean>();
+  readonly table = model.required<boolean>();
+  readonly expanded = signal(false);
+  readonly metrics = metrics;
+  readonly freshness = freshness;
+  readonly selected = linkedSignal({
+    source: () => this.scope(),
+    computation: (): number | null => null,
+  });
+  readonly index = computed(() => this.history().observed.findIndex(p => p.time === this.selected()));
+  readonly reading = computed(() => this.history().observed[this.index()] ?? this.history().latest);
+  readonly sources = computed(() => new Map(this.machines().map(m => [m.id, m.name])));
+  readonly evidence = computed(() => countEvidence(this.history().rows, this.reading()!.time));
+  readonly peak = computed(() => this.history().path.reduce((peak,p) =>
+    Math.max(peak,p.active.value ?? 0,p.waiting.value ?? 0), 1));
+
+  // The latest state is retained until a new observation. A numeric expiry breaks the line.
+  readonly lines = computed(() => this.metrics.map(metric => {
+    let connected = false;
+    const segments: string[] = [];
+    for (const point of this.history().path) {
+      const value = point[metric].value;
+      const x = this.x(point.time);
+      if (connected) segments.push('H' + x);
+      if (value !== null) segments.push((connected ? 'V' : 'M' + x + ' ') + this.y(value));
+      connected = value !== null;
+    }
+    const marks = this.history().observed.filter(p =>
+      p.reports.some(s => s.data.key === metric || s.data.key === 'state'));
+    return {metric, d:segments.join(' '), marks};
+  }));
+
+  readonly waits = computed(() => {
+    const entries = new Map<string,number>();
+    const elapsed = new Map<number,string>();
+    for (const row of this.history().rows) {
+      const key = jobKey(row);
+      const state = row.data.value['status'];
+      if (state === 'Queued' && !entries.has(key)) entries.set(key,row.time);
+      if (state === 'Running' && entries.has(key)) elapsed.set(row.sequence,(row.time-entries.get(key)!)/1000+' s');
+      if (!isWaiting(state) || state === 'Blocked') entries.delete(key);
+    }
+    return elapsed;
+  });
+
+  x(time: number) {
+    const {start,end} = this.history();
+    return 100 * (time-start) / Math.max(end-start,1);
+  }
+  y(value: number) { return 100 - 100 * value / this.peak(); }
+  iso(time: number) { return new Date(time).toISOString(); }
+
+  move(index: number) {
+    const rows = this.history().observed;
+    this.selected.set(rows[Math.max(0, Math.min(rows.length-1, index))]?.time ?? null);
+  }
+  inspect(event: MouseEvent) {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const position = 100*(event.clientX-box.left)/box.width;
+    let nearest = Infinity, time: number | null = null;
+    for (const point of this.history().observed) {
+      const distance = Math.abs(this.x(point.time)-position);
+      if (distance < nearest) {
+        nearest = distance;
+        time = point.time;
+      }
+    }
+    this.selected.set(time);
+  }
+  navigate(event: KeyboardEvent) {
+    const last = this.history().observed.length-1;
+    const index = this.index();
+    switch(event.key) {
+      case 'Home': this.move(0); break;
+      case 'End': this.move(last); break;
+      case 'ArrowLeft': case 'ArrowDown': this.move(index < 0 ? last : index-1); break;
+      case 'ArrowRight': case 'ArrowUp': this.move(index+1); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+}

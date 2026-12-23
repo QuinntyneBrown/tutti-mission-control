@@ -16,7 +16,7 @@ Let an owner verify a count, locate a failure, explain a delay and inspect one r
 
 ## Slices
 
-- [ ] [086 Show which reports contribute to each job count](086-count-coverage.md)
+- [x] [086 Show which reports contribute to each job count](086-count-coverage.md)
 - [ ] [087 Reveal the selected failure at a shared instant](087-fault-selection.md)
 - [ ] [088 Explain blocked and queued time for each job](088-wait-phases.md)
 - [ ] [089 Hold a dated Factory sample during inspection](089-factory-sample.md)
