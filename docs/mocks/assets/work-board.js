@@ -105,7 +105,7 @@
   function inspect(template,source) {
     const shell = root.closest('.console__shell')
     const overlay = template.content.firstElementChild.cloneNode(true)
-    const controls = () => [...overlay.querySelectorAll('button:enabled,select:enabled,input:enabled,textarea:enabled,a[href],[tabindex="0"]')]
+    const controls = () => [...overlay.querySelectorAll('button:enabled,select:enabled,input:enabled,textarea:enabled,a[href],summary,[tabindex="0"]')]
       .filter(control => control.getClientRects().length)
     function close() {
       overlay.remove()
