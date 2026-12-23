@@ -79,7 +79,7 @@ test('the Tutti comparison includes the compiled Factory, Live and Review views 
 test('the chart guide links each worked example to a local figure and a working control', () => {
   const guide = readFileSync(study + '/charts.md', 'utf8')
   const page = readFileSync(study + '/examples.html', 'utf8')
-  for (const id of ['coverage', 'wait', 'peak']) {
+  for (const id of ['coverage', 'wait', 'peak', 'fault']) {
     assert.ok(guide.includes('](examples.html#' + id + ')'))
     assert.ok(page.includes('id="' + id + '"'))
     const file = 'figures/' + id + '.png'

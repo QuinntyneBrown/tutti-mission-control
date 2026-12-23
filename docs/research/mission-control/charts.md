@@ -1,6 +1,6 @@
 # Charts for a three-computer factory
 
-[Try the three examples](examples.html) · [Compare 45 screenshots](index.html) · [Read the Tutti measurements](tutti.md) · [View the original sources](screenshots/README.md)
+[Try the four examples](examples.html) · [Compare 45 screenshots](index.html) · [Read the Tutti measurements](tutti.md) · [View the original sources](screenshots/README.md)
 
 **Give each mark one meaning.** A job, an observation, an elapsed interval and an aggregate need different charts. Mixing them can make a gap look like downtime or a quiet computer look available. The figures here are synthetic teaching examples. The [Tutti captures](tutti.md) show the running application.
 
@@ -84,6 +84,22 @@ Check the mix before blaming a machine. With tests at 2 s and reviews at 20 s, a
 In [GitHub’s December 7 incident report](https://www.githubstatus.com/incidents/53t083fsgv4t), the later account places impact at 19:11–19:59 UTC. The first investigation update and the resolution were posted at 19:29 and 20:09. A band drawn from the posts would start 18 minutes late and end 10 minutes late. A short queue could also hide work which had never entered it.
 
 For Tutti, place announcements at their own times. A reconstructed past interval may include evidence received later. Showing only what was known at an earlier time requires a separate receipt-time cutoff. [OpenTelemetry’s time fields](https://opentelemetry.io/docs/specs/otel/logs/data-model/) illustrate that an event and its observation need not coincide. Tutti adds its own service receipt time. The current [observation store](../../../backend/MissionControl.Api/Observations.cs) records receipt, but the archive response does not expose it in each row. Label the current view **Reconstructed by observation time**.
+
+## 6. Reveal a fault even when the count stays flat
+
+[![A level line at two active jobs meets a cursor at 10:00:55. B failed and C started at that instant. The B event is selected.](figures/fault.png)](examples.html#fault)
+
+[Step between the instants](examples.html#fault). These four state changes come from the [replay exercise](tutti.md#review--finish-the-jump-to-the-fault), shifted together to a shorter clock. Read the count after applying all changes at the same observation time. The table below also includes the final instant so it can serve as an answer key.
+
+| UTC | Sequence and change | Active after the instant | Waiting |
+| --- | --- | --- | --- |
+| 10:00:00 | 9 · D started | 2 · B and D | 1 · C |
+| 10:00:55 | 10 · B failed, 11 · C started | 2 · C and D | 0 |
+| 10:01:45 | 12 · E queued | 2 · C and D | 1 · E |
+
+**A change of zero in Active hides two job changes.** Drawing a dip between sequences 10 and 11 would suggest a measurable duration between them. Delivery order distinguishes the reports. It cannot establish that the failure caused the start. Keep both records and the failure marker even when numeric points are aggregated.
+
+The example uses one cursor like the [Yamcs archive](screenshots/yamcs-archive.png) and a separate event selection inspired by [F´](screenshots/fprime-events.png). **Jump to fault** selects B. Choosing C changes only the selected record. Previous and Next move to different instants. Try Enter on each button and check that the active jobs, event count and command status agree with the table. This is a research figure with one fault, independent of the product.
 
 ## Reading and access rules
 

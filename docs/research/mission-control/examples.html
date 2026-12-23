@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Three chart experiments · Tutti Mission Control</title>
+  <title>Four chart experiments · Tutti Mission Control</title>
   <link rel="stylesheet" href="../../design-system/tokens/tokens.css">
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="examples.css">
@@ -19,10 +19,10 @@
   <main class="examples">
     <div class="study__intro">
       <p>Research figures · Synthetic data · UTC</p>
-      <h1>Three ways a chart can mislead</h1>
-      <p>Move the clock, hide a boundary or reverse two readings. Each example shows what remains safe to say when the evidence changes.</p>
+      <h1>Four ways a chart can mislead</h1>
+      <p>Move the clock, hide a boundary, reverse two readings or inspect a fault. Each example shows what remains safe to say when the evidence changes.</p>
     </div>
-    <noscript>Enable JavaScript to use the controls. The <a href="tutti.md">walkthrough</a> describes the two dashboard cases.</noscript>
+    <noscript>Enable JavaScript to use the controls. The <a href="tutti.md">walkthrough</a> describes the dashboard cases.</noscript>
     <section class="example" id="coverage" aria-labelledby="coverage-title">
       <p class="example__byline">01 / Reading age</p>
       <h2 id="coverage-title">One fresh report can hide a stale one</h2>
@@ -83,6 +83,33 @@
       </div>
       <label class="example__option"><input type="checkbox" id="reverse"> Reverse the two middle readings</label>
       <p class="example__source">Values follow the <a href="../../../tests/archive.test.mjs">archive test</a>. Inspect the raw rows to learn which extreme occurred first.</p>
+    </section>
+    <section class="example" id="fault" aria-labelledby="fault-title">
+      <p class="example__byline">04 / Events at the same time</p>
+      <h2 id="fault-title">A flat count can hide a failure</h2>
+      <p>Step back, then jump to the fault. Choose each event at the cursor. The active count stays at two while the jobs behind it change.</p>
+      <div class="instant">
+        <div class="instant__controls" role="group" aria-label="Move between observation times">
+          <button id="earlier" type="button">Previous instant</button>
+          <button id="jump" type="button">Jump to fault</button>
+          <button id="later" type="button">Next instant</button>
+        </div>
+        <div class="instant__label" aria-hidden="true">Active jobs</div>
+        <div class="instant__plot" aria-hidden="true">
+          <div class="instant__line"><span>2</span></div>
+          <div class="instant__line"><span>1</span></div>
+          <div class="instant__line"><span>0</span></div>
+          <div class="instant__history"></div>
+          <div class="instant__cursor"></div>
+          <div class="instant__axis"><span>10:00:00</span><span>10:00:55</span><span>10:01:45</span></div>
+        </div>
+        <div class="instant__reading">
+          <strong id="fault-summary"></strong>
+          <div class="instant__events" role="group" aria-label="Select an event at this time"></div>
+          <p id="fault-selection" role="status" aria-atomic="true"></p>
+        </div>
+      </div>
+      <p class="example__source">Times shift a short excerpt of the <a href="tutti.md#review--finish-the-jump-to-the-fault">replay fixture</a> to 10:00 UTC. The command stays Claimed throughout. A job event alone cannot change it.</p>
     </section>
   </main>
 </body>

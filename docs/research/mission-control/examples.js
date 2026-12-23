@@ -108,3 +108,51 @@ find('#theme').addEventListener('click', event => {
 showCoverage()
 showPhases()
 showBucket()
+
+// The full fixture has eight earlier observations. Read the count after the entire group.
+const instants = [
+  { time: '10:00:00', offset: 0, active: 'B and D', events: [[9, 'D started']] },
+  { time: '10:00:55', offset: 55, active: 'C and D', events: [[10, 'B failed'], [11, 'C started']] },
+  { time: '10:01:45', offset: 105, active: 'C and D', events: [[12, 'E queued']] }
+]
+let index = 1
+function showInstant(next) {
+  if (!instants[next]) return
+  index = next
+  const { time, offset, active, events } = instants[index]
+  const here = position(offset, instants.at(-1).offset)
+  find('.instant__cursor').style.left = here
+  const history = find('.instant__history')
+  history.replaceChildren()
+  history.style.width = here
+  for (const point of instants.slice(0, index + 1)) {
+    mark(history, 'instant__point').style.left = position(point.offset, offset || 1)
+  }
+  find('#earlier').setAttribute('aria-disabled', String(index === 0))
+  find('#later').setAttribute('aria-disabled', String(index === instants.length - 1))
+  find('#fault-summary').textContent = time + ' UTC · 2 active · ' +
+    events.length + (events.length === 1 ? ' event' : ' events')
+  const choices = find('.instant__events')
+  choices.replaceChildren()
+  function inspect(button, sequence, label) {
+    for (const item of choices.children) item.setAttribute('aria-pressed', String(item === button))
+    const ordinal = Array.from(choices.children).indexOf(button) + 1
+    find('#fault-selection').textContent = time + ' UTC · Event ' + ordinal + ' of ' + events.length +
+      ' · ' + label + ' · Sequence ' + sequence + ' · Active jobs ' + active
+  }
+  for (const [sequence, label] of events) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    const tick = mark(button, 'instant__tick', '✓')
+    tick.setAttribute('aria-hidden', 'true')
+    button.append(label)
+    button.setAttribute('aria-pressed', 'false')
+    button.addEventListener('click', () => inspect(button, sequence, label))
+    choices.append(button)
+  }
+  inspect(choices.firstElementChild, ...events[0])
+}
+find('#earlier').addEventListener('click', () => showInstant(index - 1))
+find('#later').addEventListener('click', () => showInstant(index + 1))
+find('#jump').addEventListener('click', () => showInstant(1))
+showInstant(index)

@@ -27,7 +27,7 @@ The [offline comparison viewer](../research/mission-control/index.html) pairs sc
 
 The [separate count experiment](../../tools/research/check-freshness.mjs) found that fresh reports can conceal stale contributors and that a missing waiting series can appear as zero. The screenshot inventory failed until its three views were added. A second run confirmed the result and the single-source freshness boundary.
 
-The [chart selection guide](../research/mission-control/charts.md) includes three [interactive figures](../research/mission-control/examples.html). The tests first failed while the figures and guide were missing. The examples passed 52 checks for overflow, time-label overlap and the selected axe rules using both themes, the walkthrough widths plus 577 px, and two sets of controls. The data are synthetic.
+The [chart selection guide](../research/mission-control/charts.md) includes four [interactive figures](../research/mission-control/examples.html). The tests first failed while the figures and guide were missing. The examples passed 52 checks for overflow, time-label overlap and the selected axe rules using both themes, the walkthrough widths plus 577 px, and two sets of controls. The data are synthetic.
 
 The [narrow-screen comparison](../research/mission-control/screenshots/README.md#which-interactions-survive-at-360-pixels) covers five more touch captures. The [CSS trial](../research/mission-control/tutti.md#phone-layout-trial) measures three grid layouts at three widths. The offline inventory checks failed before the six captures were present. Only the disposable page receives temporary styles.
 
@@ -38,3 +38,5 @@ The [publisher recapture check](../research/mission-control/screenshots/README.m
 The [refresh experiment](../research/mission-control/tutti.md#what-changes-under-a-stationary-pointer) reproduced the change of job under a stationary pointer during ordinary polling. Both passes matched byte for byte. The inventory test first failed on the missing pair. The viewer checks above were repeated with these captures.
 
 The [occupancy example](../research/mission-control/workflows/README.md#measure-how-long-the-workers-were-occupied) distinguishes overlapping machine time from occupied slot time. Three offline tests first failed to load the missing helper, then verified the 77-second intersection, 322 slot-seconds and boundary cases.
+
+The [fourth experiment](../research/mission-control/examples.html#fault) keeps the total level while a job fails and a different one starts. The new test failed on the absent figure, then caught a changing accessible name. It now verifies stepping, selecting either record at one time, focus and both boundaries. The 52 checks above were repeated with both event selections.

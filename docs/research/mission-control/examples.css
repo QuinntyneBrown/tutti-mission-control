@@ -81,3 +81,36 @@
   .bucket__bar, .coverage__point { background: CanvasText; forced-color-adjust: none; }
   .coverage__presets button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+
+.instant__controls, .instant__events { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-block: var(--space-4); }
+.instant__controls button[aria-disabled="true"] { color: var(--color-fg-muted); border-style: dashed; cursor: default; }
+.instant__events button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-fg-on-accent); }
+.instant__tick { margin-right: var(--space-1); visibility: hidden; }
+.instant__events button[aria-pressed="true"] .instant__tick { visibility: visible; }
+.instant__label { font: var(--text-label); margin-top: var(--space-5); }
+.instant__plot { height: 5rem; position: relative; margin: var(--space-6) var(--space-8) var(--space-12); }
+.instant__line { position: absolute; width: 100%; border-top: 1px solid var(--color-border-strong); }
+.instant__line:nth-child(1) { bottom: 100%; }
+.instant__line:nth-child(2) { bottom: 50%; }
+.instant__line:nth-child(3) { bottom: 0; }
+.instant__line span, .instant__axis span { position: absolute; color: var(--color-fg-muted); font: var(--text-code); font-size: var(--font-size-xs); }
+.instant__line span { right: calc(100% + var(--space-3)); transform: translateY(-50%); }
+.instant__axis span { top: calc(100% + var(--space-2)); transform: translateX(-50%); }
+.instant__axis span:nth-child(2) { left: calc(100% * 55 / 105); }
+.instant__axis span:last-child { left: 100%; }
+.instant__cursor { position: absolute; top: calc(-1 * var(--space-3)); bottom: 0; border-left: 2px dashed var(--color-fg-default); }
+.instant__history { position: absolute; height: 3px; background: var(--color-brand); transform: translateY(-50%); }
+.instant__point { position: absolute; z-index: 1; top: 50%; width: var(--space-3); height: var(--space-3); border-radius: var(--radius-full); background: var(--color-brand); transform: translate(-50%, -50%); }
+.instant__reading { padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-bg-subtle); }
+.instant__reading strong { font: var(--text-h4); font-variant-numeric: tabular-nums; }
+.instant__reading p { font: var(--text-code); }
+@media (max-width: 36rem) {
+  .instant__axis span { font-size: var(--font-size-2xs); }
+  .instant__controls button { flex: 1 1 4rem; padding-inline: var(--space-1); }
+  .instant__reading { padding: var(--space-3); }
+  .instant__events button { flex-grow: 1; }
+}
+@media (forced-colors: active) {
+  .instant__history, .instant__point { background: CanvasText; forced-color-adjust: none; }
+  .instant__events button[aria-pressed="true"] { border: 2px solid Highlight; }
+}
