@@ -1,3 +1,5 @@
+import { measureColors } from './measure-colors.mjs'
+
 // Observations for the research report, not a conformance test or a product release gate.
 export async function measureDashboard(page, view) {
   if (!await page.evaluate(() => !!window.axe)) {
@@ -36,6 +38,7 @@ export async function measureDashboard(page, view) {
       })
       console.log(JSON.stringify({ view, color, width, height, ...result }))
     }
+    if (view === 'factory') await measureColors(page, color)
   }
   await toggle.click()
   await page.locator('.app[data-theme="dark"]').waitFor()

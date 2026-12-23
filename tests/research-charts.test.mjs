@@ -39,3 +39,14 @@ test('the chart examples distinguish a missing reading, a partial sum and an unk
   assert.match(await text('#raw-values'), /4, 2, 9, 5/)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
 })
+
+test('the contrast calculation composites opacity before comparing relative luminance', async () => {
+  const { contrast } = await import('../tools/research/measure-colors.mjs')
+  const white = [255, 255, 255]
+  const black = [0, 0, 0]
+  assert.equal(contrast(white, black), 21)
+  assert.equal(contrast(black, white), 21)
+  assert.equal(contrast(black, white, 0), 1)
+  assert.equal(contrast(white, black, 0.2).toFixed(2), '1.66')
+  assert.equal(contrast([232, 67, 42], [21, 20, 26]).toFixed(2), '4.59')
+})

@@ -23,6 +23,22 @@ These are observations from the compiled Angular application and .NET API at [f8
 
 For a changing list, keep selection local to the displayed snapshot. A row index can refer to a different job after refresh. Freeze inspection with a dated “new data available” control or clear the selection and explain the refresh. Never fabricate a durable identity from type and timestamp. [RecentJob](../../../backend/MissionControl.Api/RecentJob.cs) deliberately omits job IDs.
 
+### Which marks remain visible?
+
+The [color check](../../../tools/research/measure-colors.mjs) reads the browser’s resolved sRGB fills and panel backgrounds in the compiled fixture. It composites each mark at its computed opacity before calculating the [relative luminance ratio](https://www.w3.org/WAI/WCAG22/Techniques/general/G18). These are estimates for flat fills against the panel, rounded to two places. The columns headed Failed measure the same marks after applying that filter.
+
+| Mark | Dark · All | Light · All | Dark · Failed | Light · Failed |
+| --- | ---: | ---: | ---: | ---: |
+| Succeeded | 7.37 | 4.76 | 1.40 | 1.30 |
+| Failed | 4.59 | 4.94 | 4.59 | 4.94 |
+| Cancelled | 3.80 | 6.25 | 1.23 | 1.33 |
+| Running | 16.54 | 17.40 | 1.80 | 1.53 |
+| Queued and Blocked, each | 8.26 | 4.74 | 1.44 | 1.30 |
+
+**A visible square can still be ambiguous.** All six original fills clear 3:1 against the panel. Queued and Blocked use identical fill values in both themes. Filtering dims unrelated marks to 20% opacity. Keep distinct symbols and text. If the surrounding positions are important for comparing runs, retain a discernible outline for those positions. Distinguish the keyboard focus ring from the selected mark, including in forced colors.
+
+[W3C non-text contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) applies to necessary visual information relative to adjacent colors. These calculations do not address mark-to-mark contrast, antialiasing, interaction states, disabled controls, equivalent information in the table or the ability to distinguish outcomes by color alone. A conformance review needs those additional checks.
+
 ### Phone layout trial
 
 | Shipped layout · 20 columns | CSS trial · 10 columns |
