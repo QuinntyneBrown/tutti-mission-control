@@ -16,6 +16,12 @@ async function fixture(t,mode){
  const {page,post,url,db,child}=await owner(t)
  const token=randomUUID(),submitted=[]
  const local=createServer(async(req,res)=>{
+  if(mode?.factory && req.url!='/api/jobs?limit=1'){
+   assert.equal(req.headers.authorization,undefined)
+   if(req.url==='/api/node')return res.end(JSON.stringify({cpu:24,slots:4,accepting:true}))
+   if(req.url==='/api/jobs?limit=100')return res.end(JSON.stringify({items:mode.recent}))
+   if(req.url==='/api/metrics')return res.end(['running','blocked','queued','succeeded','failed','cancelled'].map((key,i)=>`jobs{status="${key}"} ${i}`).join('\n'))
+  }
   if(req.url==='/api/peers'){
    assert.equal(req.headers.authorization,undefined)
    if(mode.fail){res.statusCode=503;return res.end()}
@@ -154,4 +160,28 @@ test('Tutti peers are visible without pairing or granting assignment',async t=>{
  await run(discover)
  assert.equal((await read('')).machines[0].peers,null)
  assert.equal(submitted.length,1)
+})
+
+// L2-010 AC10–12
+test('opt-in factory dashboard shows real readings without job content',async t=>{
+ const mode={factory:true,peers:[],recent:[{kind:'test',status:'Succeeded',createdAt:new Date().toISOString(),
+  title:'private-title',jobId:'private-id',repository:'private-repo',prompt:'private-prompt'}]}
+ const {run,page,read}=await fixture(t,mode)
+ await run()
+ assert.equal((await read('')).machines[0].factory,null)
+ const config={DISPATCH_FACTORY:'1',DISPATCH_PEERS:'1'}
+ await run(config)
+ const board=await read('')
+ assert.equal(board.machines[0].factory.counts.succeeded,3)
+ assert.doesNotMatch(JSON.stringify(board),/private-/)
+ await page.reload()
+ await page.getByText('24%',{exact:true}).waitFor()
+ await page.getByLabel('Filter recent jobs').selectOption('Failed')
+ await page.getByText('No matching jobs').waitFor()
+ await page.getByRole('button',{name:'Live',exact:true}).click()
+ await page.getByRole('heading',{name:'Job counts'}).waitFor()
+ mode.recent=[]
+ await run(config)
+ await page.reload()
+ await page.getByText('No recent jobs',{exact:true}).first().waitFor()
 })

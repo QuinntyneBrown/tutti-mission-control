@@ -4,6 +4,9 @@
       <button class="btn" (click)="returnLive()">Return to live</button>
     }@else{
       <div class="segmented">
+        @if(factories().length||view()==='Factory'){
+          <button class="segmented__option" [attr.aria-pressed]="view()==='Factory'" (click)="view.set('Factory')">Factory</button>
+        }
         @for(tab of ['Live','Board'];track tab){
           <button class="segmented__option" [attr.aria-pressed]="view()===tab" (click)="view.set(tab)">{{tab}}</button>
         }
@@ -15,7 +18,12 @@
   @if(disconnected()){
     <div class="console__filters" role="alert"><span>{{review.interval()?'Refresh failed':'Reconnecting'}}</span><button class="btn" (click)="review.interval()?returnLive():refresh()">Retry</button></div>
   }
-  @if(view()==='Board'){
+  @if(view()==='Factory'){
+    <div class="console__filters"><ng-container *ngTemplateOutlet="navigation"/>
+      <button class="btn btn--sm" [disabled]="blocked()" (click)="open('Run workflow');refresh()">Run workflow</button>
+    </div>
+    <app-factory-overview [sources]="disconnected()?[]:factories()"/>
+  }@else if(view()==='Board'){
     <div class="console__filters"><ng-container *ngTemplateOutlet="navigation"/>
       <button class="btn" [disabled]="blocked()" (click)="open('New issue')">New issue</button>
     </div>

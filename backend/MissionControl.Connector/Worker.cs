@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MissionControl.Api;
 
-internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? presence,Journal journal,string name,bool jobs,bool results)
+internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? presence,bool factoryEnabled,Journal journal,string name,bool jobs,bool results)
 {
     void Save(Checkpoint? checkpoint)=>journal["state"]=checkpoint==null?null:JsonSerializer.Serialize(checkpoint);
 
@@ -29,8 +29,10 @@ internal sealed class Worker(HttpClient board,HttpClient local,HttpClient? prese
         bool reachable;
         try { using var check=await local.GetAsync("/api/jobs?limit=1"); reachable=check.IsSuccessStatusCode; }
         catch(HttpRequestException){reachable=false;}
+        var activity = reachable && factoryEnabled && presence is not null ? FactoryReader.Read(presence) : null;
         using var ad=await board.PostAsJsonAsync("/machine/advertise",new {name,jobs,reachable,
             peers=reachable ? await ReadPeers() : null,
+            factory=activity is null ? null : await activity,
             workflows=templates.Select(w=>new {w.Key,w.Title,w.Inputs})});
         ad.EnsureSuccessStatusCode();
         if(!reachable)return;

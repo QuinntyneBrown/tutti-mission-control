@@ -21,7 +21,7 @@ internal sealed class MachineAccess(BoardStore store)
     internal static object List(SqliteConnection db,string board)
     {
         var cutoff = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
-        return db.Rows("SELECT id,name,jobs,contact,reachable,catalog,peers FROM machines WHERE board=$0", r =>
+        return db.Rows("SELECT id,name,jobs,contact,reachable,catalog,peers,factory FROM machines WHERE board=$0", r =>
         {
             var online = !r.IsDBNull(3) && r.GetInt64(3) >= cutoff;
             return new
@@ -29,6 +29,7 @@ internal sealed class MachineAccess(BoardStore store)
                 id = r.GetString(0), name = r.GetString(1), jobs = r.GetBoolean(2),
                 contact = r.IsDBNull(3) ? (DateTimeOffset?)null : DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(3)),
                 online,
+                factory = online && !r.IsDBNull(7) ? JsonSerializer.Deserialize<FactorySnapshot>(r.GetString(7)) : null,
                 peers = online && !r.IsDBNull(6) ? JsonSerializer.Deserialize<FactoryPeer[]>(r.GetString(6)) : null,
                 workflows = JsonSerializer.Deserialize<Workflow[]>(r.GetString(5)),
                 reachable = r.IsDBNull(4) ? (bool?)null : r.GetBoolean(4)
@@ -49,9 +50,11 @@ internal sealed class MachineAccess(BoardStore store)
         db.Column("machines","jobs","INTEGER DEFAULT 0");
         db.Column("machines","contact","INTEGER");
         db.Column("machines","reachable","INTEGER");
+        db.Column("machines","factory","TEXT");
         db.Column("machines","peers","TEXT");
         db.Column("machines","catalog","TEXT DEFAULT '[]'");
         app.MapPost("/machine/advertise",(Advertisement ad,HttpRequest request)=>{
+            if(ad.Factory is {} factory && !factory.Valid())return Results.BadRequest();
             if(ad.Peers is {} peers && !FactoryPeer.Valid(peers))return Results.BadRequest();
             var catalog=ad.Workflows??[];
             if(catalog.Any(w=>w==null||string.IsNullOrWhiteSpace(w.Key)||string.IsNullOrWhiteSpace(w.Title)
@@ -62,9 +65,10 @@ internal sealed class MachineAccess(BoardStore store)
             using var db=store.Open();
             return db.Write(()=>{
                 if(Authenticate(db,request) is not Machine m)return Results.StatusCode(403);
-                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4,catalog=$5,peers=$6 WHERE id=$0",
+                db.Run("UPDATE machines SET name=$1,jobs=$2,contact=$3,reachable=$4,catalog=$5,peers=$6,factory=$7 WHERE id=$0",
                     m.Id,ad.Name.Trim(),ad.Jobs,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ad.Reachable,JsonSerializer.Serialize(catalog),
-                    ad.Peers is null ? null : JsonSerializer.Serialize(ad.Peers));
+                    ad.Peers is null ? null : JsonSerializer.Serialize(ad.Peers),
+                    ad.Factory is null ? null : JsonSerializer.Serialize(ad.Factory));
                 return Results.NoContent();
             });
         });

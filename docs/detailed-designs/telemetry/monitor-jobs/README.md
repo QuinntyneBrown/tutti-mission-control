@@ -14,6 +14,8 @@ With `DISPATCH_PEERS=1`, the connector reads the local Tutti presence snapshot f
 
 Live and Machines group peers under the reporting machine. Track each row by node ID within its group. The same peer can be visible through several machines. Only a paired identity can claim work or be revoked. Tutti schedules execution.
 
+When explicitly enabled, the connector reads the local node, the six job status counters and the newest 100 jobs in parallel. A typed projection drops job content before advertising. Store one replaceable snapshot per connector. Hide snapshots after the same 60-second expiry as peer discovery. The Factory view selects one reporting connector at a time so a replicated ledger is never counted twice. The owner can still use Live for board-specific observations and Review for playback.
+
 The machine row shows server receipt time for the last check-in. An advertisement older than 60 seconds marks the connector offline. A separate local API check yields reachable, unreachable or unknown. A recent check-in can coexist with a failed local check.
 
 `JobSnapshot` holds the latest state for each tracked job, keyed by board, connector and local job reference. Running contributes to active. Queued and Blocked contribute to waiting. Completed and unrelated jobs contribute to neither. A queue interval ends at the recorded start. A missing endpoint produces Unknown. Selecting a waiting event locates its reason alongside count changes.

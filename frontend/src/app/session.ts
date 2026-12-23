@@ -12,7 +12,7 @@ export class Session {
       method:'POST',headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)
     });
     if(response.status===401 && path!=='login'){
-      this.message.set(this.state()==='owner'?'Session expired':'');
+      if(this.state()==='owner') this.message.set('Session expired');
       this.state.set('login');
     }
     if(response.status===403) this.state.set('denied');

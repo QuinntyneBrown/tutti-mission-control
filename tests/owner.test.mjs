@@ -31,8 +31,17 @@ test('owner login, origin checks, logout and expiry', async t => {
   assert.equal((await api.get(url+'/api/session')).status(),401)
   await signIn(password)
   await logout.waitFor()
+  await page.getByRole('heading',{name:'Home'}).waitFor()
   await page.context().clearCookies()
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  // Two checks can expire together while the dashboard is open.
+  let expired=0
+  const both=page.waitForResponse(r=>r.url()===url+'/api/session' && r.status()===401 && ++expired===2)
+  await page.evaluate(()=>{
+    window.dispatchEvent(new Event('focus'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  await both
+  await input.waitFor()
   await page.getByText('Session expired').waitFor()
   assert.equal(await logout.count(),0)
 })

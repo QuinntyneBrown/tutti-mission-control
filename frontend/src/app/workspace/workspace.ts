@@ -1,3 +1,4 @@
+import {FactoryOverview} from '../factory-overview/factory-overview';
 import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgTemplateOutlet} from '@angular/common';
 import {Review} from '../dashboard/review';
@@ -9,11 +10,11 @@ import {Session} from "../session";
 import {serializeSubmitWorkflow,serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
 import {Item} from './item';
 import {Board} from './board';
-import { Component, inject,output,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
+import { Component, computed, inject,output,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
 
 @Component({
   selector: "app-workspace",
-  imports: [FactoryPeers,Dashboard,NgTemplateOutlet],
+  imports: [FactoryOverview,FactoryPeers,Dashboard,NgTemplateOutlet],
   providers:[Review],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",
@@ -83,6 +84,7 @@ export class Workspace {
   boards=signal<Board[]>([]);
   board=signal<Board|null>(null);
   lanes=['Backlog','Ready','In progress','Finished'];
+  factories=computed(()=>this.machines().filter(m=>m.factory));
   view=signal('Live');
   modal=signal('');
   error=signal('');
@@ -132,10 +134,12 @@ export class Workspace {
         .sort((a,b)=>a.sequence-b.sequence).slice(-2000);
       this.disconnected.set(false);
       this.samples.set(merged.sort((a,b)=>a.time-b.time||a.sequence-b.sequence));
-      this.updated.set(new Date().toISOString());
+
       if(version!==this.generation)return;
       this.items.set(data.items);
       this.machines.set(data.machines);
+      if(!this.updated() && this.factories().length)this.view.set('Factory');
+      this.updated.set(new Date().toISOString());
       this.board.set(this.boards().find(b=>b.id===data.id)!);
     }catch{if(version===this.generation)this.disconnected.set(true)}
   }

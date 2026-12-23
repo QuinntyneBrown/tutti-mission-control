@@ -12,7 +12,7 @@
 | 8 | J01 · Dispatch | Recover interrupted work | Recover a lost claim or resume a known job without submitting it twice. Inspect uncertain submissions before retrying. | 100% | 2.5 | L2-003, L2-005 |
 | 9 | J02 · Monitoring and review | Isolate faults | Filter Events to failures and interruptions without changing counts. Open a fault at the affected run and time. | 100% | 1 | L2-011 |
 | 10 | J02 · Monitoring and review | Investigate a delay | Open Run details from Events, compare waiting reasons and durations with Job counts in Chart and Table, then clear the run filter. | 100% | 2 | L2-010, L2-011 |
-| 11 | J02 · Monitoring and review | Check a target | Compare last contact with local Tutti availability, capabilities and outstanding claims. Inspect Tutti peers and free slots. Filter the dashboard by machine. | 100% | 4 | L2-005, L2-010, L2-011 |
+| 11 | J02 · Monitoring and review | Check a target | Compare last contact with local Tutti availability, capabilities and outstanding claims. Inspect factory history, CPU load and slots. Filter the dashboard by machine. | 100% | 7 | L2-005, L2-010, L2-011 |
 | 12 | J01 · Dispatch | Save a new issue | Enter a title and description on Board and save the draft to Backlog without starting work. | 100% | 1 | L2-001 |
 | 13 | J01 · Dispatch | Move an issue to Ready | Open a draft, confirm its assignment and release it once as a prompt. | 100% | 1 | L2-001 |
 | 14 | J02 · Monitoring and review | Review a run offline | Open Review telemetry after the machine disconnects. Inspect the archived run paused at completion. | 100% | 2 | L2-012, L2-013, L2-015 |

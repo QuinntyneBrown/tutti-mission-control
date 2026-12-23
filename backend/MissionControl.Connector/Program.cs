@@ -30,9 +30,10 @@ if(journal["token"]==null)
 }
 board.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("Bearer",journal["token"]);
 // Peer presence is a local Tutti read. Keep job credentials on the job client.
-using var presence=Env("DISPATCH_PEERS")=="1" ? Client(local.BaseAddress!.GetLeftPart(UriPartial.Authority),true) : null;
+var factoryEnabled=Env("DISPATCH_FACTORY")=="1";
+using var presence=factoryEnabled || Env("DISPATCH_PEERS")=="1" ? Client(local.BaseAddress!.GetLeftPart(UriPartial.Authority),true) : null;
 if(presence is not null) presence.Timeout=TimeSpan.FromSeconds(2);
-var worker=new Worker(board,local,presence,journal,name,Env("DISPATCH_JOBS")=="1",Env("DISPATCH_RESULTS")=="1");
+var worker=new Worker(board,local,presence,factoryEnabled,journal,name,Env("DISPATCH_JOBS")=="1",Env("DISPATCH_RESULTS")=="1");
 do
 {
     try

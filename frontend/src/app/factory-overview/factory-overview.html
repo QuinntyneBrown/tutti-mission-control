@@ -1,0 +1,71 @@
+@if (data()) {
+  <div class="factory">
+    <app-factory-summary [sources]="sources()" [source]="source()" [(sourceId)]="sourceId"/>
+    <div class="factory__grid">
+      <section class="factory__panel">
+        <header><h2>Job activity</h2><span>Last {{jobs().length}} jobs</span></header>
+        @if (jobs().length) {
+          <div class="factory__matrix" aria-label="Outcomes from oldest to newest" (mouseleave)="inspected.set(null)">
+            @for (job of history(); track $index) {
+              <span [attr.data-state]="job.status" (mouseenter)="inspected.set($index)"
+                [class.factory__dim]="filter() && job.status!==filter()"></span>
+            }
+          </div>
+          <div class="factory__key">
+            @if (history()[inspected() ?? -1]; as hover) {
+              <span>{{hover.kind | titlecase}} · {{hover.status}} · {{hover.createdAt | date:'MMM d, HH:mm':'UTC'}} UTC · {{duration(hover)}}</span>
+            } @else {
+              <span>Oldest → Newest</span>
+              @for (s of states; track s) {
+                @if (statuses().has(s)) {<span><i [attr.data-state]="s"></i>{{s}}</span>}
+              }
+            }
+          </div>
+        } @else {<p>No recent jobs</p>}
+      </section>
+      <section class="factory__panel">
+        <header><h2>Computers</h2><span>CPU usage</span></header>
+        @for (pc of computers(); track $index) {
+          <div class="factory__computer">
+            <div><strong>{{pc.name}}</strong><small>{{pc.status | titlecase}} · {{pc.slots}} {{pc.slots===1?'slot':'slots'}}</small></div>
+            <div class="factory__meter"><div [style.width.%]="pc.cpu??0"></div></div>
+            <span class="mono">{{pc.cpu==null?'—':pc.cpu+'%'}}</span>
+          </div>
+        }
+      </section>
+      <section class="factory__panel factory__jobs">
+        <header><h2>Recent jobs</h2>
+          <select class="select select--sm" aria-label="Filter recent jobs" [value]="filter()" (change)="filter.set($any($event.target).value)">
+            <option value="">All outcomes</option>
+            @for(s of states;track s){<option [value]="s">{{s}}</option>}
+          </select>
+        </header>
+        <div class="factory__scroll" tabindex="0" role="region" aria-label="Recent factory jobs">
+          <table>
+            <thead><tr><th>Type</th><th>Status</th><th>Created · UTC</th><th>Duration</th></tr></thead>
+            <tbody>
+              @for (job of matching(); track $index) {
+                <tr><td>{{job.kind | titlecase}}</td><td><i [attr.data-state]="job.status"></i>{{job.status}}</td>
+                  <td>{{job.createdAt | date:'MMM d, HH:mm':'UTC'}}</td><td class="mono">{{duration(job)}}</td></tr>
+              } @empty {<tr><td colspan="4">{{jobs().length?'No matching jobs':'No recent jobs'}}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="factory__panel">
+        <header><h2>Job outcomes</h2><span>All finished jobs</span></header>
+        <div class="factory__outcomes">
+          <div class="factory__ring" [style.background]="ring()">
+            <div><strong>{{finished() | number}}</strong><small>Finished</small></div>
+          </div>
+          <div>
+            @for (outcome of outcomes();track outcome.label) {
+              <div class="factory__stat"><span><i [attr.data-state]="outcome.label"></i>{{outcome.label}}</span>
+                <strong>{{outcome.value | number}}</strong></div>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+} @else {<p class="empty">Factory data unavailable. Waiting for the next check-in.</p>}

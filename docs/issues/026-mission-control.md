@@ -1,6 +1,6 @@
 # 026 — Build Mission Control with Angular and .NET
 
-**Status:** Completed · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 64 days
+**Status:** Completed · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 67 days
 
 ## Goal
 
@@ -42,3 +42,4 @@ Dispatch work privately, follow execution live and review it offline. Deliver ea
 - [x] [050 Verify installation and recovery](050-delivery.md)
 - [x] [053 Open the local Mission Control board without sign-in](053-local-access.md)
 - [x] [054 Show Tutti factory peers in Mission Control](054-factory-peers.md)
+- [x] [055 Show live factory activity on the dashboard](055-factory-activity.md)
