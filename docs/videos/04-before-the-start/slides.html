@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before the start · Tutti Mission Control</title>
+  <link rel="stylesheet" href="../assets/slides.css">
+  <script defer src="../assets/slides.js"></script>
+</head>
+<body class="theater" data-video-number="04" data-video-title="Before the start" data-parts="Six minutes and forty-five seconds|The right drawing|Evidence for a decision" data-fps="30">
+  <header class="theater__bar">
+    <a class="theater__brand" href="../index.html" aria-label="Tutti Mission Control film library">
+      <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="5"/>
+        <g class="theater__nodes">
+          <circle cx="32" cy="12" r="7.5"/><circle cx="51.02" cy="25.82" r="7.5"/>
+          <circle cx="43.76" cy="48.18" r="7.5"/><circle cx="20.24" cy="48.18" r="7.5"/>
+          <circle cx="12.98" cy="25.82" r="7.5"/>
+        </g>
+      </svg>
+      <span>Tutti Mission Control</span>
+    </a>
+    <a class="theater__link" href="../index.html#film-04">All films<span aria-hidden="true"> ↗</span></a>
+  </header>
+  <main class="theater__main">
+    <div class="stage">
+      <div class="stage__heading">
+        <h1>Before the start</h1>
+        <span class="stage__info">Film 04 · 2:04</span>
+      </div>
+      <video class="stage__film" controls playsinline preload="metadata" width="1920" height="1080" aria-label="Before the start" poster="poster.jpg" src="04-before-the-start.mp4">
+        <a href="04-before-the-start.mp4">Open the film</a>
+      </video>
+      <p role="status" class="stage__error" hidden></p>
+      <progress class="stage__line" max="13" value="1" aria-label="Scene"></progress>
+      <div class="stage__inspect" hidden>
+        <button class="stage__play" type="button"><span aria-hidden="true">▶</span> Play scene</button>
+        <button class="stage__controls" type="button">Show video controls</button>
+      </div>
+      <section id="shot-1" data-part="0" data-frame="0" data-display="156" data-cue="Four hundred and five seconds to start a job. Do we buy another computer?" class="moment">
+        <div class="moment__part">Six minutes and forty-five seconds <span> / 01</span></div>
+        <h2>One long wait</h2>
+      </section>
+      <section id="shot-2" data-part="0" data-frame="177" data-display="361" data-cue="In our test, the Live table showed a single wait. Open the events and two very different intervals appear." class="moment" hidden>
+        <div class="moment__part">Six minutes and forty-five seconds <span> / 02</span></div>
+        <h2>The Live view</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/tutti/live.png">Tutti · Live</a></div>
+      </section>
+      <section id="shot-3" data-part="0" data-frame="386" data-display="570" data-cue="For four minutes and forty-five seconds, the job was blocked. Then it entered the queue. Two minutes later, it started." class="moment" hidden>
+        <div class="moment__part">Six minutes and forty-five seconds <span> / 03</span></div>
+        <h2>Blocked and queued</h2>
+      </section>
+      <section id="shot-4" data-part="0" data-frame="595" data-display="835" data-cue="Both phases count as waiting. Only the last two minutes were queued. Five minutes into the story, the queue clock reads just fifteen seconds." class="moment" hidden>
+        <div class="moment__part">Six minutes and forty-five seconds <span> / 04</span></div>
+        <h2>At five minutes</h2>
+      </section>
+      <section id="shot-5" data-part="0" data-frame="868" data-display="1165" data-cue="Remove the queue entry. We still know the total. Both individual durations become unknown. A retry, a cancellation or a second block needs its own history." class="moment" hidden>
+        <div class="moment__part">Six minutes and forty-five seconds <span> / 05</span></div>
+        <h2>Without a queue entry</h2>
+      </section>
+      <section id="shot-6" data-part="1" data-frame="1205" data-display="1474" data-cue="Buildkite puts phases on one scale. A dispatch segment needs an assignment time. Adding a parent bar to its own children would count work twice." class="moment" hidden>
+        <div class="moment__part">The right drawing <span> / 06</span></div>
+        <h2>Phases on one scale</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/screenshots/buildkite-waterfall.png">Buildkite · Waterfall</a><a href="../../research/mission-control/screenshots/buildkite-detail.png">Buildkite · Job detail</a></div>
+      </section>
+      <section id="shot-7" data-part="1" data-frame="1511" data-display="1808" data-cue="Argo shows four branches joining. GitHub folds completed work into a count. Follow the unfinished branch. Spacing between boxes tells you nothing about duration." class="moment" hidden>
+        <div class="moment__part">The right drawing <span> / 07</span></div>
+        <h2>Parallel branches</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/screenshots/argo-workflows.png">Argo Workflows · Fan-out and join</a><a href="../../research/mission-control/screenshots/github-actions.png">GitHub Actions · Run graph</a></div>
+      </section>
+      <section id="shot-8" data-part="1" data-frame="1848" data-display="2103" data-cue="Airflow lines up the same task across runs, then shows which steps depended on it. A downstream block can share one cause with several others." class="moment" hidden>
+        <div class="moment__part">The right drawing <span> / 08</span></div>
+        <h2>One cause, several blocks</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/screenshots/airflow-grid.png">Apache Airflow 3.1.5 · Grid</a><a href="../../research/mission-control/screenshots/airflow-graph.png">Apache Airflow 3.1.5 · Run graph</a></div>
+      </section>
+      <section id="shot-9" data-part="1" data-frame="2138" data-display="2449" data-cue="Those views require real task identities and dependency links. An anonymous Factory row gives us much less. Even the connector claiming work can differ from the executor." class="moment" hidden>
+        <div class="moment__part">The right drawing <span> / 09</span></div>
+        <h2>The executor matters</h2>
+      </section>
+      <section id="shot-10" data-part="2" data-frame="2491" data-display="2745" data-cue="Ten jobs could be waiting with zero starts. A chart of completed waits would be empty. Show open ages alongside completed durations." class="moment" hidden>
+        <div class="moment__part">Evidence for a decision <span> / 10</span></div>
+        <h2>Ten open waits</h2>
+      </section>
+      <section id="shot-11" data-part="2" data-frame="2780" data-display="3063" data-cue="Ray prints counts beside progress. If the workflow can add jobs, date the total. Keep canceled attempts out of completed waits, and make earlier attempts available." class="moment" hidden>
+        <div class="moment__part">Evidence for a decision <span> / 11</span></div>
+        <h2>A changing denominator</h2>
+        <div class="moment__evidence"><a href="../../research/mission-control/screenshots/ray-progress.png">Ray · Task progress</a></div>
+      </section>
+      <section id="shot-12" data-part="2" data-frame="3102" data-display="3286" data-cue="Ask for the scheduler's reason on this attempt. A shortage reported for a different attempt can't explain this one." class="moment" hidden>
+        <div class="moment__part">Evidence for a decision <span> / 12</span></div>
+        <h2>Match the scheduler report</h2>
+      </section>
+      <section id="shot-13" data-part="2" data-frame="3311" data-display="3577" data-cue="Even a matching report establishes a shortage at one instant. The time another computer could have saved is still an open question." class="moment" hidden>
+        <div class="moment__part">Evidence for a decision <span> / 13</span></div>
+        <h2>Time saved remains unknown</h2>
+      </section>
+      <nav class="stage__links" aria-label="Companion material">
+        <a class="stage__download" href="04-before-the-start.mp4" download>Save film</a>
+        <a class="stage__voice" href="04-before-the-start.mp3">Voice only</a>
+        <a class="stage__read" href="script.md">Transcript</a>
+        <a class="stage__source" href="README.md">Sources</a>
+      </nav>
+    </div>
+    <aside class="list" aria-label="Scene selection">
+      <h2 class="list__heading">Scenes <span>13</span></h2>
+      <div class="list__body">
+        <button class="list__cue" type="button" data-index="0" aria-current="true">
+          <span class="list__time">0:00</span><span>One long wait</span>
+        </button>
+        <button class="list__cue" type="button" data-index="1">
+          <span class="list__time">0:05</span><span>The Live view</span>
+        </button>
+        <button class="list__cue" type="button" data-index="2">
+          <span class="list__time">0:12</span><span>Blocked and queued</span>
+        </button>
+        <button class="list__cue" type="button" data-index="3">
+          <span class="list__time">0:19</span><span>At five minutes</span>
+        </button>
+        <button class="list__cue" type="button" data-index="4">
+          <span class="list__time">0:28</span><span>Without a queue entry</span>
+        </button>
+        <button class="list__cue" type="button" data-index="5">
+          <span class="list__time">0:40</span><span>Phases on one scale</span>
+        </button>
+        <button class="list__cue" type="button" data-index="6">
+          <span class="list__time">0:50</span><span>Parallel branches</span>
+        </button>
+        <button class="list__cue" type="button" data-index="7">
+          <span class="list__time">1:01</span><span>One cause, several blocks</span>
+        </button>
+        <button class="list__cue" type="button" data-index="8">
+          <span class="list__time">1:11</span><span>The executor matters</span>
+        </button>
+        <button class="list__cue" type="button" data-index="9">
+          <span class="list__time">1:23</span><span>Ten open waits</span>
+        </button>
+        <button class="list__cue" type="button" data-index="10">
+          <span class="list__time">1:32</span><span>A changing denominator</span>
+        </button>
+        <button class="list__cue" type="button" data-index="11">
+          <span class="list__time">1:43</span><span>Match the scheduler report</span>
+        </button>
+        <button class="list__cue" type="button" data-index="12">
+          <span class="list__time">1:50</span><span>Time saved remains unknown</span>
+        </button>
+      </div>
+      <p class="list__hint">Pause to inspect a scene. During playback, select one to hear it from the start. Use ← and → between scenes.</p>
+    </aside>
+  </main>
+</body>
+</html>

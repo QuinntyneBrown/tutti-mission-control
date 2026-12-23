@@ -12,6 +12,8 @@ A job fails at the same instant another one starts. The chart stays flat. What w
 | --- | --- | --- |
 | 01 · Still two | [MP4](01-still-two/01-still-two.mp4) | [Scenes](01-still-two/slides.html) · [Run sheet](01-still-two/README.md) |
 | 02 · Which zero? | [MP4](02-which-zero/02-which-zero.mp4) | [Scenes](02-which-zero/slides.html) · [Run sheet](02-which-zero/README.md) |
+| 03 · The same second | [MP4](03-same-second/03-same-second.mp4) | [Scenes](03-same-second/slides.html) · [Run sheet](03-same-second/README.md) |
+| 04 · Before the start | [MP4](04-before-the-start/04-before-the-start.mp4) | [Scenes](04-before-the-start/slides.html) · [Run sheet](04-before-the-start/README.md) |
 
 ## Viewing order
 
