@@ -50,3 +50,5 @@ The [AWS events comparison](../research/mission-control/screenshots/aws-events.p
 The [source expiry test](../research/mission-control/tutti.md#did-a-failure-disappear-when-a-source-expired) verified measured zero at 59 and 60 seconds and missing capacity at 61. Two passes reproduced the change of ledger and persistent filter on the compiled dashboard. The inventory test failed on the missing pair. The viewer checks above include the new comparison.
 
 The [execution report](../research/mission-control/run.md) compares actual job intervals with periodic observations. The report and table checks failed until the measured hour and its chart were present. Independent interval and millisecond calculations agreed.
+
+The [review trail](../research/mission-control/workflows/README.md#how-the-reviews-changed-the-recommendations) connects the evidence checks to decisions. The entry-point test failed before the [evaluation plan](../research/mission-control/evaluation.md) was present. It proposes matched cases for a later owner study. No participants were observed.

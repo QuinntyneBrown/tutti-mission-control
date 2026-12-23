@@ -74,3 +74,49 @@ For actual measurements confirm distinct executions, executor identity, a common
 - Keep live job reports, identifiers, machine information and logs outside source control. Publish only the public references, the interpretation, synthetic examples and aggregate measurements.
 
 The offline [acceptance test](../../../../tests/mission-control-research.test.mjs) checks the file structure, job bounds, dependencies and single final review. The Tutti workflow import validates the full format. The files use the version 1 envelope.
+
+## How the reviews changed the recommendations
+
+Each row identifies the input cards and their reviewer in one of the workflow files above. The following decisions reflect the linked sources and local checks. Agreement between agents can reflect a shared prompt or the same source. It cannot supply independent evidence of user behavior.
+
+### Interfaces · final review 17
+
+Pick the reference that answers the operator’s question. A flight display is useful for time and selection. A build console is more informative about waiting.
+
+| Input cards → review | Decision after checking |
+| --- | --- |
+| 1, 2, 11 → 13 | Keep [Yamcs command history](https://docs.yamcs.org/yamcs-studio/display-runner/command-history/) for the distinction between sending and acknowledging. Use [Open MCT](../screenshots/open-mct-table.png) for shared time bounds. Neither supplies missing Tutti receipt data. |
+| 3, 4, 8 → 14 | Use the [Buildkite waterfall](../screenshots/buildkite-waterfall.png) for elapsed phases and the [Airflow graph](../screenshots/airflow-graph.png) for explicit edges. An edge alone cannot measure waiting. |
+| 5, 7, 12 → 15 | Keep three machine rows. Omit a proposed one-minute CPU label because [the peer record](../../../../backend/MissionControl.Api/FactoryPeer.cs) has no sampling period. |
+| 6, 9, 10 → 16 | Keep an update marker separate from confirmed impact. The [incident check](../charts.md#5-separate-the-incident-from-the-update) found different start and end offsets. |
+
+### Charts · final review 21
+
+Prefer a small number of aligned positions, direct values and links to records. The review suggested new across-board aggregates. Tutti already has a specific privacy boundary for [Factory](../../../../backend/MissionControl.Api/FactorySnapshot.cs). Keep it separate from board history.
+
+| Input cards → review | Decision after checking |
+| --- | --- |
+| 1, 2, 8 → 16 | A connected state and a sampled count make different claims. Preserve gaps even in [compressed data](../examples.html#peak). |
+| 3, 4, 5 → 17 | Keep capacity and outcome denominators visible. A [recent sample](../tutti/factory.png) and the finished ledger can each have a different correct failure count. |
+| 6, 7, 9 → 18 | Separate open ages, completed waits and missing endpoints. Timing to first start can include [blocked time](../examples.html#wait). |
+| 10, 11, 12 → 19 | Link every historical panel to one instant. The [existing archive](../../../../backend/MissionControl.Api/Archive.cs) supports observation time. A receipt-time cutoff requires additional data. |
+| 13, 14, 15 → 20 | Check focus and selection separately. Replace proposed palette estimates with [measurements in both themes](../tutti.md#which-marks-remain-visible) and keep a non-color cue. |
+
+### Operator decisions · final review 21
+
+The review put queue diagnosis first. The study starts with coverage because the [two-source test](../tutti.md#live--a-fresh-reading-can-hide-a-stale-contributor) reproduced a wrong impression of current data even before job diagnosis began. Real task frequency could change this ordering.
+
+| Input cards → review | Decision after checking |
+| --- | --- |
+| 1, 2, 3 → 16 | A free slot does not establish eligibility. [TeamCity engineers](https://blog.jetbrains.com/teamcity/2022/05/solving-the-build-queue-bottleneck-problem/) found scheduling checks could delay work even with idle agents. The cause in Tutti remains unknown. |
+| 4, 5, 6 → 17 | Keep failures accessible after later success, as in [AWS events](../screenshots/aws-events.png). Keep the selected scope and playhead cutoff. Avoid quietly searching other runs or exposing future results. |
+| 7, 8, 9 → 18 | Hold an inspected [sample](../tutti.md#what-changes-under-a-stationary-pointer). Test [six columns](../tutti.md#could-larger-targets-fit) before adopting them. Six square columns with the height cap removed took 886 px at phone width. |
+| 10, 11, 12 → 19 | Keep a lost report separate from a failed job. The API [expired the check-in at 61 seconds](../tutti.md#did-a-failure-disappear-when-a-source-expired). The proposed 60-second expiry was one second early in this test. |
+| 13, 14, 15 → 20 | Compare matched cohorts and clearly label elapsed and occupied time. [Purdue’s cluster dashboard, pp. 6–7](https://www.openondemand.org/sites/default/files/documents/3731599.3767434.pdf#page=6) connects both a grid and sortable list to node details. Start with rows for three machines. |
+
+### Validation
+
+| Input cards → review | Decision after checking |
+| --- | --- |
+| 1, 2, 3 → 7 | Ask for the job tied to an alert. Several jobs could be reasonable answers to “What would you investigate first?” In the [owner study](../evaluation.md), record the count before giving an ordinal hint. |
+| 4, 5, 6 → 8 | Vary which attempt a scheduler reason belongs to. Even a matching report at one instant cannot establish a saving. In the [run report](../run.md), count distinct busy machines separately from busy slots and restrict both to the study. |
