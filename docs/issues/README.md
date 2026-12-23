@@ -61,3 +61,4 @@
 - [062 Write and save a private issue without starting work](062-draft-issue.md)
 - [063 Review the exact prompt and move one issue to Ready](063-release.md)
 - [064 Run one standalone prompt and recover its receipt](064-standalone-job.md)
+- [065 Choose an advertised workflow and validate the exact version](065-workflow.md)

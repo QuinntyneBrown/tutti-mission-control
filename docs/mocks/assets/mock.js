@@ -142,7 +142,7 @@
     }
   })
   if (dialog) {
-    const selectors = ['[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
+    const selectors = ['[data-flow-keep]:not([hidden]),[data-keep-job]:not([hidden]),[data-keep-issue]:not([hidden])','[aria-invalid="true"]',
       '.dialog__body input:enabled,.dialog__body textarea:enabled,.dialog__body select:enabled','button:enabled']
     const focus = selectors.flatMap(selector => [...dialog.querySelectorAll(selector)]).find(el => el.getClientRects().length)
     focus?.focus({preventScroll:true})

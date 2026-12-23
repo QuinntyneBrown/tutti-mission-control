@@ -5,6 +5,7 @@
 @import url('../../design-system/assets/draft.css');
 @import url('../../design-system/assets/release.css');
 @import url('../../design-system/assets/command.css');
+@import url('../../design-system/assets/workflow-editor.css');
 
 /* Gallery controls stay outside the prototype surface. */
 .mock-bar {
