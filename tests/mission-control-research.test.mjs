@@ -87,3 +87,15 @@ test('the chart guide links each worked example to a local figure and a working 
     assert.equal(readFileSync(study + '/' + file).subarray(1, 4).toString(), 'PNG')
   }
 })
+
+test('the research entry point connects the evidence, local exercises and repeat procedure', () => {
+  const report = readFileSync(study + '/README.md', 'utf8')
+  const project = readFileSync('README.md', 'utf8')
+  assert.ok(project.includes('](' + study + '/README.md)'))
+  for (const page of ['tutti.md', 'charts.md', 'index.html', 'examples.html', 'screenshots/README.md', 'workflows/README.md']) {
+    assert.ok(report.includes('](' + page + ')'), page)
+  }
+  const count = ['screenshots', 'tutti'].reduce((sum, folder) =>
+    sum + readdirSync(study + '/' + folder).filter(name => name.endsWith('.png')).length, 0)
+  assert.ok(report.includes(count + ' captures'))
+})

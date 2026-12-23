@@ -82,6 +82,7 @@ Run the app on a trusted public server with persistent storage behind an HTTPS r
 
 - [Requirements](docs/specs/L2.md), [journeys](docs/journeys.md) and [detailed design](docs/detailed-designs/README.md)
 - [Magic Patterns](docs/designs.md), [HTML states](docs/mocks/index.html) and [design system](docs/design-system/index.html)
+- [Mission control interface research](docs/research/mission-control/README.md), [screenshot comparisons](docs/research/mission-control/index.html) and [chart experiments](docs/research/mission-control/examples.html)
 - [Markdown issues](docs/issues/README.md) and the read-only viewer via `npm run issues` on [port 4321](http://127.0.0.1:4321)
 - [Operations](docs/operations.md) and [verification](docs/verification.md)
 
