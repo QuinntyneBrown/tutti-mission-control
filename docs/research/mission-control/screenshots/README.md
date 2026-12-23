@@ -2,6 +2,8 @@
 
 [Research issue](../../../issues/060-mission-control-research.md) · [Research workflows](../workflows/README.md)
 
+Open [the comparison viewer](../index.html) in a browser from a local checkout. Advance through 18 questions or use the two image menus to make a pair. Select an image and choose **Actual size** to read small labels. Escape returns to the image. The URL fragment preserves your choice. Screenshots, typefaces and navigation work offline. Source links open the publisher’s site.
+
 Captured 23 December 2026 in Chromium. Select an image to inspect it at full size. The middle column describes the visible evidence. The last column gives a design judgment for Tutti.
 
 **Public interface** and **public demo** are browser captures of running sites. **Local demo** uses NASA’s distributed Open MCT example with generated data. **Publisher figure** is a Chromium capture of the linked official documentation image, fitted to a viewport up to 1480 × 1140. A published figure establishes what was illustrated. It cannot verify present-day interactions or keyboard support. Third-party interfaces and figures belong to their respective publishers and are included for analysis.
@@ -70,3 +72,7 @@ Captured 23 December 2026 in Chromium. Select an image to inspect it at full siz
 - **Perfetto**. Choose Open Chrome example in the public trace viewer. Expand the renderer and drag across tracks. The selection summary refers to the built-in example. The sample shows an import warning, so this review evaluates the controls only. See [timeline navigation](https://perfetto.dev/docs/visualization/perfetto-ui).
 - **Grafana Play**. Use the State timeline and Status history dashboard, six-hour window, browser timezone UTC. The captures isolate the State timeline strings and Status history with time series panels. The [panel guide](https://grafana.com/docs/learning-paths/explore-distribution-and-status-over-time/read-states-over-time/) distinguishes duration from discrete samples.
 - **GitHub Status**. Inspect the component section on the public home page. The screenshot is a historical example. [Statuspage’s uptime guide](https://support.atlassian.com/statuspage/docs/display-historical-uptime-of-components/) explains the period.
+
+## Maintaining the viewer
+
+Edit the source rows here and the [Tutti walkthrough](../tutti.md), then run `node tools/research/update-gallery.mjs` from the project root. The small generated [index of captions](../captures.js) lets a browser read the guide directly from disk. [Guided comparisons](../gallery.js) pair the captures by decision. The [offline browser test](../../../../tests/research-gallery.test.mjs) checks coverage, switching, sharing a local pair, keyboard focus and mobile fit.

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mission control interface study · Tutti</title>
+  <link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="captures.js"></script>
+  <script defer src="gallery.js"></script>
+</head>
+<body class="study">
+  <header class="study__header">
+    <div class="study__wrap study__row">
+      <div class="study__brand">
+        <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+          <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="5"/>
+          <g class="study__nodes">
+            <circle cx="32" cy="12" r="7.5"/><circle cx="51.02" cy="25.82" r="7.5"/>
+            <circle cx="43.76" cy="48.18" r="7.5"/><circle cx="20.24" cy="48.18" r="7.5"/>
+            <circle cx="12.98" cy="25.82" r="7.5"/>
+          </g>
+        </svg>
+        <strong>Tutti</strong>
+        <span>Mission control study</span>
+      </div>
+      <div class="study__tools">
+        <time datetime="2026-12-23">23 Dec 2026</time>
+        <button id="theme" type="button">Light theme</button>
+      </div>
+    </div>
+  </header>
+  <main class="study__wrap">
+    <noscript>Enable JavaScript for the side-by-side comparisons, or open the <a href="screenshots/README.md">screenshot guide</a>.</noscript>
+    <nav class="study__strip" aria-label="Guided comparisons">
+      <div class="study__counter">
+        <span id="position"></span>
+        <div class="study__steps" aria-hidden="true"></div>
+      </div>
+      <div class="study__controls">
+        <button id="previous" type="button" aria-label="Previous comparison">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10 12.5 16"/></svg>
+        </button>
+        <select id="topic" aria-label="Comparison topic"></select>
+        <button id="next" type="button" aria-label="Next comparison">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </nav>
+    <div class="study__intro" aria-live="polite" aria-atomic="true">
+      <h1 id="question"></h1>
+      <p id="takeaway"></p>
+    </div>
+    <button id="restore" hidden type="button">Restore pair</button>
+    <div class="study__panels"></div>
+    <template id="panel">
+      <figure class="capture">
+        <div class="capture__head">
+          <span class="capture__letter" aria-hidden="true"></span>
+          <select class="capture__select"></select>
+        </div>
+        <button class="capture__open" type="button">
+          <img class="capture__image" alt="">
+          <span class="capture__expand" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>
+          </span>
+        </button>
+        <figcaption class="capture__caption">
+          <div class="capture__meta">
+            <span class="capture__kind"></span>
+            <a class="capture__source" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <p class="capture__note"></p>
+        </figcaption>
+      </figure>
+    </template>
+  </main>
+  <footer class="study__wrap study__footer">
+    <p id="count"></p>
+    <div class="study__links">
+      <a href="screenshots/README.md">Screenshot guide</a>
+      <a href="tutti.md">Tutti walkthrough</a>
+      <a href="workflows/README.md">Research workflows</a>
+    </div>
+  </footer>
+  <dialog class="viewer" aria-labelledby="caption">
+    <div class="viewer__tools">
+      <h2 id="caption"></h2>
+      <button id="zoom" type="button">Actual size</button>
+      <button id="close" type="button" autofocus>Close</button>
+    </div>
+    <div class="viewer__frame" tabindex="0" role="region" aria-label="Screenshot detail">
+      <img class="viewer__image" alt="">
+    </div>
+  </dialog>
+</body>
+</html>
