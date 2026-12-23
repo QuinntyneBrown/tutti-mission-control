@@ -1,6 +1,6 @@
 # Charts for a three-computer factory
 
-[Try the four examples](examples.html) · [Compare 45 screenshots](index.html) · [Read the Tutti measurements](tutti.md) · [View the original sources](screenshots/README.md)
+[Try the four examples](examples.html) · [Compare 46 screenshots](index.html) · [Read the Tutti measurements](tutti.md) · [View the original sources](screenshots/README.md)
 
 **Give each mark one meaning.** A job, an observation, an elapsed interval and an aggregate need different charts. Mixing them can make a gap look like downtime or a quiet computer look available. The figures here are synthetic teaching examples. The [Tutti captures](tutti.md) show the running application.
 
@@ -100,6 +100,8 @@ For Tutti, place announcements at their own times. A reconstructed past interval
 **A change of zero in Active hides two job changes.** Drawing a dip between sequences 10 and 11 would suggest a measurable duration between them. Delivery order distinguishes the reports. It cannot establish that the failure caused the start. Keep both records and the failure marker even when numeric points are aggregated.
 
 The example uses one cursor like the [Yamcs archive](screenshots/yamcs-archive.png) and a separate event selection inspired by [F´](screenshots/fprime-events.png). **Jump to fault** selects B. Choosing C changes only the selected record. Previous and Next move to different instants. Try Enter on each button and check that the active jobs, event count and command status agree with the table. This is a research figure with one fault, independent of the product.
+
+The [Step Functions figure](screenshots/aws-events.png) adds another distinction. Two different events share a displayed millisecond on attempt 2. That attempt fails, and attempt 3 later succeeds. The [AWS execution guide](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-view-execution-details.html) describes how the error links to the affected step in multiple views. Use that linked selection in Tutti and retain historical faults after recovery. A displayed timestamp can be rounded. Verify ties from the source records before grouping them.
 
 ## Reading and access rules
 

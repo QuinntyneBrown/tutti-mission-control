@@ -40,6 +40,8 @@ const topics = [
     'Keep a wider overview while inspecting a narrow selection. Print the duration and offer typed UTC bounds for the same task without dragging.'],
   ['order', 'Event order', 'Which event arrived first?', 'fprime-events', 'openc3-limits',
     'Show labels and outcomes together. In Tutti, use delivery sequence to distinguish equal observation times and explain that later delivery can describe earlier work.'],
+  ['attempt', 'Earlier failures', 'Does a later success erase the failure?', 'tutti-review', 'aws-events',
+    'AWS rows 95 and 96 share a timestamp. Attempt 2 ends in failure and attempt 3 succeeds. Keep an event list beside the current status. Only name a retry when the source identifies the attempt.'],
   ['period', 'Reporting periods', 'Is that a current value or a peak?', 'github-status', 'noaa',
     'Write the time period beside the number. A daily status strip, a 24-hour maximum and a fresh sample each answer a different question. A hundred jobs can span any duration.'],
   ['outlier', 'Slow outliers', 'What made the slow cases different?', 'honeycomb-investigate', 'honeycomb-histogram',

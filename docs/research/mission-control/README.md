@@ -16,7 +16,7 @@ A better reading is **Active · Partial · 0 reported by 1 of 2 sources**. Keep 
 | For this task | Start here |
 | --- | --- |
 | Look through the evidence on GitHub | [Screenshot guide](screenshots/README.md) with observations, original sources and implications |
-| Compare interfaces side by side | [Offline viewer](index.html) with 45 captures and 27 guided comparisons |
+| Compare interfaces side by side | [Offline viewer](index.html) with 46 captures and 28 guided comparisons |
 | See how a conclusion changes | [Interactive chart experiments](examples.html) on freshness, queue entry, lost spikes and simultaneous events |
 | Check the shipped behavior | [Measured Tutti walkthrough](tutti.md) with repeatable Chromium and .NET fixtures |
 | Choose a chart and its data | [Chart guide](charts.md) with units, denominators, gaps, time bounds and worked examples |
@@ -52,6 +52,6 @@ These priorities reflect the risk of a wrong decision and the strength of the re
 
 ## How to read the evidence
 
-- **34 external captures** include 13 browser captures of public interfaces and live demos, 3 from the stock NASA Open MCT example and 18 captures of publisher figures. The guide distinguishes these sources. A publisher illustration supports a visual observation, with no claim that the interaction was tested.
-- **11 Tutti captures** include 9 from disposable test boards, 1 existing HTML design and 1 temporary CSS layout trial. The separate chart guide contains four additional illustrations made from synthetic data. The 45-image viewer covers only the comparison captures.
+- **35 external captures** include 13 browser captures of public interfaces and live demos, 3 from the stock NASA Open MCT example and 19 captures of publisher figures. The guide distinguishes these sources. A publisher illustration supports a visual observation, with no claim that the interaction was tested.
+- **11 Tutti captures** include 9 from disposable test boards, 1 existing HTML design and 1 temporary CSS layout trial. The separate chart guide contains four additional illustrations made from synthetic data. The 46-image viewer covers only the comparison captures.
 - **The four workflows** split the work into independent investigations, source checks and a final review for each batch. Worker suggestions are leads. The findings above use linked sources and reproducible observations. Raw outputs, worker names, board records and operational logs stay outside the repository.

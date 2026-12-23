@@ -50,7 +50,7 @@ test('every reference screenshot has a source, a local preview and a specific al
   const index = readFileSync(directory + '/README.md', 'utf8')
   const files = readdirSync(directory).filter(name => name.endsWith('.png'))
   const entries = [...index.matchAll(/^\| \[!\[([^\]]+)\]\(([a-z0-9-]+\.png)\)\]\(\2\) \| (.+)$/gm)]
-  for (const reference of ['dsn-now', 'estrack-station', 'noaa', 'datadog-map', 'honeycomb-histogram', 'dsn-phone', 'argo-phone', 'estrack-phone', 'open-mct-phone', 'status-phone']) {
+  for (const reference of ['dsn-now', 'estrack-station', 'noaa', 'datadog-map', 'honeycomb-histogram', 'aws-events', 'dsn-phone', 'argo-phone', 'estrack-phone', 'open-mct-phone', 'status-phone']) {
     assert.ok(files.includes(reference + '.png'), reference + ' comparison')
   }
   assert.deepEqual(entries.map(entry => entry[2]).sort(), files.sort())

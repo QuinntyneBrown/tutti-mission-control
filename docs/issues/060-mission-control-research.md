@@ -23,7 +23,7 @@ The [screenshot guide](../research/mission-control/screenshots/README.md) separa
 
 The [Tutti walkthrough](../research/mission-control/tutti.md) records the synthetic comparison and how to repeat it. The inventory check failed until the walkthrough and captures were present. Two measurement passes agreed across 72 combinations per pass. The walkthrough reports the accessibility rule violation found in Factory and the Review visibility problems separately from the automated test suite.
 
-The [offline comparison viewer](../research/mission-control/index.html) pairs screenshots by operator decision. The browser test first failed on the missing file, then caught horizontal page overflow at 320 px. After correcting that and the theme control label, a Chromium sweep found no page overflow or selected axe A/AA violations in 648 comparisons (27 topics × 12 widths × 2 themes). All 180 full-size checks (45 images × 320 and 1440 px × 2 themes) returned focus to the invoking button on Escape. Use the widths and axe tags in the walkthrough. These checks cover the research viewer only.
+The [offline comparison viewer](../research/mission-control/index.html) pairs screenshots by operator decision. The browser test first failed on the missing file, then caught horizontal page overflow at 320 px. After correcting that and the theme control label, a Chromium sweep found no page overflow or selected axe A/AA violations in 672 comparisons (28 topics × 12 widths × 2 themes). All 184 full-size checks (46 images × 320 and 1440 px × 2 themes) returned focus to the invoking button on Escape. Use the widths and axe tags in the walkthrough. These checks cover the research viewer only.
 
 The [separate count experiment](../../tools/research/check-freshness.mjs) found that fresh reports can conceal stale contributors and that a missing waiting series can appear as zero. The screenshot inventory failed until its three views were added. A second run confirmed the result and the single-source freshness boundary.
 
@@ -33,7 +33,7 @@ The [narrow-screen comparison](../research/mission-control/screenshots/README.md
 
 The [Factory color measurements](../research/mission-control/tutti.md#which-marks-remain-visible) use computed fills, panel colors and opacity at two filter settings in both themes. The calculation test failed before the helper was added. An independent calculation confirmed the 24 ratios, and the existing 72 dashboard measurements stayed unchanged.
 
-The [publisher recapture check](../research/mission-control/screenshots/README.md#recheck-the-publisher-figures) reproduced 18 figures from the attributed images. Seventeen were byte-identical. The remaining difference was confined to the top four pixel rows. The offline source test failed until the capture tool was added.
+The [publisher recapture check](../research/mission-control/screenshots/README.md#recheck-the-publisher-figures) reproduced 19 figures from the attributed images. Eighteen were byte-identical. The remaining difference was confined to the top four pixel rows. The offline source test failed until the capture tool was added.
 
 The [refresh experiment](../research/mission-control/tutti.md#what-changes-under-a-stationary-pointer) reproduced the change of job under a stationary pointer during ordinary polling. Both passes matched byte for byte. The inventory test first failed on the missing pair. The viewer checks above were repeated with these captures.
 
@@ -44,3 +44,5 @@ The [fourth experiment](../research/mission-control/examples.html#fault) keeps t
 A [follow-up on larger touch targets](../research/mission-control/tutti.md#could-larger-targets-fit) tested the six-column suggestion from card 9 of the third workflow. The original measurement did not include the proposed layouts. Two passes agreed on all 21 size and spacing combinations. The 360 px grid returned to its original dimensions after each trial.
 
 The [proposed changes](../research/mission-control/changes.md) link the five priorities to existing requirements, code, mock designs and regression cases. The entry-point test failed on the missing guide. Local link and section checks cover all study Markdown files and this issue.
+
+The [AWS events comparison](../research/mission-control/screenshots/aws-events.png) checks the simultaneous reports lead from the third workflow’s fault review. The test failed on the missing capture, then passed with the original figure link and a new comparison. The counts above include the repeated viewer checks.
