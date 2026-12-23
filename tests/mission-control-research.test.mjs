@@ -99,3 +99,17 @@ test('the research entry point connects the evidence, local exercises and repeat
     sum + readdirSync(study + '/' + folder).filter(name => name.endsWith('.png')).length, 0)
   assert.ok(report.includes(count + ' captures'))
 })
+
+test('the public figure list only includes attributed images and stays offline by default', async () => {
+  const { publisherFigures } = await import('../tools/research/capture-figures.mjs')
+  const index = readFileSync(study + '/screenshots/README.md', 'utf8')
+  const figures = publisherFigures(index)
+  assert.equal(figures.size, index.split('· Publisher figure ·').length - 1)
+  assert.ok(figures.has('buildkite-detail.png'))
+  assert.ok(!figures.has('dsn-now.png'))
+  assert.ok(!figures.has('factory.png'))
+  for (const [file, url] of figures) {
+    assert.match(file, /^[a-z0-9-]+\.png$/)
+    assert.equal(new URL(url).protocol, 'https:')
+  }
+})

@@ -87,6 +87,20 @@ Repeat the initial views using the steps below, before applying Argo filters, ch
 - **Grafana Play**. Use the State timeline and Status history dashboard, six-hour window, browser timezone UTC. The captures isolate the State timeline strings and Status history with time series panels. The [panel guide](https://grafana.com/docs/learning-paths/explore-distribution-and-status-over-time/read-states-over-time/) distinguishes duration from discrete samples.
 - **GitHub Status**. Inspect the component section on the public home page. The screenshot is a historical example. [Statuspage’s uptime guide](https://support.atlassian.com/statuspage/docs/display-historical-uptime-of-components/) explains the period.
 
+## Recheck the publisher figures
+
+From the project root, run the [figure capture tool](../../../../tools/research/capture-figures.mjs) with the project's Playwright Chromium installed. With no arguments it lists the available files offline. An explicit filename or `--all` visits the linked publisher images in separate, signed-out browser contexts with JavaScript disabled.
+
+```sh
+node tools/research/capture-figures.mjs
+node tools/research/capture-figures.mjs buildkite-detail.png
+node tools/research/capture-figures.mjs --all
+```
+
+Compare the new files in `test-results/mission-control-study/publisher/` with the originals here. The tool leaves this directory untouched. It reports byte differences for review and returns an error for failed captures. Check for changes to the example, cropping or rendering before revising the analysis.
+
+On 23 December all 18 original figure links yielded screenshots. Seventeen PNG files matched byte for byte. A pixel comparison of the two [F´ event views](fprime-events.png) isolated the differences to the top four rows of pixels. The event rows were unchanged. The interactive sites above have separate repeat steps because their content changes over time.
+
 ## Maintaining the viewer
 
 Edit the source rows here and the [Tutti walkthrough](../tutti.md), then run `node tools/research/update-gallery.mjs` from the project root. The small generated [index of captions](../captures.js) lets a browser read the guide directly from disk. [Guided comparisons](../gallery.js) pair the captures by decision. The [offline browser test](../../../../tests/research-gallery.test.mjs) checks coverage, switching, sharing a local pair, keyboard focus and mobile fit.

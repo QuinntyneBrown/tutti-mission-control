@@ -32,3 +32,5 @@ The [chart selection guide](../research/mission-control/charts.md) includes thre
 The [narrow-screen comparison](../research/mission-control/screenshots/README.md#which-interactions-survive-at-360-pixels) covers five more touch captures. The [CSS trial](../research/mission-control/tutti.md#phone-layout-trial) measures three grid layouts at three widths. The offline inventory checks failed before the six captures were present. Only the disposable page receives temporary styles.
 
 The [Factory color measurements](../research/mission-control/tutti.md#which-marks-remain-visible) use computed fills, panel colors and opacity at two filter settings in both themes. The calculation test failed before the helper was added. An independent calculation confirmed the 24 ratios, and the existing 72 dashboard measurements stayed unchanged.
+
+The [publisher recapture check](../research/mission-control/screenshots/README.md#recheck-the-publisher-figures) reproduced 18 figures from the attributed images. Seventeen were byte-identical. The remaining difference was confined to the top four pixel rows. The offline source test failed until the capture tool was added.
