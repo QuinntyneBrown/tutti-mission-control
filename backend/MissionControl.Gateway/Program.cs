@@ -6,6 +6,11 @@ using Yarp.ReverseProxy.Forwarder;
 var builder=WebApplication.CreateBuilder(args);
 var config=builder.Configuration;
 using var certificate=X509Certificate2.CreateFromPemFile(config["GATEWAY_CERT"]!,config["GATEWAY_KEY"]!);
+if (config["MACHINE_BIND"] != null || config["MACHINE_PEER"] != null)
+{
+    await MachineGateway.Run(builder, certificate);
+    return;
+}
 builder.WebHost.ConfigureKestrel(options=>options.Listen(IPAddress.Loopback,
     int.Parse(config["GATEWAY_PORT"]??"443"),listen=>listen.UseHttps(tls=>tls.ServerCertificateSelector=(_,_)=>certificate)));
 builder.Services.AddHttpForwarder();

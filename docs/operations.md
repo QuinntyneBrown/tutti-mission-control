@@ -42,6 +42,8 @@ Set DISPATCH_ORIGIN to https://tutti-mission-control.local (or https://tutti-dis
 
 ## Connect a home machine
 
+For a Windows ARM64 computer on a trusted LAN, follow the [private machine gateway and setup scripts](../tools/home/README.md). The gateway runs separately from the local owner site. Use this setup when the remote connector cannot reach a loopback-only board.
+
 Under Machines, create a single-use pairing code. Supply DISPATCH_PAIR_CODE privately for first enrollment within ten minutes. Set DISPATCH_URL to the board origin, DISPATCH_NAME to a display name and DISPATCH_JOURNAL to a dedicated private SQLite file per board and local Tutti instance. Set TUTTI_TOKEN to a local token with job submission and read access. TUTTI_URL defaults to https://tutti.local. For isolated development both clients also accept HTTP on 127.0.0.1.
 
 Set `DISPATCH_FACTORY=1` on a trusted connector to open Factory by default. This includes peer discovery and shares the factory’s six job counters, CPU percentages, slot counts and the kind, status and timestamps of the last 100 jobs with the board. The connector reads the local Tutti node, metrics and jobs endpoints. Job titles, identifiers, repositories, prompts and answers stay out of this snapshot. The matrix runs from oldest to newest. Filter Recent jobs by outcome to highlight matches. Select Live to return to board-specific measurements. Disable the option and restart the connector to clear the snapshot on its next check-in.

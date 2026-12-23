@@ -6,6 +6,7 @@ Use the [clean installation steps](operations.md#install-and-start). Run `npm au
 
 | Evidence in tests/ | Scope |
 | --- | --- |
+| private-gateway | Isolated TLS, source restriction, authority and route checks, authentication, one-time pairing, restart and polling against temporary services. Windows DPAPI and sign-in tasks require verification on Windows. |
 | source-layout, job-receipts | One type per file, generated cross-language serialization, persistence and replay |
 | owner, boards, jobs, drafts, workflow | Authentication, board isolation, submission and release |
 | machines, targets, claim, progress | Enrollment, revocation, routing, races and history |

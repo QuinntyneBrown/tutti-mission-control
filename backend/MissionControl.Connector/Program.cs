@@ -12,7 +12,9 @@ static HttpClient Client(string origin,bool local)
         !(uri.Scheme=="https"&&(!local||origin=="https://tutti.local") ||
           uri.Scheme=="http"&&uri.Host=="127.0.0.1"))
         throw new InvalidOperationException("Invalid service origin.");
-    return new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})
+    var handler = !local && (Env("DISPATCH_ADDRESS") != null || Env("DISPATCH_CA") != null)
+        ? MachineTransport.Create(uri) : new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false};
+    return new HttpClient(handler)
         {BaseAddress=uri,Timeout=TimeSpan.FromSeconds(20)};
 }
 

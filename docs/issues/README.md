@@ -49,3 +49,4 @@
 - [053 Open the local Mission Control board without sign-in](053-local-access.md)
 - [054 Show Tutti factory peers in Mission Control](054-factory-peers.md)
 - [055 Show live factory activity on the dashboard](055-factory-activity.md)
+- [056 Pair a Windows connector over private HTTPS](056-private-pairing.md)
