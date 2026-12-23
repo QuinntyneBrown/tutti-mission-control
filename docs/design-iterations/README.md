@@ -31,3 +31,18 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0880–0918 | J02 · Edit the dashboard | [Arrange and restore dashboard tiles](076-layout.md) | [#0880](../mocks/index.html?change=0880) |
 | 0919–0962 | J02 · Compare measurements | [Configure and compare independent telemetry tiles](077-series.md) | [#0919](../mocks/index.html?change=0919) |
 | 0963–1000 | J02 · Check Factory | [Inspect a dated Factory report and evaluate capacity](078-factory-inspection.md) | [#0963](../mocks/index.html?change=0963) |
+
+## Verification
+
+All 1,000 numbered entries have distinct changes and review instructions. They start from 784 of the 988 named views. Some tasks start in the same view and take different actions. The [gallery review](../issues/079-gallery.md) checked every numbered lookup, state name and local destination. The walkthrough uses fictional jobs and UTC times. It sends no commands.
+
+| Check | Result |
+| --- | --- |
+| Responsive layout | All 988 HTML states passed at 13 widths from 320 to 1,280 pixels in both themes, for 25,688 checks. |
+| Automated accessibility | 3,952 Chromium scans at 320 and 1,280 pixels in both themes found no violations of the selected WCAG A and AA rules. These scans supplement the keyboard and visual checks in each review. |
+| Dialog entry | In [2,072 paired openings](../issues/082-dialog-focus.md), both versions focused the same visible control at the same scroll position. |
+| Guide | The [guide review](../issues/083-readable-examples.md) covers all 118 reference pages separately. |
+
+The screenshot comparison used the HTML mocks and a local build of the Magic Patterns source at 360 × 800, 768 × 1,024 and 1,280 × 800 in both themes. Of 5,928 pairs, 5,338 were identical. The other 590 differed by at most 81 pixels per image.
+
+After fonts and theme transitions settled, a second capture of those 590 pairs matched exactly in 213 cases. The remaining 377 differed by at most 94 pixels per image. All 590 matched on visible text, element positions, dimensions and computed colors in the active dialog or main content.

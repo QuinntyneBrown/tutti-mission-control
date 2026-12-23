@@ -8,6 +8,8 @@ Open [index.html](index.html) directly from disk. The guide and mocks use the bu
 
 Use **Find a guide page** to filter the sidebar by title. **Escape** clears the search. On narrow screens, tab to an overflowing code sample or table and use the arrow keys to read it. The three sections still open with scripting disabled.
 
+In [Color](foundations/color.html), compare the two colors in a swatch and read the measured ratio beside it. The verdict identifies the applicable minimum or marks a decorative pair. In [Network ring](components/network-ring.html#anatomy), open **Read all 5 computer statuses** to read the labels at normal text size.
+
 ## Foundations
 
 | Page | Covers |
@@ -197,11 +199,11 @@ Recheck the current catalog from the repository root.
 ```sh
 python3 .agents/skills/extracting-design-systems/scripts/check_design_system.py docs/design-system
 python3 .agents/skills/extracting-design-systems/scripts/check_contrast.py docs/design-system/tokens/tokens.css
-node --test tests/mission-patterns.test.mjs tests/design-gallery.test.mjs
+node --test tests/mission-patterns.test.mjs tests/design-gallery.test.mjs tests/guide-accessibility.test.mjs
 npm run test:design
 ```
 
-The [Mission Control review](../issues/080-mission-patterns.md) covers the current guide and mock links.
+The [Mission Control review](../issues/080-mission-patterns.md) covers the current guide and mock links. The [accessibility review](../issues/083-readable-examples.md) covers contrast, spoken labels, keyboard access and the text alternatives for small diagrams.
 
 ### Original extraction on 19 December 2026
 

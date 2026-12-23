@@ -22,7 +22,7 @@
       b.setAttribute('aria-pressed', next === 'dark');
       b.textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
     });
-    document.querySelectorAll('a[href*="/mocks/"], .ds-nav a[href], .ds-card[href]').forEach(function (link) {
+    document.querySelectorAll('a[href*="/mocks/"], .ds-nav a[href], .ds-card[href], .ds-footer a[href]').forEach(function (link) {
       var raw = link.getAttribute('href');
       var path = raw.split(/[?#]/)[0];
       if (!path.endsWith('.html')) return;
@@ -80,10 +80,19 @@
       var r = ratio(fg, bg);
       if (r === null) { el.textContent = 'n/a'; return; }
       el.textContent = r.toFixed(2) + ':1';
-      el.setAttribute('data-pass', r >= min ? 'true' : 'false');
-      el.setAttribute('title', (r >= min ? 'Passes' : 'Fails') + ' the ' + min + ':1 minimum');
       var pair = el.closest('.ds-pair');
-      if (pair) { pair.style.setProperty('--pair-fg', fg); pair.style.setProperty('--pair-bg', bg); }
+      var decorative = min === 1;
+      var verdict = decorative ? 'Decorative' : (r >= min ? 'Meets ' : 'Below ') + min + ':1';
+      el.setAttribute('data-pass', decorative ? 'decorative' : String(r >= min));
+      el.setAttribute('title', parts[0] + ' on ' + parts[1] + '. ' + verdict);
+      if (pair) {
+        pair.style.setProperty('--pair-fg', fg);
+        pair.style.setProperty('--pair-bg', bg);
+        var caption = document.createElement('span');
+        caption.className = 'ds-pair__verdict';
+        caption.textContent = verdict;
+        el.appendChild(caption);
+      }
     });
   }
 

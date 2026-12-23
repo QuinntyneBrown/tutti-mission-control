@@ -78,4 +78,5 @@
 - [079 Find a design by task, requirement or iteration](079-gallery.md)
 - [080 Connect the component guide to verified Mission Control examples](080-mission-patterns.md)
 - [082 Keep the focused correction in view when opening a dialog](082-dialog-focus.md)
+- [083 Make the shared examples readable by keyboard and speech](083-readable-examples.md)
 - [084 Allow dashboard test fixtures to finish during a board refresh](084-dashboard-test-fixtures.md)

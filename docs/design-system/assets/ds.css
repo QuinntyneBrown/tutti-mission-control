@@ -9,13 +9,17 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: var(--space-8); }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* Avoid even one frame of light text on a light panel during a theme change. */
+  html, body, .ds-shell, .ds-shell * { transition-property: none !important; }
+}
 body { margin: 0; font: var(--text-body); color: var(--color-fg-default); background: var(--color-bg-canvas); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, ul, ol, figure, dl { margin: 0; }
 a { color: var(--color-fg-link); text-decoration: underline; text-underline-offset: 0.15em; }
 a:hover { color: var(--color-fg-link-hover); }
 code, pre, kbd { font: var(--text-code); }
-code { background: var(--color-bg-subtle); padding: 0.1em 0.35em; border-radius: var(--radius-sm); }
+code { color: var(--color-fg-default); background: var(--color-bg-subtle); padding: 0.1em 0.35em; border-radius: var(--radius-sm); }
 pre { background: var(--color-bg-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); padding: var(--space-4); overflow: auto; }
 li > code { overflow-wrap: anywhere; }
 pre code { background: none; padding: 0; }
@@ -38,7 +42,7 @@ pre code { background: none; padding: 0; }
 .ds-nav li a { display: block; padding: var(--space-1) var(--space-3); min-height: var(--target-min); line-height: 1.25rem; border-radius: var(--radius-md); color: var(--color-fg-muted); text-decoration: none; font: var(--text-label); }
 .ds-nav li a:hover { background: var(--color-bg-subtle); color: var(--color-fg-default); }
 .ds-nav li a[aria-current="page"] { background: var(--color-accent-subtle); color: var(--color-fg-accent); }
-.ds-main { padding: var(--space-6) var(--layout-margin) var(--space-16); max-width: 72rem; width: 100%; margin-inline: auto; }
+.ds-main { color: var(--color-fg-default); padding: var(--space-6) var(--layout-margin) var(--space-16); max-width: 72rem; width: 100%; margin-inline: auto; }
 .ds-header { margin-bottom: var(--space-8); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-default); }
 .ds-header .ds-kicker { font: var(--text-overline); letter-spacing: var(--letter-spacing-wide); text-transform: uppercase; color: var(--color-fg-accent); margin-bottom: var(--space-2); }
 .ds-header h1 { font: var(--text-h1); letter-spacing: var(--letter-spacing-tight); text-wrap: balance; }
@@ -67,6 +71,7 @@ pre code { background: none; padding: 0; }
 /* Example frames: a checker-free canvas that shows a component as it ships */
 .ds-example { background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); overflow: hidden; margin-block: var(--space-4); }
 .ds-example__canvas { overflow-x: auto; padding: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.ds-example__canvas--tooltip { justify-content: center; padding: var(--space-12) var(--space-2) var(--space-2); }
 .ds-example__canvas--stack { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .ds-example__canvas--canvas { background: var(--color-bg-canvas); }
 .ds-example__canvas--inverse { background: var(--color-bg-inverse); color: var(--color-fg-inverse); }
@@ -120,8 +125,41 @@ pre code { background: none; padding: 0; }
 .ds-ramp { display: flex; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border-default); margin-block: var(--space-3); }
 .ds-ramp span { flex: 1; height: 3rem; background: var(--swatch); position: relative; }
 .ds-ramp span::after { content: attr(data-step); position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font: var(--text-caption); font-size: 10px; mix-blend-mode: difference; color: var(--color-fg-inverse); }
-.ds-pair { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-border-default); background: var(--pair-bg); color: var(--pair-fg); }
-.ds-pair__ratio { margin-left: auto; font: var(--text-label); padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--color-bg-surface); color: var(--color-fg-default); }
+/* Keep a line or icon sample separate from the text that identifies it. */
+.ds-pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: thin solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: var(--color-fg-default);
+  overflow-wrap: anywhere;
+}
+.ds-pair::before {
+  content: "";
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border: var(--space-2) solid var(--pair-bg);
+  background: var(--pair-fg);
+  border-radius: var(--radius-sm);
+  outline: thin solid var(--color-border-default);
+}
+.ds-pair__ratio {
+  flex: none;
+  margin-inline-start: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+  font: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+}
+.ds-pair__verdict { display: block; font: var(--text-caption); }
 .ds-pair__ratio[data-pass="false"] { background: var(--color-danger-bg); color: var(--color-danger-fg); }
 .ds-pair__ratio[data-pass="true"] { background: var(--color-success-bg); color: var(--color-success-fg); }
 
@@ -249,3 +287,53 @@ pre code { background: none; padding: 0; }
 @media (forced-colors: active) {
   .ds-nav__mission a[aria-current="page"] { border-inline-start: var(--space-1) solid Highlight; }
 }
+
+
+/* Static specimens keep semantic text readable, including on a nested theme. */
+.ds-main .ds-example__canvas[data-theme] { background: var(--color-bg-surface); color: var(--color-fg-default); }
+.ds-main .badge:is(.badge--success, .badge--warning, .badge--danger, .badge--info) {
+  background: var(--color-bg-surface);
+  outline: thin solid var(--color-border-default);
+}
+.ds-main .job-list__item--dim {
+  opacity: 1;
+  border-inline-start: var(--space-1) dashed var(--color-border-strong);
+}
+.ds-main .job-list__item--dim .job-list__title { color: var(--color-fg-muted); }
+.ds-main .tag-input--disabled, .ds-main .job-picker--disabled {
+  opacity: 1;
+  border-style: dashed;
+  color: var(--color-fg-muted);
+  cursor: not-allowed;
+}
+
+/* The line behind a node must not run through its label. */
+.ds-main .network-ring__name, .ds-main .network-ring__sub {
+  paint-order: stroke fill;
+  stroke: var(--color-bg-surface);
+  stroke-width: var(--space-1);
+  stroke-linejoin: round;
+}
+.ds-ring-key {
+  width: 100%;
+  min-width: 0;
+  font: var(--text-body-sm);
+  color: var(--color-fg-default);
+  overflow-wrap: anywhere;
+}
+.ds-ring-key summary {
+  cursor: pointer;
+  min-height: var(--target-comfortable);
+  padding-block: var(--space-3);
+  font: var(--text-label);
+}
+.ds-ring-key ul { list-style: none; padding: 0; margin: 0; }
+.ds-ring-key li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  border-top: thin solid var(--color-border-default);
+  padding-block: var(--space-2);
+}
+.ds-ring-key span { color: var(--color-fg-muted); }
