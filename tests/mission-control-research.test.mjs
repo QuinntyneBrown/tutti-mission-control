@@ -11,6 +11,7 @@ test('research workflows are finite, portable and end with a review of every bra
   assert.ok(files.includes('01-interfaces.workflow.json'))
   assert.ok(files.includes('02-charts.workflow.json'))
   assert.ok(files.includes('03-decisions.workflow.json'))
+  assert.ok(files.includes('04-validation.workflow.json'))
   const guide = readFileSync(directory + '/README.md', 'utf8')
   for (const file of files) {
     const bytes = readFileSync(directory + '/' + file)

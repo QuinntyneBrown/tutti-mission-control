@@ -9,8 +9,12 @@ Use a public web connection and an agent that supports research. Each file is a 
 | [Compare operational interfaces](01-interfaces.workflow.json) | 12 | 4 | 1 |
 | [Choose charts](02-charts.workflow.json) | 15 | 5 | 1 |
 | [Test operator decisions](03-decisions.workflow.json) | 15 | 5 | 1 |
+| [Evaluate proposed changes](04-validation.workflow.json) | 6 | 2 | 1 |
+| **All four files** | **48** | **16** | **4** |
 
 The third workflow includes a description of [the measured Tutti behavior](../tutti.md) and its data limits. Its first fifteen cards turn these into design questions, including what a free slot proves, how to inspect anonymous rows as they refresh and why a fault can disappear in a group of simultaneous events. Refresh the scenario if the data model changes.
+
+The fourth workflow designs evaluation tasks. It reuses the two-source count experiment, mobile layout measurements and replay boundary cases. The six initial jobs work independently. Two reviewers check the protocols and calculations, then a final job reconciles their recommendations. These are proposals for later testing. The jobs cannot supply user observations.
 
 ## Run and inspect
 
@@ -19,6 +23,14 @@ The third workflow includes a description of [the measured Tutti behavior](../tu
 3. Open the results of a few independent cards before running more. Verify that the cited primary pages exist and support the observation. A successful job can still report unavailable evidence. Read the first few paragraphs of each result as the handoff to the next card.
 4. Open each review and its sources. Discard unverified links and treat competing proposals as alternatives. A short handoff can lose qualifiers, so revisit the full result before attributing a feature.
 5. For a longer study, start another **different** batch while enough independent work remains to fill available slots. Stop adding batches once the target coverage is met. Let queued jobs and final reviews finish. Compare worker occupancy using the union of execution intervals on each machine, separately from total slot time. Do not infer research time from queue depth.
+
+## Keep the work bounded
+
+For a timed study, note the UTC start of actual execution. Check how many workers are accepting jobs and how many slots each provides. The ready queue must cover handoffs while reviews become eligible. A queue full of blocked reviews cannot use idle machines. Estimate remaining work from observed durations and the dependencies still outstanding. Reassess as results arrive. A fixed number of cards never guarantees an hour on different hardware.
+
+For the 23 December run, all four definitions were submitted once, in the order above. The first two overlap so that independent chart investigations can fill available slots. The later two incorporate results from separate browser experiments. Use the same sequence if repeating this research, and revise the embedded measurements when the application changes.
+
+Treat a completed card as a lead until its links and claims have been checked. Inspect live references in a separate browser. Do not send private dashboards or local results to publishers. Close the study after the final reviews finish and record any gaps in coverage.
 
 ## Evidence checklist
 
