@@ -212,6 +212,115 @@ test('Inspecting an exact point survives a switch to Table and back without chan
   assert.ok(dates.every((value,i)=>!i||value<dates[i-1]))
 })
 
+async function observationVisible(button){
+  const metrics=await button.evaluate(async el=>{
+    await document.fonts.ready
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    const grid=el.closest('[data-count-grid]')
+    const top=grid.querySelector('thead').getBoundingClientRect().bottom
+    const bottom=grid.getBoundingClientRect().top+grid.clientTop+grid.clientHeight
+    const row=el.closest('tr').getBoundingClientRect()
+    return {time:el.textContent,above:top-row.top,below:row.bottom-bottom}
+  })
+  assert.ok(metrics.above<=1&&metrics.below<=1,JSON.stringify(metrics))
+}
+
+test('The selected time and both readings stay below the sticky headings after a rotation',async t=>{
+  const {page,open,button}=await example(t,'pages/live/point-table',568)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:568,height:320})
+  await open('pages/live/point-table')
+  const active=page.locator('[data-sample][aria-pressed=true]')
+  assert.equal(await active.innerText(),'10:10:05')
+  await observationVisible(active)
+  await button('Table').focus()
+  for(const [width,height] of [[320,568],[768,1024],[1280,800],[320,568],[667,375],[568,320]]){
+    await page.setViewportSize({width,height})
+    await observationVisible(active)
+    assert.equal(await active.innerText(),'10:10:05')
+    assert.ok(await button('Table').evaluate(el=>el===document.activeElement))
+  }
+  await button('Switch to light theme').press('Enter')
+  assert.equal(await active.innerText(),'10:10:05')
+  assert.ok(await button('Switch to dark theme').evaluate(el=>el===document.activeElement))
+  await observationVisible(active)
+  await button('Chart').click()
+  const label=await page.locator('[data-count-plot]').getAttribute('aria-valuetext')
+  await button('Table').click()
+  assert.equal(await active.getAttribute('aria-label'),label)
+  await observationVisible(active)
+})
+
+test('The reading above a selection starts with its time instead of an isolated coverage label',async t=>{
+  const {page}=await example(t,'pages/live/point-table',390)
+  const grid=page.locator('[data-count-grid]')
+  const active=grid.locator('[data-sample][aria-pressed=true]')
+  await observationVisible(active)
+  const first=await grid.evaluate(el=>{
+    const top=el.querySelector('thead').getBoundingClientRect().bottom
+    const row=[...el.querySelectorAll('tbody tr')].find(row=>row.getBoundingClientRect().bottom>top+1)
+    return {time:row.querySelector('button').textContent,offset:row.getBoundingClientRect().top-top}
+  })
+  assert.equal(first.time,'10:12:00')
+  assert.ok(Math.abs(first.offset)<=1)
+})
+
+test('Stepping through the count table reveals the whole reading without taking focus',async t=>{
+  const {page,button}=await example(t,'pages/live/point-table',640)
+  await page.setViewportSize({width:640,height:360})
+  const active=page.locator('[data-sample][aria-pressed=true]')
+  const original=await active.innerText()
+  for(const name of ['Earlier observation','Later observation']){
+    await button(name).press('Enter')
+    await observationVisible(active)
+    assert.ok(await button(name).evaluate(el=>el===document.activeElement))
+    if(name.startsWith('Earlier'))assert.notEqual(await active.innerText(),original)
+  }
+  assert.equal(await active.innerText(),original)
+  await button('Show latest').click()
+  assert.equal(await active.count(),0)
+  assert.equal(await page.locator('[data-count-grid]').evaluate(el=>el.scrollTop),0)
+})
+
+test('A carried metric keeps its own timestamp fully visible in a short table',async t=>{
+  const {page,button}=await example(t,'pages/live/independent',568)
+  await page.setViewportSize({width:568,height:320})
+  await button('Table').click()
+  const row=page.locator('[data-count-grid] tr').filter({hasText:'10:14:00'})
+  const sample=row.locator('[data-sample]')
+  await sample.press('Enter')
+  assert.match(await row.innerText(),/10:12:45/)
+  await observationVisible(sample)
+  await page.setViewportSize({width:1280,height:760})
+  await observationVisible(sample)
+  assert.equal(await sample.getAttribute('aria-pressed'),'true')
+})
+
+test('Tab reveals each complete reading without selecting it or resetting a manual scroll',async t=>{
+  const {page}=await example(t,'pages/live/point-table',568)
+  await page.setViewportSize({width:568,height:320})
+  const grid=page.locator('[data-count-grid]')
+  const active=grid.locator('[data-sample][aria-pressed=true]')
+  const rows=grid.locator('[data-sample]')
+  const original=await active.innerText()
+  await grid.focus()
+  await grid.evaluate(el=>{el.scrollTop=0})
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  assert.equal(await grid.evaluate(el=>el.scrollTop),0)
+  const total=await rows.count()
+  assert.ok(total>2)
+  for(let i=0;i<total;i++){
+    await page.keyboard.press('Tab')
+    assert.ok(await rows.nth(i).evaluate(el=>el===document.activeElement))
+    await observationVisible(rows.nth(i))
+    assert.equal(await active.innerText(),original)
+  }
+  await page.keyboard.press('Shift+Tab')
+  await observationVisible(rows.nth(total-2))
+  await page.keyboard.press('Enter')
+  assert.equal(await active.innerText(),await rows.nth(total-2).innerText())
+})
+
 test('Counts identify the contributors and keep a filtered reading on the same source',async t=>{
   const {page,open,button,field}=await example(t,'pages/live/partial',390)
   const label=page.locator('[data-count-label]')

@@ -479,6 +479,7 @@
     const empty = find("[data-count-empty]");
     const body = find("[data-count-content]");
     const grid = find("[data-count-grid]");
+    grid.style.removeProperty("--count-minimum");
     const plot = find("[data-count-plot]");
     const display = find("[data-count-display]");
     const noData = !!input.blocked || input.quality === "Preclaim" || input.quality === "Loading" || input.quality === "Error" || input.quality === "Missing";
@@ -560,6 +561,54 @@
         readers.describe();
       } else holder.replaceChildren();
     }
+    function revealSample(button, center = false) {
+      if (!grid.clientHeight) return;
+      const selectedRow = button.closest("tr");
+      const row2 = selectedRow.getBoundingClientRect();
+      const heading = grid.querySelector("thead").getBoundingClientRect().height;
+      const origin = grid.getBoundingClientRect().top + grid.clientTop;
+      const top = origin + heading;
+      const bottom = origin + grid.clientHeight;
+      if (center) {
+        const ideal = row2.top - Math.max(0, bottom - top - row2.height) / 2;
+        let start = row2.top;
+        for (let prior = selectedRow.previousElementSibling; prior; prior = prior.previousElementSibling) {
+          const candidate = prior.getBoundingClientRect().top;
+          if (Math.abs(candidate - ideal) >= Math.abs(start - ideal)) break;
+          start = candidate;
+        }
+        grid.scrollTop += start - top;
+      } else if (row2.top < top) grid.scrollTop += row2.top - top;
+      else if (row2.bottom > bottom) grid.scrollTop += row2.bottom - bottom;
+    }
+    function fitTable() {
+      const sheet = grid.querySelector("table");
+      if (!sheet || !grid.clientHeight) return;
+      const heading = sheet.tHead.getBoundingClientRect().height;
+      let tallest = 0;
+      for (const row2 of sheet.tBodies[0].rows) tallest = Math.max(tallest, row2.getBoundingClientRect().height);
+      const border = grid.offsetHeight - grid.clientHeight;
+      grid.style.setProperty("--count-minimum", Math.ceil(heading + tallest + border) + "px");
+      followSample();
+    }
+    function followSample() {
+      const focused = grid.querySelector("[data-sample]:focus");
+      const held = grid.querySelector("[data-sample][aria-pressed=true]");
+      if (focused) revealSample(focused);
+      else if (held) revealSample(held, true);
+    }
+    let resizeFrame = 0;
+    const size = new ResizeObserver((entries) => {
+      followSample();
+      if (entries.some((entry) => entry.target !== grid)) {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(fitTable);
+      }
+    });
+    grid.addEventListener("focusin", (event) => {
+      const button = event.target.closest("[data-sample]");
+      if (button) revealSample(button);
+    }, options);
     function render(follow = false) {
       const row2 = current();
       const held = selected >= 0;
@@ -616,16 +665,14 @@
         if (!showingTable) {
           countTable(grid, input, history);
           showingTable = true;
+          size.observe(grid);
+          size.observe(grid.querySelector("table"));
+          fitTable();
         }
         for (const button of grid.querySelectorAll("[data-sample]")) {
           const matches = String(row2.at) === button.dataset.sample && held;
           button.setAttribute("aria-pressed", String(matches));
-          if (matches && follow) {
-            const parent = button.closest("tr");
-            const bounds = grid.getBoundingClientRect();
-            const top = parent.getBoundingClientRect().top - bounds.top;
-            grid.scrollTop += top - (grid.clientHeight - parent.offsetHeight) / 2;
-          }
+          if (matches) revealSample(button, follow);
         }
       }
       plot.setAttribute("aria-valuemin", "0");
@@ -713,7 +760,11 @@
       else move(directions[e.key]);
     }, options);
     render(true);
-    return () => controller.abort();
+    return () => {
+      size.disconnect();
+      cancelAnimationFrame(resizeFrame);
+      controller.abort();
+    };
   }
 
   // counts-browser.ts

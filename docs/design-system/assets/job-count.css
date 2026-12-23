@@ -8,6 +8,7 @@
 .job-count :where(p, h3, h4, ul) { margin: 0; }
 .job-count .console__head { padding-block: var(--space-2); gap: var(--space-1); }
 .job-count__body { padding: 0 var(--inset) var(--space-3); }
+.job-count__body, .job-count__grid { transition-property: color, background-color, border-color; }
 .job-count__empty { display: grid; gap: var(--space-2); justify-items: start; padding-block: var(--space-4); }
 .job-count__empty p, .job-count__hint, .job-count__sub, .job-count__time, .job-count__y,
 .job-count__list span, .job-count__readout, .job-count__basis, .job-count__evidence p,
@@ -97,7 +98,13 @@
 .job-count__readout [data-count-label] { display: flex; flex: 1 1 9rem; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); justify-content: space-between; }
 .job-count__readout [data-count-label] .mono { color: var(--color-fg-default); }
 .job-count__note { padding-top: var(--space-1); }
-.job-count__grid { overflow: auto; max-height: min(30dvh,16rem); border-block: var(--plot-stroke); }
+.job-count__grid {
+  overflow: auto;
+  overflow-anchor: none;
+  min-height: var(--count-minimum, auto);
+  max-height: min(30dvh,16rem);
+  border-block: var(--plot-stroke);
+}
 .job-count__table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: start; font: var(--text-caption); }
 .job-count__table caption { text-align: start; padding-block: var(--space-1); }
 .job-count__table :is(th,td) { text-align: start; vertical-align: top; border-bottom: var(--plot-stroke); padding: var(--space-2) var(--space-1); font-weight: var(--font-weight-medium); }

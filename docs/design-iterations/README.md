@@ -58,14 +58,17 @@ The [five monitoring examples](../designs.md#five-checks-for-monitoring-and-revi
 
 All 1,000 numbered entries have distinct changes and review instructions. They start from 784 of the 988 named views. Some tasks start in the same view and take different actions. The [gallery review](../issues/079-gallery.md) checked every numbered lookup, state name and local destination. The walkthrough uses fictional jobs and UTC times. It sends no commands.
 
+The entries reference 165 of the 187 acceptance criteria in the [19 L2 requirements](../specs/L2.md) at the time of this review. The other 22 concern service behavior, integration or deployment. For example, the [archive test](../../tests/archive.test.mjs) checks the 100, 100 and 35 records returned by three requests. A walkthrough can demonstrate the owner's progress through an interval without proving the size of a server response.
+
 | Check | Result |
 | --- | --- |
 | Responsive layout | All 988 HTML states passed at 13 widths from 320 to 1,280 pixels in both themes, for 25,688 checks. |
 | Automated accessibility | 3,952 Chromium scans at 320 and 1,280 pixels in both themes found no violations of the selected WCAG A and AA rules. These scans supplement the keyboard and visual checks in each review. |
 | Dialog entry | In [2,072 paired openings](../issues/082-dialog-focus.md), both versions focused the same visible control at the same scroll position. |
 | Monitoring criteria | The [15 filtered searches](../issues/092-monitoring-check-links.md) each opened the intended example in both themes on a phone and desktop. |
+| Selected readings | In [626 paired checks](../issues/093-observation-visibility.md) across 15 Live and Review examples, the selected or focused reading remained visible below the table headings. |
 | Guide | The [guide review](../issues/083-readable-examples.md) covers all 118 reference pages separately. |
 
-The [dialog focus review](../issues/082-dialog-focus.md) established a baseline for the HTML mocks and a local build of the Magic Patterns source at 360 × 800, 768 × 1,024 and 1,280 × 800 in both themes. Of 5,928 screenshot pairs, 5,338 were identical. The other 590 differed by at most 81 pixels per image.
+The [selected reading review](../issues/093-observation-visibility.md) compared the HTML mocks with a local build of the Magic Patterns source at 360 × 800, 768 × 1,024 and 1,280 × 800 in both themes. Of 5,928 screenshot pairs, 5,329 were identical. The other 599 differed by at most 87 pixels per image.
 
-After fonts and theme transitions settled, a second capture of those 590 pairs matched exactly in 213 cases. The remaining 377 differed by at most 94 pixels per image. All 590 matched on visible text, element positions, dimensions and computed colors in the active dialog or main content.
+After fonts and theme transitions settled, a second capture of those 599 pairs matched exactly in 206 cases. The remaining 393 differed by at most 87 pixels per image. All 599 matched on visible text, element positions, dimensions and computed colors in the active dialog or main content.

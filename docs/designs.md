@@ -34,6 +34,12 @@ In the [offline gallery](mocks/index.html), choose **Changes** and enter an owne
 
 Open [Sign in](mocks/pages/login/default.html) with sample text. Compare [Session expired](mocks/pages/login/expired.html), [Access denied](mocks/pages/login/forbidden.html) and [Sign-out unconfirmed](mocks/pages/login/logout-failed.html). [Local owner](mocks/pages/live/local.html) goes directly to the board. See the [access review](design-iterations/058-access.md).
 
+## Inspect a reading
+
+Open [the selected observation](mocks/pages/live/point-table.html) and compare 10:10:05 in Table and Chart. In Table, rotate the phone or resize the window. The whole reading stays below the column headings. Tab through nearby times to inspect them. Enter selects a new reading and **Show latest** returns to current counts.
+
+In [the independent readings example](mocks/pages/live/independent.html), select **Table**. At 10:14:00 the Waiting value still comes from 10:12:45. Its time appears under the value. The [table checks](issues/093-observation-visibility.md) cover the two examples.
+
 ## Factory activity
 
 Open [Factory](mocks/pages/live/factory.html) from Live. Choose one reporting connector. The ledger totals cover the entire factory. The activity plot shows up to 100 recent jobs, with the newest last. Use arrow keys to inspect a mark and Enter to locate its row. **Back to activity** returns to the plot. Filter the table by outcome and type or order it by duration or start delay. In [the full example](mocks/pages/live/factory-failed-long.html) the sample has five failures among 100 recent jobs. The independent ledger counts nine failures among 124 finished jobs.
