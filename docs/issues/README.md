@@ -76,3 +76,4 @@
 - [077 Configure and compare independent telemetry tiles](077-series.md)
 - [078 Hold a dated Factory sample and assess reported capacity](078-factory-inspection.md)
 - [079 Find a design by task, requirement or iteration](079-gallery.md)
+- [080 Connect the component guide to verified Mission Control examples](080-mission-patterns.md)

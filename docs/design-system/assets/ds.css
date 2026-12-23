@@ -3,6 +3,10 @@
    frames, do/don't cards). Product components are styled by components.css.
    Everything resolves to tokens.css; no raw colours (check_design_system.py). */
 
+@font-face {font-family:"Inter"; font-style:normal; font-weight:400 600; font-display:swap; src:url(fonts/inter-latin-wght-normal.woff2) format("woff2")}
+@font-face {font-family:"JetBrains Mono"; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face {font-family:"JetBrains Mono"; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: var(--space-8); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -182,3 +186,66 @@ pre code { background: none; padding: 0; }
 /* A two-theme preview can be narrower than the app viewport. */
 .ds-themes .topbar__actions { min-width: 0; }
 .ds-themes .sync-pill { white-space: normal; flex-wrap: wrap; max-width: 100%; }
+
+
+/* Links to the Mission Control guide and the paired state gallery. */
+.ds-nav__mission { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
+.ds-nav__mission a {
+  display: flex;
+  align-items: center;
+  color: var(--color-fg-default);
+  padding: var(--space-2) var(--space-3);
+  min-height: var(--control-height-md);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font: var(--text-label);
+}
+.ds-nav__mission a:first-child { background: var(--color-bg-subtle); }
+.ds-nav__mission a:hover, .ds-nav__mission a[aria-current="page"] { background: var(--color-bg-subtle-hover); }
+.ds-nav__mission a[aria-current="page"] { box-shadow: inset var(--space-0-5) 0 0 var(--color-brand); }
+.ds-nav__filter:not([hidden]) { display: grid; gap: var(--space-1); margin-block: var(--space-2); grid-column: 1 / -1; }
+.ds-nav__filter label { color: var(--color-fg-muted); font: var(--text-label); }
+.ds-nav__filter input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height-md);
+  border: thin solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-3);
+  color: var(--color-fg-default);
+  background: var(--color-bg-canvas);
+  font: var(--text-body);
+}
+.ds-nav__matches { color: var(--color-fg-muted); font: var(--text-body-sm); }
+.ds-nav summary { color: var(--color-fg-muted); }
+.ds-example__canvas:focus-visible, .dialog__body:focus-visible, .drawer__body:focus-visible { outline-offset: calc(-1 * var(--space-1)); }
+@media (max-width: 22rem) {
+  .ds-scale__row { grid-template-columns: 1fr auto; }
+  .ds-scale__bar { grid-column: 1 / -1; }
+}
+.ds-nav summary::after { content: '+'; margin-inline-start: auto; font: var(--text-label); }
+.ds-nav details[open] summary::after { content: '−'; }
+.ds-nav__brand, .ds-nav__mission, .ds-main { min-width: 0; }
+.ds-nav .ds-theme-toggle, .ds-nav summary { min-height: var(--control-height-md); }
+.ds-section .ds-related { line-height: var(--line-height-normal); }
+.ds-related a { display: inline-block; padding-block: var(--space-1); }
+.ds-section .ds-origin { font: var(--text-body-sm); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.ds-section .ds-origin code { white-space: normal; }
+.ds-term { font-weight: var(--font-weight-medium); }
+.ds-main [role="link"][aria-disabled="true"] { cursor: default; }
+@media (min-width: 36rem) and (max-width: 61.99rem) {
+  .ds-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; gap: var(--space-2); }
+  .ds-nav .ds-nav__brand, .ds-nav .ds-nav__mission { grid-column: 1 / -1; margin: 0; }
+  .ds-nav__mission { display: flex; flex-wrap: wrap; }
+}
+@media (max-width: 61.99rem) {
+  .ds-nav { border-right: none; border-bottom: var(--space-0-5) solid var(--color-border-default); }
+  .ds-nav details, .ds-nav__mission { margin-bottom: 0; }
+  .ds-nav__brand { margin-bottom: var(--space-2); }
+  .ds-nav details[open] ul { max-height: 40dvh; overflow-y: auto; }
+  .ds-nav li a { display: flex; align-items: center; min-height: var(--target-comfortable); }
+  .ds-header h1 { font: var(--text-h2); overflow-wrap: anywhere; }
+}
+@media (forced-colors: active) {
+  .ds-nav__mission a[aria-current="page"] { border-inline-start: var(--space-1) solid Highlight; }
+}

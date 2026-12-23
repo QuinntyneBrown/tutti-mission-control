@@ -1,8 +1,12 @@
 # Tutti design system
 
-Implements the Magic Patterns design **Tutti App** from the file *Tutti Peer Network Branding* (theme, `shared/tutti/ui.tsx` primitives, `shared/tutti/data.ts` copy, the Factory and Welcome screens, and the Tutti Logo sheet). Open [index.html](index.html) locally in a browser; every page works from `file://` (fonts load from Google Fonts and fall back to system fonts offline).
+Open the [Mission Control patterns](patterns/mission-control.html) to trace a private draft, its authorization, the resulting work and recorded observations. Each group links to a working example, the first numbered review check and the corresponding stylesheet. The [gallery](../mocks/index.html) pairs 988 named states across 20 screens with the [Magic Patterns walkthrough](../designs.md).
 
-The specs decide behaviour; Magic Patterns decides look and layout. Colours: Night `#0E0D12`, Paper `#F6F3EE`, Ink `#16151A`, Stone `#6F6A62`, Signal `#E8432A`, Signal strong `#C9381F`. Type: Inter and JetBrains Mono. Dark is the default theme.
+The shared primitives come from the **Tutti App** design in *Tutti Peer Network Branding*. That source includes features from the parent application. Reference numbers in those specimens belong to that project. Use the [Mission Control criteria](../specs/L2.md) and [owner journeys](../journeys.md) for this product. In the component pages, **Mission Control examples** links to related owner tasks. Original specimen actions without a local destination appear as static examples.
+
+Open [index.html](index.html) directly from disk. The guide and mocks use the bundled [Inter](assets/fonts/Inter-LICENSE.txt) and [JetBrains Mono](assets/fonts/JetBrains-Mono-LICENSE.txt) fonts. The theme button switches palettes and carries the selection into a linked example.
+
+Use **Find a guide page** to filter the sidebar by title. **Escape** clears the search. On narrow screens, tab to an overflowing code sample or table and use the arrow keys to read it. The three sections still open with scripting disabled.
 
 ## Foundations
 
@@ -156,6 +160,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 | Pattern | Covers |
 |---|---|
+| [Mission Control patterns](patterns/mission-control.html) | Owner workflows, data boundaries and keyboard checks |
 | [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed |
 | [Feedback and loading](patterns/feedback-and-loading.html) | Which feedback for which event; skeletons in the shape of content |
 | [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
@@ -173,7 +178,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 - [`assets/components.css`](assets/components.css) — the product stylesheet: BEM, token-driven, no raw colours.
 - [`assets/ds.css`](assets/ds.css), [`assets/ds.js`](assets/ds.js) — documentation chrome only.
 
-## Deviations from Magic Patterns
+## Differences from the original Tutti App design
 
 | Where | Magic Patterns | Here | Why |
 |---|---|---|---|
@@ -187,7 +192,18 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 ## Verification
 
-Run on 2026-12-19:
+Recheck the current catalog from the repository root.
+
+```sh
+python3 .agents/skills/extracting-design-systems/scripts/check_design_system.py docs/design-system
+python3 .agents/skills/extracting-design-systems/scripts/check_contrast.py docs/design-system/tokens/tokens.css
+node --test tests/mission-patterns.test.mjs tests/design-gallery.test.mjs
+npm run test:design
+```
+
+The [Mission Control review](../issues/080-mission-patterns.md) covers the current guide and mock links.
+
+### Original extraction on 19 December 2026
 
 | Check | Result |
 |---|---|
@@ -196,6 +212,8 @@ Run on 2026-12-19:
 | `tokens_to_json.py tokens/tokens.css` | 262 tokens written to `tokens.json` |
 
 ## Changelog
+
+- 2026-12-23 · Connected the local examples to the owner checks, removed unresolved links to the parent application and made the font files available offline.
 
 - 2026-12-19: first extraction from the mocks.
 - 2026-12-19: merged with `main`; the Issues Viewer uses this system. Requirement IDs renumbered (L1 +1, L2 +3).

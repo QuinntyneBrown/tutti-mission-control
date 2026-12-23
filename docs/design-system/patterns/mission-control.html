@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Control patterns — Tutti design system</title>
+<meta name="description" content="Access, authorization, observation and playback patterns for Tutti Mission Control.">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+<link rel="stylesheet" href="../assets/mission-patterns.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <div class="ds-nav__mission">
+      <a href="../patterns/mission-control.html">Mission Control patterns</a>
+      <a href="../../mocks/index.html">Search mock gallery</a>
+    </div>
+    <div class="ds-nav__filter" hidden>
+      <label for="ds-find">Find a guide page</label>
+      <input id="ds-find" type="search" autocomplete="off" spellcheck="false">
+      <span class="ds-nav__matches" role="status"></span>
+    </div>
+    <details><summary>Foundations</summary><ul><li><a href="../foundations/accessibility.html">Accessibility</a></li><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/content.html">Content</a></li><li><a href="../foundations/elevation.html">Elevation</a></li><li><a href="../foundations/iconography.html">Iconography</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/motion.html">Motion</a></li><li><a href="../foundations/responsive.html">Responsive</a></li><li><a href="../foundations/shape.html">Shape</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/theming.html">Theming</a></li><li><a href="../foundations/typography.html">Typography</a></li></ul></details>
+    <details><summary>Components</summary><ul><li><a href="../components/access-list.html">Access list</a></li><li><a href="../components/activity-feed.html">Activity feed</a></li><li><a href="../components/address-field.html">Address field</a></li><li><a href="../components/alert.html">Alert</a></li><li><a href="../components/avatar.html">Avatar</a></li><li><a href="../components/badge.html">Badge</a></li><li><a href="../components/banner.html">Banner</a></li><li><a href="../components/brand-lockup.html">Brand lockup</a></li><li><a href="../components/breadcrumb.html">Breadcrumb</a></li><li><a href="../components/button.html">Button</a></li><li><a href="../components/button-group.html">Button group</a></li><li><a href="../components/callback-status.html">Callback status</a></li><li><a href="../components/card.html">Card</a></li><li><a href="../components/checkbox.html">Checkbox</a></li><li><a href="../components/chip.html">Chip</a></li><li><a href="../components/clock-view.html">Clock view</a></li><li><a href="../components/code-block.html">Code block and output</a></li><li><a href="../components/computers-table.html">Computers table</a></li><li><a href="../components/consent-list.html">Consent list</a></li><li><a href="../components/copy-button.html">Copy button</a></li><li><a href="../components/dashboard-canvas.html">Dashboard canvas</a></li><li><a href="../components/description-list.html">Description list</a></li><li><a href="../components/destination-picker.html">Destination picker</a></li><li><a href="../components/dialog.html">Dialog</a></li><li><a href="../components/divider.html">Divider</a></li><li><a href="../components/drawer.html">Drawer</a></li><li><a href="../components/empty-state.html">Empty state</a></li><li><a href="../components/entry-list.html">Entry list</a></li><li><a href="../components/error-page.html">Error page</a></li><li><a href="../components/file-field.html">File field</a></li><li><a href="../components/form-field.html">Form field</a></li><li><a href="../components/form-layout.html">Form layout</a></li><li><a href="../components/inline-message.html">Inline message</a></li><li><a href="../components/toolbar.html">Job filters</a></li><li><a href="../components/job-list.html">Job list</a></li><li><a href="../components/job-picker.html">Job picker</a></li><li><a href="../components/kind-tag.html">Kind tag</a></li><li><a href="../components/latency.html">Latency</a></li><li><a href="../components/latest-values.html">Latest values and autoflow</a></li><li><a href="../components/layout.html">Layout primitives</a></li><li><a href="../components/link.html">Link</a></li><li><a href="../components/list.html">List</a></li><li><a href="../components/local-date-time.html">Local date and time</a></li><li><a href="../components/menu.html">Menu</a></li><li><a href="../components/meter.html">Meter</a></li><li><a href="../components/network-ring.html">Network ring</a></li><li><a href="../components/notebook-view.html">Notebook view</a></li><li><a href="../components/number-field.html">Number field</a></li><li><a href="../components/object-browser.html">Object browser</a></li><li><a href="../components/object-tree.html">Object tree and splitter</a></li><li><a href="../components/output-log.html">Output log</a></li><li><a href="../components/page-layout.html">Page layout</a></li><li><a href="../components/pagination.html">Pagination</a></li><li><a href="../components/priority-tag.html">Priority tag</a></li><li><a href="../components/progress.html">Progress bar</a></li><li><a href="../components/radio-group.html">Radio group</a></li><li><a href="../components/range-slider.html">Range slider</a></li><li><a href="../components/schema-check.html">Schema check</a></li><li><a href="../components/segmented-control.html">Segmented control</a></li><li><a href="../components/select.html">Select</a></li><li><a href="../components/inspector.html">Selection inspector</a></li><li><a href="../components/settings-layout.html">Settings layout</a></li><li><a href="../components/settings-parts.html">Settings parts</a></li><li><a href="../components/settings-section.html">Settings section</a></li><li><a href="../components/sidebar-navigation.html">Sidebar navigation</a></li><li><a href="../components/skeleton.html">Skeleton</a></li><li><a href="../components/skip-link.html">Skip link</a></li><li><a href="../components/slots.html">Slots</a></li><li><a href="../components/spinner.html">Spinner</a></li><li><a href="../components/status-dot.html">Status dot</a></li><li><a href="../components/status-label.html">Status label</a></li><li><a href="../components/status-tabs.html">Status tabs</a></li><li><a href="../components/status-track.html">Status track</a></li><li><a href="../components/steps.html">Steps</a></li><li><a href="../components/streaming-table.html">Streaming table</a></li><li><a href="../components/suggestion-field.html">Suggestion field</a></li><li><a href="../components/swatch-picker.html">Swatch picker</a></li><li><a href="../components/switch.html">Switch</a></li><li><a href="../components/sync-pill.html">Sync pill</a></li><li><a href="../components/table.html">Table</a></li><li><a href="../components/tabs.html">Tabs</a></li><li><a href="../components/tag-input.html">Tag input</a></li><li><a href="../components/text-field.html">Text field</a></li><li><a href="../components/textarea.html">Textarea</a></li><li><a href="../components/theme-toggle.html">Theme toggle</a></li><li><a href="../components/time-conductor.html">Time conductor</a></li><li><a href="../components/timer-view.html">Timer view</a></li><li><a href="../components/toast.html">Toast</a></li><li><a href="../components/token-status.html">Token status</a></li><li><a href="../components/tooltip.html">Tooltip</a></li><li><a href="../components/top-bar.html">Top bar</a></li><li><a href="../components/welcome-parts.html">Welcome parts</a></li><li><a href="../components/workspace.html">Workspace and status strip</a></li><li><a href="../components/workspace-search.html">Workspace search</a></li></ul></details>
+    <details><summary>Patterns</summary><ul><li><a href="../patterns/content-and-tone.html">Content and tone</a></li><li><a href="../patterns/dashboard-time.html">Dashboard time</a></li><li><a href="../patterns/data-tables-and-lists.html">Data tables and lists</a></li><li><a href="../patterns/dialogs-and-overlays.html">Dialogs and overlays</a></li><li><a href="../patterns/empty-and-error-states.html">Empty and error states</a></li><li><a href="../patterns/feedback-and-loading.html">Feedback and loading</a></li><li><a href="../patterns/forms.html">Forms</a></li><li><a href="../patterns/navigation.html">Navigation and page structure</a></li><li><a href="../patterns/notebook.html">Notebook capture</a></li><li><a href="../patterns/notifications.html">Notifications</a></li></ul></details>
+  </nav>
+
+  <main id="main" class="ds-main mission-guide">
+    <header class="ds-header">
+      <p class="ds-kicker">Owner journeys</p>
+      <h1>Mission Control patterns</h1>
+      <p class="ds-lead">Follow an issue from a private draft to a recorded result. See what a connector reported, when it reported it and which actions the owner can take.</p>
+      <ul class="ds-toc">
+        <li><a href="#owner">Authorize work</a></li>
+        <li><a href="#reports">Interpret activity</a></li>
+        <li><a href="#history">Review and configure</a></li>
+        <li><a href="#accessibility">Keyboard access</a></li>
+      </ul>
+    </header>
+    <section id="overview" class="ds-section">
+      <h2>What the owner can tell</h2>
+      <p>The same job can appear in a board, a current report and a recording. The selected source and time determine which conclusions each view supports.</p>
+      <div class="mission-guide__scenes">
+        <article>
+          <p>Recent failures</p>
+          <strong>5 <span>of 100 jobs</span></strong>
+          <a href="../../mocks/pages/live/factory-failed-long.html">Filter the sample</a>
+        </article>
+        <article>
+          <p>Ledger failures</p>
+          <strong>9 <span>of 124 finished</span></strong>
+          <a href="../../mocks/pages/live/factory-ledger-only.html">Read the counters</a>
+        </article>
+        <article>
+          <p>Reported free</p>
+          <strong>1 <span>slot on Loft</span></strong>
+          <a href="../../mocks/pages/live/factory-slots.html">Check capacity</a>
+        </article>
+      </div>
+      <p>The sample and counters can arrive from independent reads. Subtraction cannot tell us exactly how many failures came before the sample. The local connector does not report free slots here, so the total number of openings is unknown.</p>
+    </section>
+    <section id="when" class="ds-section">
+      <h2>Choose the right view</h2>
+      <p><strong>Board</strong> answers whether a command is authorized and who claimed it. <strong>Live</strong> shows how tracked jobs contribute to counts and events. <strong>Factory</strong> shows a single connector’s anonymous report. <strong>Review</strong> reconstructs the recorded state at a UTC instant.</p>
+    </section>
+    <section id="structure" class="ds-section">
+      <h2>From a draft to execution</h2>
+      <ol class="mission-guide__steps">
+        <li><b>Backlog</b><span>Private draft saved</span></li>
+        <li><b>Ready</b><span>Owner authorized work</span></li>
+        <li><b>Claimed</b><span>A connector took responsibility</span></li>
+        <li><b>Running</b><span>A job reported a start</span></li>
+      </ol>
+      <p>A workflow can start several jobs on different nodes. Show the claimant alongside the executing machine. During a reporting gap, retain the last confirmed transition and leave the result unresolved.</p>
+    </section>
+    <section id="states" class="ds-section">
+      <h2>Working examples</h2>
+      <p>Each task opens a local example. Its numbered link opens the first check in that group, with the matching Magic Patterns state name. The stylesheet shows the component rules and shared tokens.</p>
+        <h3 id="owner">Access and authorization</h3>
+        <ul class="mission-guide__examples">
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/login/expired.html">Recover a session</a>
+              <p>An expired session offers sign-in. A board denial removes private data without another password prompt.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0041" aria-label="Checks 0041–0071">Checks 0041–0071</a>
+              <a href="../assets/owner-access.css" title="Styles for Recover a session">owner-access.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/boards/filtered.html">Choose a board</a>
+              <p>Move to an authorized board by identity. Discard the prior run, machine filters and private observations.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0072" aria-label="Checks 0072–0115">Checks 0072–0115</a>
+              <a href="../assets/choose-board.css" title="Styles for Choose a board">choose-board.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/pair/near.html">Pair a connector</a>
+              <p>Show the expiry, who can use the code and how to replace it. A separate decision revokes an existing identity.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0504" aria-label="Checks 0504–0564">Checks 0504–0564</a>
+              <a href="../assets/enrollment.css" title="Styles for Pair a connector">enrollment.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/board/attention.html">Read the four lanes</a>
+              <p>Keep authorization, claim and final command states distinct from the local jobs inside a claim.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0116" aria-label="Checks 0116–0170">Checks 0116–0170</a>
+              <a href="../assets/work-board.css" title="Styles for Read the four lanes">work-board.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/issue/preview.html">Write a private issue</a>
+              <p>Preserve the text and selected target through preview, corrections and a decision to discard edits.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0171" aria-label="Checks 0171–0212">Checks 0171–0212</a>
+              <a href="../assets/draft.css" title="Styles for Write a private issue">draft.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/detail/first.html">Authorize a release</a>
+              <p>Review the saved issue and assignment before moving it from Backlog to Ready. First pairing can happen later.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0213" aria-label="Checks 0213–0255">Checks 0213–0255</a>
+              <a href="../assets/release.css" title="Styles for Authorize a release">release.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/job/lost-response.html">Recover a submission</a>
+              <p>Retry an unchanged request once with its original identity. Treat an edited request as a separate decision.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0256" aria-label="Checks 0256–0308">Checks 0256–0308</a>
+              <a href="../assets/command.css" title="Styles for Recover a submission">command.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/workflow/version-changed.html">Check a workflow version</a>
+              <p>Compare the chosen version and advertised inputs. Keep dispatch paused until the owner reviews a change.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0309" aria-label="Checks 0309–0369">Checks 0309–0369</a>
+              <a href="../assets/workflow-editor.css" title="Styles for Check a workflow version">workflow-editor.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/result/remote.html">Follow a claim</a>
+              <p>Show the paired machine that claimed the command and the node that executed each reported job.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0370" aria-label="Checks 0370–0437">Checks 0370–0437</a>
+              <a href="../assets/run-inspection.css" title="Styles for Follow a claim">run-inspection.css</a>
+            </div>
+          </li>
+        </ul>
+        <h3 id="reports">Measurements and reports</h3>
+        <ul class="mission-guide__examples">
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/live/factory-failed-long.html">Read one Factory ledger</a>
+              <p>Use the selected connector’s counters. The recent sample and completed ledger have different denominators.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0001" aria-label="Checks 0001–0040">Checks 0001–0040</a>
+              <a href="../assets/activity.css" title="Styles for Read one Factory ledger">activity.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/live/factory-arrival.html">Hold a Factory report</a>
+              <p>Choose Inspect sample and point to position 91. A new check-in keeps that mark in place until Show latest.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0963" aria-label="Checks 0963–1000">Checks 0963–1000</a>
+              <a href="../assets/factory-review.css" title="Styles for Hold a Factory report">factory-review.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/machine/peer-paused.html">Check accepting peers</a>
+              <p>Keep the local connector and its peer group separate. Paused computers can report free slots while accepting no work.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0438" aria-label="Checks 0438–0503">Checks 0438–0503</a>
+              <a href="../assets/machine-directory.css" title="Styles for Check accepting peers">machine-directory.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/live/offline.html">Recover Live</a>
+              <p>Retain the last update time during a connection gap. Verify the current board and capabilities before enabling commands.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0565" aria-label="Checks 0565–0624">Checks 0565–0624</a>
+              <a href="../assets/live-feed.css" title="Styles for Recover Live">live-feed.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/live/tracked.html">Explain the waiting count</a>
+              <p>Use the latest report per local job. Count queued and blocked work once each and show any missing contributors.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0625" aria-label="Checks 0625–0687">Checks 0625–0687</a>
+              <a href="../assets/job-count.css" title="Styles for Explain the waiting count">job-count.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/result/requeued.html">Reconstruct a wait</a>
+              <p>Sum repeated visits to the queue. Leave a phase unknown if a required endpoint is missing.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0688" aria-label="Checks 0688–0720">Checks 0688–0720</a>
+              <a href="../assets/wait-evidence.css" title="Styles for Reconstruct a wait">wait-evidence.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/live/event-late.html">Inspect a late event</a>
+              <p>Order by observation time and use delivery sequence for ties. Keep receipt time available as evidence.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0721" aria-label="Checks 0721–0764">Checks 0721–0764</a>
+              <a href="../assets/event-log.css" title="Styles for Inspect a late event">event-log.css</a>
+            </div>
+          </li>
+        </ul>
+        <h3 id="history">Playback and dashboard settings</h3>
+        <ul class="mission-guide__examples">
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/interval/cross-day.html">Choose a UTC interval</a>
+              <p>Keep the previous archive available while dates, times and machine selection are being checked.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0765" aria-label="Checks 0765–0807">Checks 0765–0807</a>
+              <a href="../assets/archive-interval.css" title="Styles for Choose a UTC interval">archive-interval.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/review/two-faults.html">Seek in a recording</a>
+              <p>Show the command state, event and readings at one instant. Two faults at the same time remain independently selectable.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0808" aria-label="Checks 0808–0843">Checks 0808–0843</a>
+              <a href="../assets/replay-bar.css" title="Styles for Seek in a recording">replay-bar.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/pages/review/return-targets.html">Resume from the archive</a>
+              <p>Keep a failed return read-only. The owner can retry or continue investigating the recording.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0844" aria-label="Checks 0844–0879">Checks 0844–0879</a>
+              <a href="../assets/history-window.css" title="Styles for Resume from the archive">history-window.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/layout/keyboard.html">Rearrange the grid</a>
+              <p>Move a tile with the keyboard and retain focus on it. Undo changes to the draft before saving or cancelling.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0880" aria-label="Checks 0880–0918">Checks 0880–0918</a>
+              <a href="../assets/layout-editor.css" title="Styles for Rearrange the grid">layout-editor.css</a>
+            </div>
+          </li>
+          <li class="mission-guide__example">
+            <div>
+              <a class="mission-guide__task" href="../../mocks/dialogs/layout/two-charts.html">Compare metric settings</a>
+              <p>Each instance keeps its title, source and metric order. Identical readings can share a single subscription.</p>
+            </div>
+            <div class="mission-guide__links">
+              <a href="../../mocks/index.html?change=0919" aria-label="Checks 0919–0962">Checks 0919–0962</a>
+              <a href="../assets/telemetry.css" title="Styles for Compare metric settings">telemetry.css</a>
+            </div>
+          </li>
+        </ul>
+    </section>
+    <section id="responsive" class="ds-section">
+      <h2>Responsive layout</h2>
+      <p>Board lanes use one column below 640 pixels, two from 640 and four from 992. The dashboard keeps a single column below 768 pixels. Dialogs fill the screen below 640 pixels, with New job staying full screen below 768. Keep the action area reachable while the form body scrolls.</p>
+      <p><a href="../../mocks/dialogs/layout/phone.html">Inspect the phone layout</a> or <a href="../../mocks/pages/live/factory-large-targets.html">try larger activity marks</a>.</p>
+    </section>
+    <section id="accessibility" class="ds-section">
+      <h2>Keyboard access</h2>
+      <ul>
+        <li>Enter the activity plot with one Tab stop. Use arrows, Home and End to move, then press Enter to locate the matching job row. Back to activity restores focus to its mark.</li>
+        <li>Use the table to read the exact count, UTC time and source of a chart point. Describe stale, unavailable and measured zero values in words.</li>
+        <li>Provide move buttons and a position control alongside dragging. Preserve the active tile when order changes.</li>
+        <li>Trap focus in the current dialog. Return it to the opener after dismissal. Offer a discard decision for an edited draft.</li>
+      </ul>
+    </section>
+    <section id="content" class="ds-section">
+      <h2>Names, evidence and time</h2>
+      <p>Use a stable machine ID beside an editable name. Show both the receipt time and the local service check. If a report is held, label its time separately from current capacity. On expiry, remove the old sample and offer an explicit change of source.</p>
+    </section>
+    <section id="do-dont" class="ds-section">
+      <h2>When evidence is incomplete</h2>
+      <p>Keep a known wait separate from its unknown phases. An absent queue boundary can leave the total interval measurable. Avoid assigning every second to a block, interpreting an idle CPU as an opening or marking a run failed because the connection dropped.</p>
+    </section>
+    <section id="sources" class="ds-section">
+      <h2>Sources</h2>
+      <p>Use the <a href="../../specs/L2.md">acceptance criteria</a> and <a href="../../journeys.md">owner journeys</a> to evaluate the <a href="https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj">Magic Patterns dashboard</a>. The <a href="../../mocks/index.html">offline gallery</a> pairs each named starting state with its HTML mock.</p>
+      <p>The <a href="../../design-iterations/README.md">numbered review notes</a> explain all 1,000 changes. The examples use fictional commands and local observations. They never contact a home machine.</p>
+    </section>
+    <footer class="ds-footer"><a href="../index.html">Tutti design system</a><a href="#top">Back to top</a></footer>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

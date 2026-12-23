@@ -1,0 +1,59 @@
+.mission-guide { overflow-wrap: anywhere; }
+.mission-guide .ds-kicker { color: var(--color-fg-muted); }
+.mission-guide a { color: var(--color-fg-default); text-decoration-color: var(--color-fg-muted); }
+.mission-guide a:hover { text-decoration-color: var(--color-fg-default); }
+.mission-guide__scenes,
+.mission-guide .mission-guide__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  list-style: none;
+  padding: 0;
+  gap: var(--space-3);
+  max-width: none;
+  margin-block: var(--space-4);
+}
+.mission-guide__scenes article,
+.mission-guide .mission-guide__steps li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: thin solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  margin: 0;
+}
+.mission-guide__scenes strong {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-medium);
+}
+.mission-guide__scenes strong span,
+.mission-guide__scenes p,
+.mission-guide__steps span,
+.mission-guide__example p { color: var(--color-fg-muted); font: var(--text-body-sm); }
+.mission-guide__scenes a { font: var(--text-label); margin-top: var(--space-2); }
+.mission-guide .mission-guide__steps li { border-top: var(--space-0-5) solid var(--color-brand); }
+.mission-guide .mission-guide__examples { max-width: none; padding: 0; list-style: none; }
+.mission-guide .mission-guide__example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-4);
+  margin: 0;
+  border-top: thin solid var(--color-border-default);
+}
+.mission-guide__example > div:first-child { flex: 1 1 23rem; }
+.mission-guide__task { font-weight: var(--font-weight-semibold); }
+.mission-guide__example p { margin-top: var(--space-1); }
+.mission-guide__links { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-2) var(--space-4); }
+.mission-guide__links a { display: inline-block; min-height: var(--target-min); font: var(--text-body-sm); }
+.mission-guide__links a:last-child { font-family: var(--font-family-mono); font-size: var(--font-size-xs); }
+@media (min-width: 48rem) {
+  .mission-guide__links { display: grid; align-content: start; justify-items: end; }
+}
+@media (max-width: 35.99rem) {
+  .mission-guide .ds-section { margin-block: var(--space-8); }
+  .mission-guide .ds-section > h2 { font: var(--text-h3); }
+  .mission-guide__scenes article, .mission-guide .mission-guide__steps li { padding: var(--space-3); gap: var(--space-1); }
+}

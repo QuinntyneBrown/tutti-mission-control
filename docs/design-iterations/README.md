@@ -4,6 +4,8 @@ Open [Mission Control](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?f
 
 Use the [searchable gallery](../mocks/index.html) to review the 1,000 changes across 20 screens. Select **Changes** and enter a number such as **#0964**, an acceptance criterion such as **L2-010 AC8** or words from an owner task. Each result includes a check, a working HTML example and the name to use in Magic Patterns. The [last check](../mocks/index.html?change=1000) opens the group of ten pending starts.
 
+The [Mission Control pattern guide](../design-system/patterns/mission-control.html) connects each group to a working example, its styles and the first check in the gallery. Use the guide to compare the samples, decide which source and time support a conclusion and review keyboard behavior.
+
 Each numbered entry describes one owner task or failure mode, its design change, the relevant acceptance criterion and a way to check the result. Related changes share a design update and a tested Git checkpoint. Counts exclude additional viewports, themes, exports, refactors and repeated tests.
 
 | Iterations | Journey | Review notes | Open the first check |

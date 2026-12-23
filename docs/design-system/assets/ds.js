@@ -4,7 +4,7 @@
    - [data-contrast="--fg|--bg"] shows the live WCAG ratio and pass/fail
    - .ds-copy buttons copy a token name or value
    - .ds-motion-demo buttons replay a transition
-   - current-page highlighting in the sidebar */
+   - guide search, current-page highlighting and scrollable samples */
 (function () {
   var root = document.documentElement;
   var params = new URLSearchParams(location.search);
@@ -21,6 +21,14 @@
     document.querySelectorAll('.ds-theme-toggle').forEach(function (b) {
       b.setAttribute('aria-pressed', next === 'dark');
       b.textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
+    });
+    document.querySelectorAll('a[href*="/mocks/"], .ds-nav a[href], .ds-card[href]').forEach(function (link) {
+      var raw = link.getAttribute('href');
+      var path = raw.split(/[?#]/)[0];
+      if (!path.endsWith('.html')) return;
+      var target = new URL(raw, location.href);
+      target.searchParams.set('theme', next);
+      link.setAttribute('href', path + target.search + target.hash);
     });
     refresh();
   }
@@ -105,17 +113,62 @@
     if (event.key === 't' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.target.matches('input, textarea, select')) apply(theme() === 'dark' ? 'light' : 'dark', true);
   });
 
-  // On narrow screens collapse nav groups except the one holding the current page.
-  if (matchMedia('(max-width: 63.99rem)').matches) {
-    document.querySelectorAll('.ds-nav details').forEach(function (d) { d.open = false; });
+  // Keep the full index usable with scripting off. Only show the filter when it works.
+  var menu = document.querySelector('.ds-nav');
+  var groups = Array.from(menu.querySelectorAll('details'));
+  var wide = matchMedia('(min-width: 62rem)');
+  var search = menu.querySelector('#ds-find');
+  var status = menu.querySelector('.ds-nav__matches');
+  menu.querySelectorAll('a[href]').forEach(function (link) {
+    if (new URL(link.href).pathname === location.pathname) link.setAttribute('aria-current', 'page');
+  });
+  function filterPages() {
+    var query = search.value.trim().toLowerCase().replace(/[-_]+/g, ' ');
+    var total = 0;
+    groups.forEach(function (group) {
+      var matches = 0;
+      group.querySelectorAll('li').forEach(function (row) {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+        if (!row.hidden) matches++;
+      });
+      total += matches;
+      group.hidden = matches === 0;
+      group.open = query ? matches > 0 : wide.matches && !!group.querySelector('[aria-current=page]');
+    });
+    var pinned = menu.querySelector('.ds-nav__mission a').textContent;
+    var primary = pinned.toLowerCase().includes(query);
+    var message = total ? total + (total === 1 ? ' page' : ' pages') : '';
+    if (primary) message = (message ? message + ' below. ' : '') + 'See ' + pinned + ' above.';
+    status.textContent = query ? message || 'No matches. Clear the search to see all pages.' : '';
   }
-  var here = location.pathname.split('/').pop();
-  document.querySelectorAll('.ds-nav a[href]').forEach(function (a) {
-    var target = a.getAttribute('href').split('/').pop().split('#')[0];
-    if (target && target === here) {
-      a.setAttribute('aria-current', 'page');
-      var group = a.closest('details'); if (group) group.open = true;
+  menu.querySelector('.ds-nav__filter').hidden = false;
+  search.addEventListener('input', filterPages);
+  search.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && search.value) {
+      event.preventDefault();
+      search.value = '';
+      filterPages();
     }
+  });
+  filterPages();
+  wide.addEventListener('change', filterPages);
+
+  // Let the arrow keys scroll clipped examples. Avoid extra tab stops on wide pages.
+  var samples = document.querySelectorAll('pre, .ds-table-wrap, .ds-example__canvas, .ds-matrix, .dialog__body, .drawer__body');
+  function fitRegion(el) {
+    if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) el.tabIndex = 0;
+    else el.removeAttribute('tabindex');
+  }
+  var observer = new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) { fitRegion(entry.target); });
+  });
+  samples.forEach(function (el) {
+    if (el.hasAttribute('tabindex')) return;
+    el.setAttribute('data-ds-scroll', '');
+    observer.observe(el);
+  });
+  document.fonts.ready.then(function () {
+    document.querySelectorAll('[data-ds-scroll]').forEach(fitRegion);
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 })();
