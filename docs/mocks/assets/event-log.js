@@ -70,7 +70,7 @@
       const time = row.querySelector("time").textContent;
       const seq = row.dataset.eventSequence;
       const n = same.indexOf(row);
-      const marker = same.length > 1 ? " · " + (n + 1) + " of " + same.length + " here" : "";
+      const marker = same.length > 1 ? " · " + (n + 1) + " of " + same.length + " at this time · Delivery " + seq : "";
       find("[data-event-title]").textContent = title + " · " + time + " UTC" + marker;
       find("[data-event-detail]").textContent = row.dataset.explanation || "";
       find("[data-event-command]").textContent = "Command · " + row.dataset.command;

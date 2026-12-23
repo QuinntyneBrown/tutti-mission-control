@@ -86,7 +86,7 @@
       const expected = input.expected?.length || 0;
       const n = included.length;
       const missing = !samples2.length;
-      const status = !measured ? missing ? "No measurement" : "Reported" : missing ? "No measurement" : !n ? "Stale" : expected && n < expected ? "Partial" : "Current";
+      const status = !measured ? missing ? "No measurement" : "Reported" : missing ? "No measurement" : !n ? "Stale" : n < (expected || samples.length) ? "Partial" : "Current";
       const coverage = measured && n ? expected ? n + " of " + expected : n + " current " + (n === 1 ? "report" : "reports") : "";
       const value = missing || measured && !n ? null : measured ? included.reduce((a, r) => a + (r.value ?? 0), 0) : n;
       return { samples: samples2, metric, at: samples2[0]?.at, status, coverage, included, value };

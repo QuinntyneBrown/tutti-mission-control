@@ -1,44 +1,30 @@
 @startuml
-title Explain waiting
-skinparam backgroundColor #FFFFFF
+title Explain each wait
 skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-skinparam rectangle {
-  BorderColor #344054
-  FontColor #101828
-}
-skinparam package {
-  BorderColor #667085
-  FontColor #101828
-  BackgroundColor #F9FAFB
-}
 hide footbox
-box "Frontend — Angular dashboard" #E0F2FE
-participant "DashboardPage" as ui
+box "Frontend — Angular" #E0F2FE
+participant Workspace as ws
+participant Dashboard as ui
 end box
-box "Backend — Mission Control API" #D1FADF
-participant "DashboardEndpoints" as api
+box "Backend — Mission Control" #D1FADF
+participant "Owner API" as api
+database "SQLite" as db
 end box
-box "Backend — Domain" #ECFDF3
-participant "DashboardQuery" as svc
-end box
-box "Backend — Storage" #FFF4E5
-database "TelemetryStore" as db
-end box
-ui -> api : Select run or fault [L2-011]
-api -> svc : Scope by machine and run
-svc -> db : Read tracked states and transition times
-db --> svc : Job histories
-svc -> svc : Count latest state per job [L2-010]
-alt Queue entry and start recorded
- svc -> svc : Subtract entry from start
-else Incomplete history
- svc -> svc : Mark duration unknown
+
+ui -> ws : Inspect the run and selected job [L2-011]
+ws -> api : Request private command history
+api -> db : Scope to board and run
+db --> api : Reports and job references
+api --> ws : Authorized entries
+ws -> ws : Apply time cutoff and match job evidence
+ws -> ws : Group visits, ending each attempt separately
+alt Observed queue entry and start
+ ws -> ws : Sum blocked and queued phases [L2-010]
+else Open or incomplete wait
+ ws -> ws : Show open age or unknown duration
 end
-svc --> api : Counts, reasons and event times
-api --> ui : Align charts, table and timeline
-ui -> ui : Open Run details at the selected event [L2-011]
-ui -> ui : Clear run and restore machine and range
+ws -> ws : Show each boundary and reported reason
 @enduml

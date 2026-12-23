@@ -2,8 +2,20 @@
 
 Open the [interactive prototype](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
 to start in Live. The [Magic Patterns canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E)
-retains 35 starting views. The [dashboard selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj) offers 988 named states across 20 screens. The [design review](design-iterations/README.md) links 1,000 changes to requirements and offline checks. The prototype uses fictional jobs and UTC timestamps.
+offers 40 starting views. The [dashboard selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj) offers 988 named states across 20 screens. The [design review](design-iterations/README.md) links 1,000 changes to requirements and offline checks. The prototype uses fictional jobs and UTC timestamps.
 It sends no commands to Tutti. Use example values in the forms.
+
+## Five checks for monitoring and review
+
+The last row on the [Magic Patterns canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=5a28PcroZq59jtor6uQHie) follows the [five recommendations](research/mission-control/changes.md) in order. Open a view there or use its offline example.
+
+| View | What to verify |
+| --- | --- |
+| [Check coverage](mocks/pages/live/unlisted.html) | The zero is current for one reporter. Expand Count details to see the stale two. The full reporting set is unknown. |
+| [Find the failure](mocks/pages/review/failure-selected.html) | Delivery 10 is the failure. Same time selects the start without changing the count. |
+| [Explain the wait](mocks/dialogs/result/wait.html) | The 405 seconds include 285 blocked and 120 queued. Removing the [queue boundary](mocks/dialogs/result/wait-gap.html) leaves only the total. |
+| [Hold the sample](mocks/pages/live/factory-newer.html) | The failure at position 91 stays selected. Show latest releases the earlier report. |
+| [Compare slots](mocks/pages/live/factory-slots.html) | Five configured slots include three accepting slots. Only one opening is confirmed. |
 
 ## Review a change
 

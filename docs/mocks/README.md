@@ -3,6 +3,8 @@
 <!-- Cast: Home lab and Personal. Studio MC-07, Air MC-12, Mini MC-18 and Pro MC-24 are fictional fixtures. Catalog: Build v3.4, Test v2.1 and Test v2.0. Clock: 2026-12-22, 10:15 UTC. -->
 Open [the gallery](index.html) directly from disk. No server, network or sign-in is required for the examples. For an interactive walkthrough, choose **Open mock** on [Live](index.html?view=live/default), [Board](index.html?view=board/default) or [Review](index.html?view=review/default). Press **T** to change the theme, or open a mock with `?theme=dark&chrome=0` to hide the gallery controls.
 
+See [the five monitoring examples](../designs.md#five-checks-for-monitoring-and-review) for the corresponding Magic Patterns views and checks.
+
 ## Find a design
 
 - **Views** lists the 988 named Magic Patterns states. **Changes** lists the [1,000 review entries](../design-iterations/README.md) in order. Several checks can start on the same screen.

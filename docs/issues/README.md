@@ -80,3 +80,12 @@
 - [082 Keep the focused correction in view when opening a dialog](082-dialog-focus.md)
 - [083 Make the shared examples readable by keyboard and speech](083-readable-examples.md)
 - [084 Allow dashboard test fixtures to finish during a board refresh](084-dashboard-test-fixtures.md)
+
+## Monitoring and review
+
+- [085 Apply the five monitoring study findings](085-monitoring-evidence.md)
+- [086 Show which reports contribute to each job count](086-count-coverage.md)
+- [087 Reveal the selected failure at a shared instant](087-fault-selection.md)
+- [088 Explain blocked and queued time for each job](088-wait-phases.md)
+- [089 Hold a dated Factory sample during inspection](089-factory-sample.md)
+- [090 Keep capacity with the chosen reporting machine](090-factory-capacity.md)

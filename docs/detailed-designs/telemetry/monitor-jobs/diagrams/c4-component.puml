@@ -1,16 +1,22 @@
 @startuml
 !include <C4/C4_Component>
-LAYOUT_WITH_LEGEND()
-title Monitor machines and jobs
-Container(ui, "DashboardPage", "Angular")
+title Owner monitoring reads
+Container(ui, "Workspace", "Angular", "Live, Review and Factory")
 Container_Boundary(server, "Mission Control API") {
-Component(api, "DashboardEndpoints", "ASP.NET Core", "Checks board access")
-Component(handler, "DashboardQuery", "C#", "Groups jobs by machine and run")
-Component(repo, "TelemetryStore", "C#", "Binds reads and writes to the board")
+ Component(session, "Owner session", "ASP.NET Core", "Authorizes the board read")
+ Component(board, "BoardStore", "C#", "Machines, peer reports and Factory samples")
+ Component(history, "Progress", "C#", "Claim and job reports")
+ Component(feed, "Observations", "C#", "Ordered Live updates")
+ Component(archive, "Archive", "C#", "Intervals, baselines and command status")
 }
 ContainerDb(db, "Board database", "SQLite")
-Rel(ui, api, "Fetch live machine and job state", "HTTPS")
-Rel(api, handler, "Passes authorized scope")
-Rel(handler, repo, "Groups jobs by machine and run")
-Rel(repo, db, "Executes scoped SQL")
+Rel(ui, session, "Requests a board view", "HTTPS")
+Rel(session, board, "Current snapshot")
+Rel(session, history, "One run")
+Rel(session, feed, "Board cursor")
+Rel(session, archive, "Time and scope")
+Rel(board, db, "Read advertised snapshots")
+Rel(history, db, "Read run history")
+Rel(feed, db, "Read deliveries")
+Rel(archive, db, "Read recorded interval")
 @enduml

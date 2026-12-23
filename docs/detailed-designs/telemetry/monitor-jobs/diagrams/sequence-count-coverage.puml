@@ -1,0 +1,31 @@
+@startuml
+title Determine the current subtotal
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+hide footbox
+box "Frontend — Angular" #E0F2FE
+participant Workspace as ws
+participant Dashboard as ui
+participant MetricTile as tile
+end box
+box "Backend — Mission Control" #D1FADF
+participant "Owner API" as api
+database "SQLite" as db
+end box
+
+ws -> api : Read authorized observations [L2-009]
+api -> db : Select board deliveries
+db --> api : Observation times and sequences
+api --> ws : New records
+ws -> ui : Merge and scope to the current selection
+ui -> ui : Apply each instant in delivery order
+alt Numeric reports
+ ui -> ui : Exclude readings older than 120 seconds per metric [L2-010]
+else Tracked jobs
+ ui -> ui : Retain last state per source and job
+end
+ui -> tile : Share scoped values and coverage [L2-018]
+ui -> ui : Show zero, partial, stale or no measurement
+@enduml

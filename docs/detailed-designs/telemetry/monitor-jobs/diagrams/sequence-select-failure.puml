@@ -1,0 +1,27 @@
+@startuml
+title Select one report at a shared instant
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+hide footbox
+box "Frontend — Angular" #E0F2FE
+participant Dashboard as ui
+participant Review as review
+end box
+box "Backend — Mission Control" #D1FADF
+participant "Owner API" as api
+database "SQLite" as db
+end box
+
+ui -> review : Load interval
+review -> api : Query by machine or run [L2-013]
+api -> db : Read deliveries and command statuses
+db --> api : Scope and baseline
+api --> review : Ordered observations and statuses
+ui -> review : Jump to fault
+review --> ui : Time and selected delivery
+ui -> ui : Reveal row, announce selection and retain focus
+ui -> ui : Select another delivery at the same time
+ui -> ui : Keep counts and command history through playhead
+@enduml

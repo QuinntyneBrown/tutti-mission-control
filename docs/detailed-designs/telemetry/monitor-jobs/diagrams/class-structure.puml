@@ -1,55 +1,46 @@
 @startuml
-title Monitor machines and jobs
+title Owner monitoring and review
 skinparam classAttributeIconSize 0
 skinparam shadowing false
-class DashboardPage {
-  +selection: Selection
-  +selectRun(id: Guid): void
-  +clearRun(): void
-  +openEvent(id: Guid, at: Instant): void
+class Workspace {
+  +refresh()
+  +inspect(item: Item)
 }
-class Selection {
-  +boardId: Guid
-  +machineId: Guid?
-  +runId: Guid?
-  +range: Duration
-  +faultsOnly: bool
+class Dashboard {
+  +reference(): number
+  +events(): Sample[]
 }
-class DashboardLayout {
-  +tiles: TileInstance[]
-  +revision: long
-  +tableView: bool
-  +save(): void
+class Review {
+  +time(): number
+  +seek(time: number)
 }
-DashboardPage *-- Selection
-DashboardPage --> DashboardLayout
-class ChartTable {
-  +value: decimal
-  +unit: string
-  +source: Guid
-  +observedAt: Instant
+class Sample {
+  +sequence: number
+  +time: number
+  +data: ObservationMessage
 }
-class DashboardEndpoints {
-  +authorize(): BoardScope
-  +snapshot(): BoardSnapshot
+class FactoryOverview {
+  +jobs(): RecentJob[]
 }
-class DashboardQuery {
-  +count(jobs: JobSnapshot[]): Counts
+class Machine {
+  +id: string
+  +contact: string
+  +peers: FactoryPeer[]
+  +factory: FactorySnapshot
 }
-class JobSnapshot {
-  +machineId: Guid
-  +jobId: string
-  +state: JobState
-  +reason: string
-  +wait(): Duration?
+class FactorySnapshot {
+  +slots: number
+  +accepting: boolean
+  +recent: RecentJob[]
 }
-DashboardPage --> ChartTable : same samples
-DashboardPage ..> DashboardEndpoints : HTTPS
-DashboardEndpoints ..> DashboardQuery : delegates
-DashboardQuery ..> JobSnapshot : uses
-DashboardQuery ..> TelemetryStore : queries
-class TelemetryStore {
-  +boardId: Guid
-  +load(): JobSnapshot[]
-}
+Workspace *-- Dashboard : Live or Review
+Workspace *-- FactoryOverview : Factory
+Workspace *-- Review
+Dashboard --> Review : playhead
+Review --> "*" Sample : archive
+Dashboard --> "*" Sample : observations
+Dashboard --> MetricTile : shared counts
+FactoryOverview --> Machine : source
+Machine --> "0..1" FactorySnapshot
+Workspace --> "*" Machine : board
 @enduml

@@ -1,41 +1,29 @@
 @startuml
-title Inspect availability
-skinparam backgroundColor #FFFFFF
+title Check capacity within a source
 skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-skinparam rectangle {
-  BorderColor #344054
-  FontColor #101828
-}
-skinparam package {
-  BorderColor #667085
-  FontColor #101828
-  BackgroundColor #F9FAFB
-}
 hide footbox
-box "Frontend — Angular dashboard" #E0F2FE
-participant "DashboardPage" as ui
+box "Frontend — Angular" #E0F2FE
+participant Workspace as ws
+participant FactoryOverview as ui
 end box
-box "Backend — Mission Control API" #D1FADF
-participant "DashboardEndpoints" as api
+box "Backend — Mission Control" #D1FADF
+participant "Owner API" as api
+database "SQLite" as db
 end box
-box "Backend — Domain" #ECFDF3
-participant "DashboardQuery" as svc
-end box
-box "Backend — Storage" #FFF4E5
-database "TelemetryStore" as db
-end box
-ui -> api : Open Live [L2-011]
-api -> svc : Load authorized machines
-svc -> db : Read claims, advertisements and checks by ID
-db --> svc : Last contact and local check
-alt No local check
- svc -> svc : Set Unknown [L2-010]
-else Check received
- svc -> svc : Preserve local result independently of contact
+
+ws -> api : Load board and reporting machine [L2-010]
+api -> db : Read latest check-in and local service check
+db --> api : Status, slots and peer readings
+api --> ws : Omit reports older than 60 seconds
+ws -> ui : Keep selected reporting ID
+alt Fresh source
+ ui -> ui : Separate configured and accepting slots
+ ui -> ui : Add only confirmed free slots on accepting peers
+ ui -> ui : Mark unknown total if an accepting reading is missing
+else Expired or disconnected
+ ui -> ui : Clear unavailable capacity and preserve the source
 end
-svc --> api : Machine cards and outstanding claims
-api --> ui : Header, capabilities and health
 @enduml

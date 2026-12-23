@@ -1,0 +1,30 @@
+@startuml
+title Inspect an anonymous job
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+hide footbox
+box "Frontend — Angular" #E0F2FE
+participant Workspace as ws
+participant FactoryOverview as ui
+end box
+box "Backend — Mission Control" #D1FADF
+participant "Owner API" as api
+database "SQLite" as db
+end box
+
+ws -> api : Read chosen board [L2-015]
+api -> db : Select authorized reports
+db --> api : Snapshot per machine
+api --> ws : Check-in times and current samples
+ws -> ui : Select reporting ID
+ui -> ui : Hold dated ledger, recent jobs and position
+ws -> ui : Receive a new sample [L2-010]
+ui -> ui : Keep selection, refresh capacity
+alt Show latest
+ ui -> ui : Release held jobs and clear selection
+else Source unavailable
+ ui -> ui : Clear evidence and offer an explicit switch
+end
+@enduml

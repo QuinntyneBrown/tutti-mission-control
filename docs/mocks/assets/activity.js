@@ -181,7 +181,7 @@
       reports.push(row);
     }
     list.replaceChildren(...reports);
-    hint.textContent = !up ? "Capacity and CPU readings are unavailable until the connection is verified." : mode === "discovery failed" ? "Peer discovery failed. Previous openings were cleared. Normal job processing continues." : mode === "discovery disabled" ? "Peer discovery is off on this connector. Only the source is shown." : mode === "two views of one peer" ? "Loft also appears under another source. Only this report contributes to these counts." : "CPU measures load. A low reading does not establish an opening.";
+    hint.textContent = !up ? "Capacity and CPU readings are unavailable until the connection is verified." : mode === "discovery failed" ? "Peer discovery failed. Previous openings were cleared. Normal job processing continues." : mode === "discovery disabled" ? "Peer discovery is off on this connector. Only the source is shown." : mode === "two views of one peer" ? "Loft also appears under another source. Only this report contributes to these counts." : "Only this source and its peers are shown. Free slots on paused computers are excluded. CPU measures load.";
     get("[data-retry-discovery]").hidden = mode !== "discovery failed" || !up;
     get("[data-computer-title]").textContent = up && !empty ? "Capacity and CPU" : "Computers";
   }
@@ -338,7 +338,7 @@
       inspect.hidden = held;
       latest.hidden = !held;
       note.hidden = !held || pending <= revision;
-      note.textContent = note.hidden ? "" : "New report at " + clockAt(report.when) + " UTC. The selected sample is held.";
+      note.textContent = note.hidden ? "" : "New report at " + clockAt(report.when) + " UTC. The selected sample is held. Show latest clears the selection.";
       get("sample-stamp").textContent = held ? "Held · 22 Dec · " + clockAt(captured) + " UTC" : !ready ? "Last known sample" : "";
       const title = on ? "Ledger held at " + clockAt(captured) + " UTC" : !ready ? "Last known ledger" : "Factory ledger totals";
       get("factory-summary").setAttribute("aria-label", title);
