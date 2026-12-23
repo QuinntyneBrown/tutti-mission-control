@@ -20,3 +20,5 @@ Follow the [definition of done](../definition-of-done.md). Check workflow import
 The [workflow files and repeat procedure](../research/mission-control/workflows/README.md) were accepted by Tutti. The [offline test](../../tests/mission-control-research.test.mjs) first failed because the workflow directory was missing.
 
 The [screenshot guide](../research/mission-control/screenshots/README.md) separates observations from recommendations and labels the origin of each capture. The inventory check first failed on the missing index. It now checks local PNGs, descriptions and attribution.
+
+The [Tutti walkthrough](../research/mission-control/tutti.md) records the synthetic comparison and how to repeat it. The inventory check failed until the walkthrough and captures were present. Two measurement passes agreed across 72 combinations per pass. The walkthrough reports the accessibility rule violation found in Factory and the Review visibility problems separately from the automated test suite.

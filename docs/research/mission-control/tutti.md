@@ -1,0 +1,77 @@
+# Where the current dashboard loses the operator
+
+[Issue 060](../../issues/060-mission-control-research.md) · [External examples](screenshots/README.md) · [Monitoring journeys](../../journeys.md) · [Acceptance criteria](../../specs/L2.md)
+
+**Start with the job that waited 405 seconds.** In a controlled run, 285 seconds passed while it was blocked and 120 while it was queued. The Live table displayed a single wait of 405 seconds. A person deciding whether to add a computer needs to know which part could plausibly change.
+
+These are observations from the compiled Angular application and .NET API at [f828442](https://github.com/QuinntyneBrown/tutti-mission-control/tree/f828442ce3204807e529e034b8e390dc4023d481), with a disposable board and synthetic data. The one image labelled **HTML mock** comes from the design library. None of the images show the research workers or a private board.
+
+## Factory · Make the hundred marks inspectable
+
+[![Factory shows 128 total jobs, 100 recent marks, three computers and 124 finished jobs.](tutti/factory.png)](tutti/factory.png)
+
+**Keep** the separation between the ledger, the recent sample and finished work. This fixture has 128 ledger entries, 124 finished jobs and 100 recent entries. Selecting Failed returned five rows and kept all 100 marks for context. The ring still reported nine failures across all finished jobs. All three computers were online, but the paused peer's two slots were correctly excluded from the three enabled slots.
+
+**Change** the inspection path before adding a new chart. The [Angular template](../../../frontend/src/app/factory-overview/factory-overview.html) attaches hover handling to spans. The marks have no keyboard entry point. Queued and Blocked share the [same amber fill](../../../frontend/src/app/factory-overview/factory-overview.scss). The table names the states, but the plot does not link to a row. A second source selected after filtering to Failed retained that filter. This can make a new report look empty.
+
+| Compiled Angular at 360 × 800 | HTML mock at 1440 × 940 |
+| --- | --- |
+| [![At phone width the twenty columns have small, plain marks. The final two share one color.](tutti/factory-phone.png)](tutti/factory-phone.png) | [![The offline design has distinct symbols, counts, a keyboard outline, a selected job readout and a link to its row.](tutti/factory-mock.png)](tutti/factory-mock.png) |
+| First mark measured 13.61 × 13.61 CSS pixels. The plot had zero Tab stops. The table is further down the page. | Pressing End selects the newest mark. This design uses a different built-in sample to demonstrate the intended interaction. |
+
+[Issue 057](../../design-iterations/057-factory.md) already describes the better interaction. Reuse its symbols, one Tab stop, arrows, Home/End, selection details, Enter to locate the row and Back to activity. Offer the same action from the table on touch devices. Clear source-specific inspection and filters on a source change. The [mock test](../../../tests/factory-design.test.mjs) and [product test](../../../tests/connector.test.mjs) cover different surfaces. Add the keyboard round trip to the latter surface.
+
+For a changing list, keep selection local to the displayed snapshot. A row index can refer to a different job after refresh. Freeze inspection with a dated “new data available” control or clear the selection and explain the refresh. Never fabricate a durable identity from type and timestamp. [RecentJob](../../../backend/MissionControl.Api/RecentJob.cs) deliberately omits job IDs.
+
+## Live · Distinguish time spent blocked from time spent queued
+
+[![Live shows two active and one waiting job. The chart has two stepped series and a visible gap. A peer has one free slot and another is paused.](tutti/live.png)](tutti/live.png)
+
+**Keep** the solid and dashed steps, numeric legend, table alternative and the break in the line. The table returned all 15 observations. Peer 1 has a free slot despite reporting 72% CPU. Peer 2 reports 0% CPU while paused. [Ray's dashboard](https://docs.ray.io/en/latest/ray-observability/getting-started.html) also separates scheduler resources from utilization. Neither observation proves a specific job could run.
+
+**Change** the time labels. The [current calculation](../../../frontend/src/app/dashboard/dashboard.ts) starts one clock on the first Queued or Blocked state and ends it at Running. It is useful as total observed waiting. L2-010 AC3 includes both states in the **waiting count**, while AC5 measures **queue duration** from queue entry. Those are different questions.
+
+| Job C in the fixture | Relative to the end of the 15-minute window | What can be stated |
+| --- | ---: | --- |
+| Blocked | −640 s | A block is observed. The payload carries no reason. |
+| Queued | −355 s | 285 s elapsed since the block was observed. |
+| Running | −235 s | 120 s elapsed since queue entry. Total observed waiting is 405 s. |
+
+Show **Blocked 4m 45s · Queued 2m · Total waiting 6m 45s** in the selected record. If a boundary is missing, show Unknown for that segment. These are observed transitions. An unobserved retry or a reporting delay can limit precision. Do not label the two minutes “waiting for capacity” without evidence from the scheduler.
+
+[Buildkite’s breakdown](screenshots/buildkite-detail.png) is a useful model for phase labels. Its dispatch segment needs an assignment event. The [observation validator](../../../backend/MissionControl.Api/Observations.cs) currently accepts a count or a status. It cannot supply a blocker ID, retry cause, eligible execution set or a dispatch timestamp. The connector that claimed an item and the computer that executed a job can differ.
+
+## Review · Finish the jump to the fault
+
+[![Paused Review after Jump to fault. The playhead has moved, but older events fill the tile and the bottom of the plot is outside the initial panel.](tutti/review.png)](tutti/review.png)
+
+**Keep** the paused UTC position, explicit Return to live, keyboard time entry, previous and next controls, and “Machines now” label. [Playback](../../../frontend/src/app/dashboard/review.ts) stepped to the strictly earlier instant and back successfully. When events share a time, the operator should be able to select each one while the clock stays fixed.
+
+**Change** what happens after the jump. In this fixture B failed and C started at the same timestamp. Both events were in the list, but the failure was below the tile edge. The run label read Running, reflecting the last job event. The first thing the operator sees after jumping can therefore be a healthy-looking aggregate.
+
+1. Keep the timestamp and selected delivery sequence together. Reveal the failed row, mark it as selected and show “2 events at this time”. Preserve keyboard focus on the navigation control and announce the destination.
+2. Align a visible cursor with the step chart and highlight the same observation in Table. Keep the x-axis visible at default tile size. The [Yamcs cursor](screenshots/yamcs-archive.png) and [Open MCT plot/table pair](screenshots/open-mct-plot.png) show why the instant and the window both matter.
+3. Label historical **job activity** separately from **command status**. The [dashboard projection](../../../frontend/src/app/dashboard/dashboard.ts) uses the last state event for a run in Review. Reconstruct an authoritative command status only from its reports. [F´ events](screenshots/fprime-events.png) also illustrate how several transitions can share an instant.
+
+## Repeat the measurements
+
+From a checkout with the [project prerequisites](../../../README.md#run-the-owner-shell) and Playwright Chromium installed, run the following from the repository root.
+
+```sh
+npm run build
+node tools/research/capture-dashboard.mjs --measure
+```
+
+The [capture script](../../../tools/research/capture-dashboard.mjs) starts a short-lived test server, pairs simulated sources and injects a 15-event history. It backdates the test submission and claim inside that disposable fixture. No real connector participates. Screenshots go to the ignored directory `test-results/mission-control-study/`. Omit `--measure` for just the walkthrough. Times change on rerun.
+
+The [measurement pass](../../../tools/research/measure-dashboard.mjs) used Chromium, reduced motion and axe-core 4.14.1. It combined Factory, Live and paused Review with both themes at widths 320, 360, 575, 576, 767, 768, 991, 992, 1199, 1200, 1280 and 1440 CSS pixels. Height was 800 below 768 and 940 elsewhere. Two passes produced identical measurements for all 72 combinations.
+
+| Measure | Result and interpretation |
+| --- | --- |
+| Page-level horizontal overflow | None in 72 cases. This check does not detect clipping inside a tile. |
+| Factory accessibility scan | 24 of 24 reported `aria-prohibited-attr` on the generic labelled matrix. Give the interactive control matching semantics and keyboard behavior. A role alone will not do that. |
+| Live and Review accessibility scans | No rule violations in 48 cases for the selected A/AA tags. Automated checks cannot decide whether an operator found the event. |
+| Review after Jump to fault | At the five tested widths from 992 to 1440, in both themes, the axis bottom extended 28 px below its tile and the failed row bottom 220 px below its tile. The elements remained scrollable. These offsets measure the initial tile viewport. |
+| Breakpoint to inspect | [The grid stylesheet](../../design-system/assets/mission-control.css) starts two columns at 768 px and constrains tile heights at 992 px. Test the 991 → 992 transition when changing the transport bar. |
+
+Use the [W3C grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) when the interaction genuinely follows grid navigation. Check [target size and its exceptions](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) and [alternatives to dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html). The measured mark size is a usability warning. A WCAG determination depends on interactivity, spacing and equivalent controls. Validate with keyboard, touch and screen-reader users before claiming accessibility or time savings.

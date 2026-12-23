@@ -55,3 +55,13 @@ test('every reference screenshot has a source, a local preview and a specific al
     assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(20) > 0, name)
   }
 })
+
+test('the Tutti comparison includes the compiled Factory, Live and Review views and a labelled mock', () => {
+  const audit = readFileSync(study + '/tutti.md', 'utf8')
+  for (const name of ['factory', 'factory-phone', 'live', 'review', 'factory-mock']) {
+    const file = 'tutti/' + name + '.png'
+    assert.ok(audit.includes('](' + file + ')'), file)
+    const png = readFileSync(study + '/' + file)
+    assert.equal(png.subarray(1, 4).toString(), 'PNG')
+  }
+})
