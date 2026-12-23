@@ -1,6 +1,6 @@
 # 089 — Hold a dated Factory sample during inspection
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
 
 ## Goal
 
@@ -26,9 +26,15 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 4. HTML mocks match the design (UI)
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing with a green `npm test`
-- [ ] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing with a green `npm test`
+- [x] 8. Requirement statuses, journeys and this issue's status updated and pushed to `main`
 
 ## Notes
 
 Part of [085 Apply the five monitoring study findings](085-monitoring-evidence.md). Verify the [research reproduction](../research/mission-control/changes.md) on the compiled dashboard.
+
+## Verification
+
+The [compiled tests](../../tests/factory-sample.test.mjs) initially found no keyboard controls on the marks and no denominator for recent failures. They now cover roving keyboard focus, a round trip to either of two identical rows, a 320 px touch screen, enlarged targets, forced colors, ordering, pending starts, filter recovery and source changes. Five failed rows among 100 recent jobs remain separate from nine failures among 124 finished jobs.
+
+The [stationary-pointer check](../../tools/research/check-snapshot.mjs) verified that the failure at position 91 keeps its position and readout while a newer report arrives. Show latest moves that failure to position 90 and clears the selection. The [walkthrough](../../tools/research/capture-dashboard.mjs) reported no page overflow or automated accessibility violations across 72 combinations of view, width and theme. Additional Factory screens passed 84 layout checks and 24 accessibility scans.

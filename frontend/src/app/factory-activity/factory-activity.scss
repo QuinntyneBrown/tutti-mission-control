@@ -1,0 +1,16 @@
+:host {display:contents}
+.factory-review__inspection .btn:first-child {min-width:8rem}
+.factory-review__new {margin:0}
+.factory-review__drill {scroll-margin-block:var(--space-12)}
+.activity__matrix button {min-width:0}
+.activity__matrix button:focus-visible {z-index:1}
+.activity__matrix button[data-muted=true]:not(:hover,:focus) {color:var(--color-fg-muted)}
+.activity__scroll time {white-space:normal}
+.activity__scroll td {overflow-wrap:anywhere}
+.activity__legend .btn {min-height:var(--target-min)}
+.activity__tools .select {max-width:100%; min-width:0}
+@media(max-width:35.99rem){
+  .activity__scroll table {table-layout:fixed}
+  .activity__scroll tbody th {white-space:normal; overflow-wrap:anywhere}
+  .activity__tools [data-clear-factory] {white-space:normal; height:auto}
+}

@@ -1,22 +1,15 @@
-import { Component, computed, input, model } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Machine } from '../workspace/machine';
+import {Component, computed, input} from '@angular/core';
+import {DecimalPipe, TitleCasePipe} from '@angular/common';
+import {FactorySample} from '../factory-overview/factory-sample';
 
 @Component({
   selector: 'app-factory-summary',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DecimalPipe, TitleCasePipe],
   templateUrl: './factory-summary.html',
   styleUrl: './factory-summary.scss',
 })
 export class FactorySummary {
-  sources = input.required<Machine[]>();
-  source = input.required<Machine>();
-  sourceId = model('');
-  counts = computed(() => this.source().factory!.counts);
-  total = computed(() => Object.values(this.counts()).reduce((a,b) => a+b, 0));
-  online = computed(() => (this.source().peers ?? []).filter(p => p.status === 'online' && !p.unreachable));
-  slots = computed(() => {
-    const local = this.source().factory!;
-    return this.online().reduce((n,p) => n + (p.accepting ? p.totalSlots : 0), local.accepting ? local.slots : 0);
-  });
+  readonly sample = input.required<FactorySample>();
+  readonly states = ['running','queued','blocked','succeeded','failed'];
+  readonly total = computed(() => Object.values(this.sample().counts).reduce((sum,count)=>sum+count,0));
 }

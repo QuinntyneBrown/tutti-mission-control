@@ -1,0 +1,114 @@
+<section class="activity__panel factory__panel factory-review__plot">
+  <header><h3>Job activity</h3><span>Last {{jobs().length}} jobs</span></header>
+  @if (jobs().length) {
+    <div class="factory-review__inspection">
+      <button class="btn btn--sm" #toggle (click)="held()?latest():hold.emit()">{{held()?'Show latest':'Inspect sample'}}</button>
+      <button class="btn btn--sm btn--ghost" data-enlarge [attr.aria-pressed]="enlarged()"
+        (click)="enlarged.set(!enlarged())">Larger targets</button>
+      <span class="activity__stamp" data-sample-stamp>{{held()?'Held':'Live'}} · {{sample().contact | date:'MMM d, HH:mm:ss':'UTC'}} UTC</span>
+    </div>
+    <div #matrix class="activity__matrix factory__matrix" [attr.data-large]="enlarged()" role="group"
+      aria-label="Job activity from oldest to newest" aria-describedby="activity-help">
+      @for (job of jobs(); track job.index) {
+        <button [attr.data-job]="job.index" [attr.data-status]="job.status" [attr.data-muted]="!matches(job)"
+          [attr.data-preview]="preview()===job.index" [attr.aria-current]="selected()===job.index?'true':null"
+          [tabIndex]="tabStop()===job.index?0:-1" [attr.aria-label]="(job.kind|titlecase)+', '+job.status+', '+
+            (job.createdAt|date:'MMM d, HH:mm:ss':'UTC')+' UTC, position '+(job.index+1)+' of '+jobs().length"
+          (pointermove)="$event.pointerType==='mouse' && inspect(job.index)" (focus)="inspect(job.index)"
+          (keydown)="navigate($event,job.index)" (click)="locate(job.index)">{{symbols[job.status]}}</button>
+      }
+    </div>
+    <div class="activity__scale"><span>Oldest</span><span>Newest</span></div>
+    @if (newer()) {
+      <p class="factory-review__new" role="status" data-new-report>A newer report is available. Show latest clears the selection.</p>
+    }
+    <div class="activity__legend" role="group" aria-label="Filter by status">
+      @for (state of legend(); track state.name) {
+        <button class="btn btn--sm btn--ghost" [attr.aria-pressed]="outcome()===state.name"
+          (click)="change(outcome()===state.name?'':state.name)">
+          <span aria-hidden="true" [attr.data-status]="state.name">{{symbols[state.name]}}</span>
+          {{state.name}} <span class="mono">{{state.count}}</span>
+        </button>
+      }
+    </div>
+    <div class="factory-review__movement">
+      <button class="btn btn--sm" aria-label="Previous matching job" [disabled]="matching().length<2" (click)="step(-1)">‹</button>
+      <button class="btn btn--sm" aria-label="Next matching job" [disabled]="matching().length<2" (click)="step(1)">›</button>
+      <button class="btn btn--sm" data-next-failure [disabled]="!failures().length" (click)="step(1,true)">Next failure</button>
+    </div>
+    <div class="activity__detail factory__key" role="status" aria-atomic="true" data-job-detail>
+      @if (current(); as job) {
+        <strong>{{job.index+1}} of {{jobs().length}} · {{job.kind|titlecase}}</strong>
+        <span [attr.data-status]="job.status">{{job.status}}</span>
+        <time>Created {{job.createdAt | date:'MMM d, HH:mm:ss':'UTC'}} UTC</time>
+        @if (job.startedAt || job.completedAt) {
+          <span class="factory-review__times">
+            @if (job.startedAt) { Started {{job.startedAt | date:'MMM d, HH:mm:ss':'UTC'}} UTC }
+            @if (job.startedAt && job.completedAt) { · }
+            @if (job.completedAt) { Finished {{job.completedAt | date:'MMM d, HH:mm:ss':'UTC'}} UTC }
+            @else if (job.status==='Running') { · In progress }
+          </span>
+        }
+        <span class="factory-review__times">
+          Start delay {{elapsed(job.delay)}} · {{!job.startedAt?'No recorded start':job.runtime===null?'Duration unknown':'Ran '+elapsed(job.runtime)}}
+        </span>
+      } @else {
+        <span>{{matching().length?'Choose a mark to inspect the job.':'Change the filters to see more jobs.'}}</span>
+      }
+    </div>
+    <p class="activity__hint" id="activity-help">Use arrows, Home or End to inspect. Select a mark to find its row.</p>
+    @if (message()) { <span class="activity__hint" role="status" data-report-message>{{message()}}</span> }
+  } @else { <p class="activity__hint">No recent jobs</p> }
+</section>
+
+<ng-content select="[capacity]"/>
+
+<section class="activity__panel activity__jobs factory__jobs">
+  <header><h3>Recent jobs</h3><span data-matches role="status">{{matching().length}} of {{jobs().length}} recent jobs</span></header>
+  <div class="activity__tools">
+    <select class="select select--sm" #filter aria-label="Filter recent jobs" [value]="outcome()" (change)="change(filter.value)">
+      <option value="">All outcomes</option>
+      @for (state of states;track state) {<option [value]="state">{{state}}</option>}
+      <option value="pending">Pending starts</option>
+    </select>
+    <select class="select select--sm" #type aria-label="Job type" [value]="kind()" (change)="change(outcome(),type.value)">
+      <option value="">All types</option>
+      @for (name of types(); track name) {<option [value]="name">{{name|titlecase}}</option>}
+    </select>
+    <select class="select select--sm" #sorting aria-label="Order recent jobs" data-job-order [value]="order()" (change)="sort(sorting.value)">
+      <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+      <option value="delay">Longest delay</option><option value="runtime">Longest run</option>
+    </select>
+    <button class="btn btn--sm" data-clear-factory (click)="clear()">Clear filters</button>
+  </div>
+  @if (pending().length) {
+    <div class="factory-review__alert">
+      <span class="activity__hint">{{pending().length}} {{pending().length===1?'job':'jobs'}} awaiting a start. Queued and blocked jobs are shown separately from failures.</span>
+      <button class="btn btn--sm" (click)="change('pending','')">Pending starts</button>
+    </div>
+  }
+  @if (selected()!==null) {
+    <button class="btn btn--sm activity__back" (click)="focusMark(selected()!)">Back to activity</button>
+  }
+  @if (ordered().length) {
+    <div class="activity__scroll" data-job-scroll #table tabindex="0" role="region" aria-label="Recent factory jobs">
+      <table>
+        <thead><tr><th>Type</th><th>Status</th><th>Created · UTC</th>
+          <th>{{order()==='delay'?'Start delay':'Duration'}}</th></tr></thead>
+        <tbody>
+          @for (job of ordered(); track job.index) {
+            <tr [attr.data-row]="job.index" [attr.aria-current]="selected()===job.index?'true':null">
+              <th scope="row"><button class="factory-review__drill" (focus)="!held() && hold.emit()" (click)="drill(job.index)"
+                [attr.aria-label]="'Inspect '+job.kind+', position '+(job.index+1)+' of '+jobs().length">{{job.kind|titlecase}}</button></th>
+              <td [attr.data-status]="job.status">{{job.status}}</td>
+              <td><time [attr.datetime]="job.createdAt">{{job.createdAt | date:'MMM d, HH:mm':'UTC'}}</time></td>
+              <td class="mono">{{elapsed(order()==='delay'?job.delay:job.runtime)}}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else { <p class="activity__hint">{{jobs().length?'No matching jobs':'This report contains no recent activity.'}}</p> }
+  <p class="activity__hint">Start delay measures creation to start. Duration measures start to finish.</p>
+</section>
+<ng-content select="[outcomes]"/>

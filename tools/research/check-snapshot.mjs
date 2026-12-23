@@ -33,7 +33,7 @@ try {
   }
   await report(recent, 0)
   await page.reload()
-  const marks = page.locator('.factory__matrix > span')
+  const marks = page.locator('.factory__matrix > button')
   const mark = marks.nth(90)
   const panel = page.locator('.factory__panel').filter({ has: page.getByRole('heading', { name: 'Job activity' }) })
   const key = panel.locator('.factory__key')
@@ -44,18 +44,27 @@ try {
     const position = await mark.boundingBox()
     const hovered = await mark.evaluate(el => el.matches(':hover'))
     const text = await key.innerText()
-    const failed = await marks.evaluateAll(nodes => nodes.findIndex(n => n.dataset.state === 'Failed') + 1)
+    const failed = await marks.evaluateAll(nodes => nodes.findIndex(n => n.dataset.status === 'Failed') + 1)
     await panel.screenshot({ path: output + '/inspection-' + label + '.png', animations: 'disabled' })
     console.log(label, { hovered, text, failed })
     return position
   }
+  await key.getByText(/91 of 100/).waitFor()
+  const description = await key.innerText()
   const before = await read('before')
   const next = { kind: 'design', status: 'Queued', createdAt: at(0), startedAt: null, completedAt: null }
   await report([next, ...recent.slice(0, 99)], 1)
   // Let the application poll. Do not reload, scroll or move the pointer.
-  await page.locator('.factory__jobs tbody tr').filter({ hasText: 'Queued' }).waitFor({ timeout: 15000 })
+  await page.locator('[data-new-report]').waitFor({ timeout: 15000 })
   const after = await read('after')
-  console.log('Position 91 stayed at the same coordinates', JSON.stringify(before) === JSON.stringify(after))
+  assert.deepEqual(after, before)
+  assert.equal(await key.innerText(), description)
+  assert.equal(await mark.getAttribute('data-status'), 'Failed')
+  await host.click('Show latest')
+  await page.locator('.factory__jobs tbody tr').filter({ hasText: 'Queued' }).waitFor()
+  assert.equal(await mark.getAttribute('data-status'), 'Succeeded')
+  assert.equal(await marks.nth(89).getAttribute('data-status'), 'Failed')
+  console.log('Position 91 stayed fixed through refresh. Show latest moved the failure to 90.')
 } finally {
   for (const fn of cleanup.reverse()) await fn()
 }

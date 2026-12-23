@@ -58,6 +58,8 @@
               "../docs/design-system/assets/job-count.css",
               "../docs/design-system/assets/event-log.css",
               "../docs/design-system/assets/wait-evidence.css",
+              "../docs/design-system/assets/activity.css",
+              "../docs/design-system/assets/factory-review.css",
               "src/styles.scss"
             ]
           },

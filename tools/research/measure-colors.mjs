@@ -23,18 +23,20 @@ export async function measureColors(page, theme) {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
         await Promise.allSettled(matrix.getAnimations({ subtree: true })
           .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))
-        const rgb = element => {
-          const color = getComputedStyle(element).backgroundColor
+        const rgb = color => {
           const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)
           if (!match) throw new Error('Expected an opaque sRGB fill, received ' + color)
           return match.slice(1).map(Number)
         }
-        const panel = rgb(matrix.closest('.factory__panel'))
+        const surface = rgb(getComputedStyle(matrix.closest('.factory__panel')).backgroundColor)
         const states = new Map()
         for (const mark of matrix.children) {
-          const state = mark.dataset.state
+          const state = mark.dataset.status
+          const style = getComputedStyle(mark)
+          // The status is now a glyph on a semantic fill. Use the surface for transparent cells.
+          const panel = style.backgroundColor === 'rgba(0, 0, 0, 0)' ? surface : rgb(style.backgroundColor)
           if (!states.has(state)) states.set(state, {
-            state, panel, fill: rgb(mark), opacity: Number(getComputedStyle(mark).opacity)
+            state, panel, fill: rgb(style.color), opacity: Number(style.opacity)
           })
         }
         return [...states.values()]

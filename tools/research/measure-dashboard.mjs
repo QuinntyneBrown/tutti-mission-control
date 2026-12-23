@@ -20,7 +20,7 @@ export async function measureDashboard(page, view) {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
         await Promise.allSettled(document.getAnimations()
           .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))
-        const mark = document.querySelector('.factory__matrix > span')
+        const mark = document.querySelector('.factory__matrix > button')
         const axis = document.querySelector('.job-count__time')
         const failure = [...document.querySelectorAll('.dashboard__event')].find(el => el.innerText.includes('Failed'))
         const below = el => el ? Math.max(0, Math.round(el.getBoundingClientRect().bottom -

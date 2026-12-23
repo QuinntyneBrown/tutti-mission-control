@@ -1,15 +1,6 @@
-<div class="summary">
-  <div><span>Total jobs</span><strong>{{total() | number}}</strong></div>
-  <div><span>Online computers</span><strong>{{online().length+1}}</strong></div>
-  <div><span>Enabled slots</span><strong>{{slots()}}</strong></div>
-  <div><span>Running</span><strong>{{counts()['running']}}</strong></div>
-  <div class="summary__source">
-    @if (sources().length>1) {
-      <select class="select" aria-label="Factory source" [value]="source().id" (change)="sourceId.set($any($event.target).value)">
-        @for (s of sources(); track s.id) {<option [value]="s.id">{{s.name}}</option>}
-      </select>
-    }
-    <span>{{counts()['queued']}} queued · {{counts()['blocked']}} blocked</span>
-    <time class="mono">Updated {{source().contact | date:'HH:mm:ss':'UTC'}} UTC</time>
-  </div>
-</div>
+<dl class="activity__summary" aria-label="Factory ledger totals">
+  <div><dt>Total jobs</dt><dd class="mono" data-testid="ledger-total">{{total() | number}}</dd></div>
+  @for (state of states; track state) {
+    <div><dt>{{state|titlecase}}</dt><dd class="mono" [attr.data-status]="state|titlecase">{{sample().counts[state] | number}}</dd></div>
+  }
+</dl>
