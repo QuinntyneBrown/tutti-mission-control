@@ -62,7 +62,12 @@
         "created",
         "paired",
         "unselected",
-        "drafts"
+        "drafts",
+        "issued",
+        "issued-24",
+        "issued-35",
+        "issued-first",
+        "issued-offline"
       ],
       "route": "/live",
       "prototype": {
@@ -94,7 +99,12 @@
         "created": "Boards · created",
         "paired": "Boards · paired",
         "unselected": "Boards · unselected",
-        "drafts": "Private Live"
+        "drafts": "Private Live",
+        "issued": "Released issue · follow",
+        "issued-24": "Released issue · follow 24",
+        "issued-35": "Released issue · follow 35",
+        "issued-first": "Released issue · follow first board",
+        "issued-offline": "Released issue · follow offline"
       }
     },
     {
@@ -195,7 +205,12 @@
         "saved-studio",
         "saved-mini",
         "saved-air",
-        "saved-pro"
+        "saved-pro",
+        "issued",
+        "issued-24",
+        "issued-35",
+        "issued-first",
+        "issued-offline"
       ],
       "route": "/board",
       "prototype": {
@@ -240,7 +255,12 @@
         "saved-studio": "Issue · saved to Studio",
         "saved-mini": "Issue · saved to Mini",
         "saved-air": "Issue · saved to Air",
-        "saved-pro": "Issue · saved to Pro"
+        "saved-pro": "Issue · saved to Pro",
+        "issued": "Released issue · current",
+        "issued-24": "Released issue · 24",
+        "issued-35": "Released issue · 35",
+        "issued-first": "Released issue · first board",
+        "issued-offline": "Released issue · offline"
       }
     },
     {
@@ -602,11 +622,40 @@
         "saved-studio",
         "saved-mini",
         "saved-air",
-        "saved-pro"
+        "saved-pro",
+        "already",
+        "refresh",
+        "changed",
+        "unpinned",
+        "saved-offline",
+        "removed",
+        "permission",
+        "foreign",
+        "disallowed",
+        "shared",
+        "policy",
+        "unreachable",
+        "unavailable",
+        "long",
+        "renamed",
+        "disconnected",
+        "restored",
+        "uncertain",
+        "collapsed",
+        "translated",
+        "stale",
+        "local",
+        "saved-target",
+        "new-removed",
+        "new-offline"
       ],
       "opens_from": "board",
       "prototype": {
         "default": "Release issue",
+        "busy": "Release · pending",
+        "invalid": "Release · invalid target",
+        "failed": "Release · failed",
+        "offline-target": "Release · offline target",
         "first": "First release",
         "board-24": "Board · inspect #24",
         "board-25": "Board · inspect #25",
@@ -614,7 +663,32 @@
         "saved-studio": "Issue · inspect Studio",
         "saved-mini": "Issue · inspect Mini",
         "saved-air": "Issue · inspect Air",
-        "saved-pro": "Issue · inspect Pro"
+        "saved-pro": "Issue · inspect Pro",
+        "already": "Release · already released",
+        "refresh": "Release · board refresh",
+        "changed": "Release · target changed",
+        "unpinned": "Release · unpinned",
+        "saved-offline": "Release · saved offline",
+        "removed": "Release · removed pin",
+        "permission": "Release · permission lost",
+        "foreign": "Release · wrong board",
+        "disallowed": "Release · no prompt permission",
+        "shared": "Release · answer requested",
+        "policy": "Release · local restriction",
+        "unreachable": "Release · API down",
+        "unavailable": "Release · no online machine",
+        "long": "Release · long prompt",
+        "renamed": "Release · renamed machine",
+        "disconnected": "Release · disconnected",
+        "restored": "Release · retry reviewed",
+        "uncertain": "Release · check status",
+        "collapsed": "Release · prompt hidden",
+        "translated": "Release · translated",
+        "stale": "Release · assignment changed during review",
+        "local": "Release · local owner",
+        "saved-target": "Release · check saved target",
+        "new-removed": "Release · removed new pin",
+        "new-offline": "Release · new pin offline"
       }
     },
     {
@@ -632,14 +706,30 @@
         "busy",
         "failed",
         "claimed",
-        "ready"
+        "ready",
+        "issued",
+        "issued-24",
+        "issued-35",
+        "issued-first",
+        "issued-offline",
+        "issued-shared",
+        "issued-any",
+        "issued-api"
       ],
       "opens_from": "live",
       "not_applicable": {
         "invalid": "No editable input. A denied or failed operation has its own state."
       },
       "prototype": {
-        "default": "Receipt"
+        "default": "Receipt",
+        "issued": "Issue receipt · 25",
+        "issued-24": "Issue receipt · 24",
+        "issued-35": "Issue receipt · 35",
+        "issued-first": "Issue receipt · first board",
+        "issued-offline": "Issue receipt · offline",
+        "issued-shared": "Issue receipt · sharing requested",
+        "issued-any": "Issue receipt · unassigned",
+        "issued-api": "Issue receipt · API down"
       }
     },
     {

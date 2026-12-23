@@ -43,7 +43,7 @@
   if (params.get('chrome') === '0') root.dataset.chrome = 'off'
   theme(params.get('theme') === 'light' ? 'light' : 'dark')
   const toggle = () => theme(root.dataset.theme === 'dark' ? 'light' : 'dark')
-  const go = (key, sample = params.get('board') === 'sample') => {
+  const go = (key, sample = params.get('board') === 'sample', issued = false) => {
     if (!/^[a-z-]+(\/[a-z0-9-]+)?$/.test(key)) return
     const path = new URL(url(key), location.href)
     if (id === 'board' && ['detail','result'].includes(key.split('/')[0])) path.searchParams.set('from','board/' + state)
@@ -51,16 +51,18 @@
     if (key.split('/')[0] === 'boards' && ['live','board'].includes(id)) path.searchParams.set('from',id + '/' + state)
     if (id === 'boards' && ['live','board'].includes(key.split('/')[0])) path.searchParams.set('focus','chooser')
     if (local && !key.startsWith('login')) path.searchParams.set('local', '1')
+    if (issued) path.searchParams.set('issued','1')
     if (sample && !key.startsWith('login')) path.searchParams.set('board','sample')
     if (key.startsWith('login')) {
       try {
         sessionStorage.removeItem('mission.gallery.example')
         sessionStorage.removeItem('mission.gallery.board')
+        sessionStorage.removeItem('mission.gallery.release')
       } catch {}
     }
     navigate(path.href)
   }
-  document.addEventListener('mock-go', e => go(e.detail.screen,e.detail.sample))
+  document.addEventListener('mock-go', e => go(e.detail.screen,e.detail.sample,e.detail.issued))
   document.addEventListener('sample-access', () => go('live'))
   document.addEventListener('change', e => {
     const el = e.target

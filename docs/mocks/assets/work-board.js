@@ -114,6 +114,7 @@
     }
     shell.inert = true
     shell.after(overlay)
+    document.dispatchEvent(new CustomEvent('selected-example',{detail:overlay}))
     overlay.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         e.preventDefault()

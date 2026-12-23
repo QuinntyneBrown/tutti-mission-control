@@ -58,3 +58,4 @@
 - [059 Choose a board and start private work](059-choose-board.md)
 - [061 Find work and distinguish a claim from a running job](061-work-board.md)
 - [062 Write and save a private issue without starting work](062-draft-issue.md)
+- [063 Review the exact prompt and move one issue to Ready](063-release.md)
