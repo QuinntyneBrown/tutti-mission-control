@@ -48,3 +48,5 @@ The [proposed changes](../research/mission-control/changes.md) link the five pri
 The [AWS events comparison](../research/mission-control/screenshots/aws-events.png) checks the simultaneous reports lead from the third workflow’s fault review. The test failed on the missing capture, then passed with the original figure link and a new comparison. The counts above include the repeated viewer checks.
 
 The [source expiry test](../research/mission-control/tutti.md#did-a-failure-disappear-when-a-source-expired) verified measured zero at 59 and 60 seconds and missing capacity at 61. Two passes reproduced the change of ledger and persistent filter on the compiled dashboard. The inventory test failed on the missing pair. The viewer checks above include the new comparison.
+
+The [execution report](../research/mission-control/run.md) compares actual job intervals with periodic observations. The report and table checks failed until the measured hour and its chart were present. Independent interval and millisecond calculations agreed.

@@ -93,7 +93,7 @@ test('the research entry point connects the evidence, local exercises and repeat
   const report = readFileSync(study + '/README.md', 'utf8')
   const project = readFileSync('README.md', 'utf8')
   assert.ok(project.includes('](' + study + '/README.md)'))
-  for (const page of ['tutti.md', 'charts.md', 'changes.md', 'index.html', 'examples.html', 'screenshots/README.md', 'workflows/README.md']) {
+  for (const page of ['tutti.md', 'charts.md', 'changes.md', 'run.md', 'index.html', 'examples.html', 'screenshots/README.md', 'workflows/README.md']) {
     assert.ok(report.includes('](' + page + ')'), page)
   }
   const count = ['screenshots', 'tutti'].reduce((sum, folder) =>

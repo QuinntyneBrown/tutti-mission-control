@@ -1,6 +1,7 @@
 // Issue 060. Use only invented, relative times.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { occupancy } from '../tools/research/occupancy.mjs'
 
 test('research coverage clips at both boundaries, merges overlaps and preserves handoff gaps', () => {
@@ -34,4 +35,25 @@ test('unknown, reversed or overbooked intervals cannot silently inflate research
   }
   assert.throws(() => measure([[0, 1, 4], [0, 3, 7]]), /capacity/)
   assert.throws(() => occupancy({ windowMs: 0, slots: [], jobs: [] }), /window/)
+})
+
+test('the public five-minute totals reconcile the chart with the measured hour', () => {
+  const directory = 'docs/research/mission-control/'
+  const report = readFileSync(directory + 'run.md', 'utf8')
+  const figure = 'figures/hour.png'
+  assert.ok(report.includes('](' + figure + ')'))
+  assert.equal(readFileSync(directory + figure).subarray(1, 4).toString(), 'PNG')
+  const rows = [...report.matchAll(/^\| (\d\d):(\d\d) \| (\d+\.\d{3}) \| (\d+\.\d{3}) \|$/gm)]
+  assert.equal(rows.length, 12)
+  let gaps = 0
+  let emptySlots = 0
+  for (const [i, [, hh, mm, wall, slots]] of rows.entries()) {
+    assert.equal(Number(hh) * 60 + Number(mm), 8 * 60 + 14 + i * 5)
+    assert.ok(Number(wall) <= Number(slots) && Number(wall) <= 300 && Number(slots) <= 1500)
+    gaps += Math.round(Number(wall) * 1000)
+    emptySlots += Math.round(Number(slots) * 1000)
+  }
+  const seconds = n => (n / 1000).toLocaleString('en-US', { minimumFractionDigits: 3 })
+  assert.ok(report.includes(seconds(3600000 - gaps) + ' seconds'))
+  assert.ok(report.includes(seconds(18000000 - emptySlots) + ' slot-seconds'))
 })

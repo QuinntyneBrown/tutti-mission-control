@@ -34,6 +34,8 @@ Treat a completed card as a lead until its links and claims have been checked. I
 
 ## Measure how long the workers were occupied
 
+See the [23 December execution report](../run.md) for a real example across three machines.
+
 Use recorded job execution intervals. A worker with two simultaneous jobs contributes one second of **machine coverage** and two **slot-seconds** each second. A polling sample that misses a handoff can conceal idle time. An availability check that fails during execution does not establish that the job stopped. Keep those checks separate.
 
 The [offline calculator](../../../../tools/research/occupancy.mjs) takes fixed configured slot counts and one entry per execution, assuming one slot each. Each triple gives a zero-based machine index, start and finish in integer milliseconds relative to the window start. Include overlapping jobs even if they start before the window. Map machines to positions locally and keep all actual records outside Git. Run this synthetic example from the project root.
