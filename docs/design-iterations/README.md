@@ -21,3 +21,4 @@ Each numbered entry describes one owner task or failure mode, its design change,
 | 0625–0687 | J02 · Understand demand | [Explain job counts and inspect observations](070-counts.md) |
 | 0688–0720 | J02 · Explain a wait | [Separate open, repeated and incomplete waits](071-waits.md) |
 | 0721–0764 | J02 · Inspect events | [Find a report when several jobs change together](072-events.md) |
+| 0765–0807 | J02 · Read an archive | [Choose and recover a UTC interval](073-interval.md) |

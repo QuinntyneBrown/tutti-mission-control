@@ -69,3 +69,4 @@
 - [070 Trace a count to its jobs or reporting machines](070-counts.md)
 - [071 Explain repeated and incomplete waits for each job](071-waits.md)
 - [072 Select a report without losing another event at the same instant](072-events.md)
+- [073 Validate a UTC archive interval before replacing Review](073-interval.md)

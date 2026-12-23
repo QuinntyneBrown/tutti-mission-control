@@ -1,0 +1,70 @@
+.archive-interval {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-4);
+  color: var(--color-fg-default);
+  overflow-wrap: anywhere;
+}
+.archive-interval [hidden], .archive-interval [role=status]:empty,
+.dialog__footer [data-read-interval][hidden] { display: none; }
+.archive-interval :where(p,fieldset,legend) { margin: 0; padding: 0; min-inline-size: 0; border: 0; }
+.archive-interval fieldset, .archive-interval__fields, .archive-interval__dates, .archive-interval__dates > div, .archive-interval__loaded, .archive-interval__preview {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-2);
+}
+.archive-interval fieldset { gap: var(--space-3); }
+.archive-interval__fields .field:not(:first-child) { margin-block-start: var(--space-1); }
+.archive-interval__fields select, .archive-interval__dates input { width: 100%; min-width: 0; }
+.archive-interval__fields select { text-overflow: ellipsis; }
+.archive-interval__dates { gap: var(--space-3); }
+.archive-interval__dates .input { font: var(--text-code); }
+.archive-interval__loaded, .archive-interval__preview {
+  padding: var(--space-3);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-md);
+}
+.archive-interval__loaded, .archive-interval__hint, .archive-interval__preview span, .archive-interval__fields p {
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+.archive-interval__loaded .mono { color: var(--color-fg-default); }
+.archive-interval__loaded button { justify-self: start; }
+.archive-interval__dates [aria-invalid=true], .archive-interval select[aria-invalid=true] { border-color: var(--color-danger-fg); }
+.archive-interval__shortcuts, .archive-interval__bounds {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.archive-interval__bounds { justify-content: space-between; }
+.archive-interval__errors, .archive-interval__progress {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+  font: var(--text-body-sm);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.archive-interval__errors button {
+  display: block;
+  background: transparent;
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: start;
+  min-height: var(--target-min);
+  font: inherit;
+  color: inherit;
+  padding: var(--space-1) 0;
+  border: none;
+}
+.archive-interval .archive-interval__problem { color: var(--color-danger-fg); font: var(--text-caption); }
+.archive-interval__errors:focus-visible { outline: var(--mission-2) solid currentColor; outline-offset: var(--space-1); }
+.archive-interval__progress { background: var(--color-bg-subtle); color: var(--color-fg-default); }
+.archive-interval__fields [data-scope-change] { color: var(--color-fg-default); }
+.dialog__panel:has(.archive-interval) { container-type: inline-size; }
+@container (min-width: 31rem) {
+  .archive-interval__dates { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  .archive-interval__loaded { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+  .archive-interval__loaded button { grid-column: 2; grid-row: 1/3; }
+}
+.archive-interval__progress:focus-visible { outline: var(--mission-2) solid var(--color-fg-default); outline-offset: var(--space-1); }
