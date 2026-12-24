@@ -93,3 +93,11 @@
 - [092 Find the monitoring examples by their current acceptance criteria](092-monitoring-check-links.md)
 - [093 Keep the inspected reading below the Job counts headings](093-observation-visibility.md)
 - [094 Keep keyboard navigation and bookmarks on the chosen design](094-gallery-navigation.md)
+
+## 12-column dashboard grid and in-place editing
+
+- [095 Align specs and HTML mocks with the 12-column in-place grid](095-twelve-column-grid-alignment.md)
+- [096 Update L1/L2 specs and journeys for the 12-column in-place grid](096-twelve-column-grid-specs.md)
+- [097 Update Live and Review HTML mocks to the 12-column guttered card grid](097-twelve-column-live-mocks.md)
+- [098 Update Edit layout HTML mocks to in-place inert edit mode with card handles](098-in-place-edit-mocks.md)
+- [099 Update Card settings mocks, design system patterns and gallery checks](099-card-settings-and-pattern-mocks.md)
