@@ -16,8 +16,9 @@ skinparam package {
 }
 hide footbox
 box "Frontend — Angular dashboard" #E0F2FE
-participant "LayoutEditor" as ui
+participant "InPlaceEditToolbar" as bar
 participant "DashboardGrid" as host
+participant "CardSettingsModal" as modal
 end box
 box "Backend — ASP.NET Core" #D1FADF
 participant "LayoutEndpoints" as api
@@ -28,22 +29,26 @@ end box
 box "Backend — SQLite" #FFF4E5
 database "LayoutStore" as db
 end box
-ui -> host : Copy current placements [L2-016]
-host --> ui : Draft with revision
-ui -> ui : Add, move, resize or remove by ID
+bar -> host : Enter in-place edit mode on draft copy [L2-016]
+host -> host : Set card bodies inert, show ruler & handles
+host -> host : Move/resize (x, y, w, h) & resolve collisions downward
+opt Edit card title, coordinates or metrics
+ host -> modal : Open Card settings for card ID [L2-018]
+ modal --> host : Apply validated settings to draft
+end
 alt Cancel
- ui -> host : Discard changes
+ bar -> host : Discard draft and restore live interactive cards
 else Valid nonempty draft
- ui -> api : Save layout and revision
- api -> svc : Authorize board and validate settings [L2-015]
+ bar -> api : Save 12-column layout and revision
+ api -> svc : Authorize board and validate geometry/settings [L2-015]
  svc -> db : Conditional revision update
  db --> svc : New revision or conflict
  svc --> api : Save result
- api --> ui : Revision or correction required
+ api --> bar : Revision or correction required
  alt Saved
-  ui -> host : Apply ordered placements [L2-016]
+  bar -> host : Apply placements and exit Edit mode [L2-016]
  else Conflict
-  ui -> ui : Preserve draft
+  bar -> bar : Preserve in-place draft
  end
 end
 @enduml

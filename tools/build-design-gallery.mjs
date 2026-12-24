@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 
-const load = path => readFileSync(path, 'utf8')
+const load = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const {screens} = JSON.parse(load('docs/mocks/manifest.json'))
 const log = 'docs/design-iterations/'

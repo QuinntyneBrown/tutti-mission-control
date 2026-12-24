@@ -3,13 +3,15 @@
 LAYOUT_WITH_LEGEND()
 title Edit a dashboard layout
 Container_Boundary(app,"Angular dashboard") {
-Component(grid,"DashboardGrid","Angular","Projects ordered placements")
-Component(editor,"LayoutEditor","Angular","Manages draft and focus")
+Component(grid,"DashboardGrid","Angular","12-column grid, inert edit chrome, move/resize")
+Component(toolbar,"InPlaceEditToolbar","Angular","Sticky edit bar, Live settings, undo/redo")
+Component(modal,"CardSettingsModal","Angular","Title, (x, y, w, h) geometry, series settings")
 Component(client,"LayoutClient","HttpClient")
 }
 Container(api,"LayoutEndpoints","ASP.NET Core")
-Rel(grid,editor,"Starts editing a copy")
-Rel(editor,client,"Submits validated draft")
+Rel(grid,toolbar,"Enters in-place edit mode on a draft")
+Rel(grid,modal,"Opens focused settings for one card")
+Rel(toolbar,client,"Submits validated 12-column draft")
 Rel(client,api,"Checks revision and saves","HTTPS")
 Rel(grid,client,"Loads saved layout")
 @enduml

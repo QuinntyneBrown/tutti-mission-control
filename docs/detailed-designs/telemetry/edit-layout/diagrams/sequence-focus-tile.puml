@@ -16,7 +16,7 @@ skinparam package {
 }
 hide footbox
 box "Frontend — Angular dashboard" #E0F2FE
-participant "LayoutEditor" as ui
+participant "InPlaceEditToolbar" as bar
 participant "DashboardGrid" as host
 end box
 box "Backend — ASP.NET Core" #D1FADF
@@ -28,16 +28,16 @@ end box
 box "Backend — SQLite" #FFF4E5
 database "LayoutStore" as db
 end box
-host -> api : Load authorized layout [L2-016]
+host -> api : Load authorized 12-column layout [L2-016]
 api -> svc : Resolve owner and board
 svc -> db : Read current revision
-db --> svc : Placements
+db --> svc : (x, y, w, h) placements
 svc --> api : Layout
 api --> host : Grid and filters
-host -> host : Maximize by instance ID
-host -> host : Restore on Escape and refocus trigger
-opt Edit after restoring
- host -> ui : Open draft without changing data mode
- ui --> host : Cancel and retain selection
+host -> host : Maximize card by instance ID
+host -> host : Restore 12-column grid on Escape and refocus trigger
+opt Edit in place after restoring
+ host -> bar : Enter in-place edit mode without changing data mode
+ bar --> host : Cancel and retain selection
 end
 @enduml

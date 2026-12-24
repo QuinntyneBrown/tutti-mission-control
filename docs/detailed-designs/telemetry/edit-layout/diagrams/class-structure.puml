@@ -1,15 +1,27 @@
 @startuml
 title Dashboard layout
 class DashboardGrid {
+ +editing: bool
  +maximizedId: Guid?
+ +enterEdit(): void
+ +moveCard(id: Guid, x: int, y: int): void
+ +resizeCard(id: Guid, w: int, h: int): void
+ +resolveCollisions(movedId: Guid): void
  +restore(): void
  +maximize(id: Guid): void
 }
-class LayoutEditor {
+class InPlaceEditToolbar {
  +draft: DashboardLayout
- +move(id: Guid, index: int): void
- +resize(id: Guid, size: Span): void
+ +addCard(typeKey: string): void
+ +undo(): void
+ +redo(): void
  +cancel(): void
+ +save(): void
+}
+class CardSettingsModal {
+ +tileId: Guid
+ +apply(title: string, x: int, y: int, w: int, h: int, settings: TileSettings): void
+ +deleteCard(): void
 }
 class DashboardLayout {
  +boardId: Guid
@@ -19,16 +31,19 @@ class DashboardLayout {
 class TileInstance {
  +id: Guid
  +typeKey: string
- +position: int
- +size: Span
+ +x: int
+ +y: int
+ +w: int
+ +h: int
  +settings: TileSettings
 }
 class LayoutService {
  +save(draft: DashboardLayout): Revision
 }
 DashboardGrid --> DashboardLayout : displays
-DashboardGrid --> LayoutEditor : opens
-LayoutEditor --> DashboardLayout : copies
+DashboardGrid --> InPlaceEditToolbar : activates in place
+DashboardGrid --> CardSettingsModal : opens per card
+InPlaceEditToolbar --> DashboardLayout : copies draft
 DashboardLayout "1" *-- "1..*" TileInstance
-LayoutEditor ..> LayoutService : via HTTPS
+InPlaceEditToolbar ..> LayoutService : via HTTPS
 @enduml

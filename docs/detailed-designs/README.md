@@ -81,7 +81,7 @@ observations. The prototype simulates these operations.
 | **Stale** | Retain the last sample and its observation time beyond the freshness threshold. | [L2-012 AC4](../specs/L2.md#l2-012-retrieve-and-interpret-archived-observations) | [Review a recorded run](telemetry/review-run/README.md) |
 | **Chart table** | Inspect the chart values in a keyboard-accessible table. | [L2-011 AC3](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
 | **Faults** | Isolate failures and interruptions and locate an event on its timeline. | [L2-011 AC8](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
-| **Layout** | Edit tile instances, order, sizes and settings. Save filters for this board. | [L2-011 AC7](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
+| **Layout** | Enter in-place Edit mode on the 12-column grid to move, resize, configure or delete inert cards. Save filters for this board. | [L2-011 AC7](../specs/L2.md#l2-011-inspect-and-configure-the-live-dashboard) | [Edit a dashboard layout](telemetry/edit-layout/README.md) |
 | **Machine details** | Inspect contact and Tutti separately, then filter by stable ID. | [L2-010 AC6](../specs/L2.md#l2-010-explain-machine-availability-and-job-counts) | [Monitor machines and jobs](telemetry/monitor-jobs/README.md) |
 | **Manage machines** | List paired machines on this board. | [L2-006 AC3](../specs/L2.md#l2-006-manage-boards-across-screen-sizes-and-input-methods) | [Manage boards across devices](boards/manage-boards/README.md) |
 | **Pair machine** | Issue a single-use code and await connector redemption. | [L2-004 AC11](../specs/L2.md#l2-004-protect-private-boards-and-prevent-duplicate-writes) | [Protect boards and submissions](access/protect-boards/README.md) |
@@ -111,9 +111,9 @@ observations. The prototype simulates these operations.
 
 | Control | Outcome | Acceptance criteria |
 | --- | --- | --- |
-| Edit layout | Change placement and size in Live or Review. Save or cancel the draft. | [L2-016](../specs/L2.md#l2-016-edit-and-restore-a-dashboard-grid) |
-| Add tile | Mount another registered type with an independent identity. | [L2-017](../specs/L2.md#l2-017-discover-and-host-registered-tile-types) |
-| Configure | Select metrics for a chart, table or list. | [L2-018](../specs/L2.md#l2-018-configure-telemetry-charts-and-tables-independently) |
+| Edit layout | Transition the 12-column grid in place into inert Edit mode in Live or Review. Save or cancel the draft. | [L2-016](../specs/L2.md#l2-016-edit-and-restore-a-dashboard-grid) |
+| Add tile | Mount another registered type in the next free `(x, y, w, h)` slot with an independent identity. | [L2-017](../specs/L2.md#l2-017-discover-and-host-registered-tile-types) |
+| Card settings | Edit card title, column/row/width/height and metric configuration for a single card instance. | [L2-018](../specs/L2.md#l2-018-configure-telemetry-charts-and-tables-independently) |
 | Maximize and Restore | Inspect one tile without saving a layout change. | [L2-016 AC8](../specs/L2.md#l2-016-edit-and-restore-a-dashboard-grid) |
 | Backward and Continuous | Move through adjacent history while commands stay disabled. | [L2-019](../specs/L2.md#l2-019-replay-history-in-either-direction-across-windows) |
 

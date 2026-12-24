@@ -70,10 +70,10 @@ In the [machine directory](mocks/dialogs/machines/default.html), search by stabl
 
 ## Compare tiles
 
-1. Open **Edit layout** in [Live](mocks/pages/live/default.html). Select **Telemetry chart** and **Add tile**. Give the new instance a title.
-2. Choose **Configure**, pick a source and change metric order. **Apply metrics** updates the draft. Add a second tile as a table or list, then select a different source. [Compare the two configurations](design-iterations/077-series.md).
-3. Drag a tile, use the move buttons or set its position directly. Change its size, then try **Undo change** and **Redo change**. [Save layout](design-iterations/076-layout.md) keeps the arrangement for this board in the browser. **Cancel** discards the draft.
-4. Maximize a tile and press Escape to restore the grid. To reset the draft, select **Restore all tiles**.
+1. Select **Edit layout** in [Live](mocks/pages/live/default.html) to transition the 12-column guttered dashboard into in-place Edit mode. Cards become inert and read-only behind the sticky Edit toolbar, `1–12` column ruler and dashed cell backdrop. Select **Telemetry chart** and **Add tile** to place a new card in the next free slot.
+2. Open **Settings** on the card to launch **Card settings**, edit its title or `(x, y, w, h)` dimensions, pick a source and change metric order. **Apply** updates the draft. Add a second card as a table or list and select a different source. [Compare the two configurations](design-iterations/077-series.md).
+3. Drag a card’s move handle to snap it to another column or row (colliding cards shift downward automatically), drag its corner or edge resize handles (`2–12` columns wide, `2+` unlimited rows high), or use arrow keys to move and `Shift+Arrow` to resize by keyboard. Try **Undo change**, **Redo change** and **Delete**. [Save layout](design-iterations/076-layout.md) keeps the arrangement for this board in the browser. **Cancel** discards the draft and restores live interactive cards.
+4. Maximize a card and press Escape to restore the 12-column grid. To reset the draft, select **Restore all tiles**.
 
 To check a filter-only save, open [Air](mocks/pages/live/filter-air.html), choose **5 min**, **Table** and **Faults**, then open **Edit layout → Live settings**. Compare changed values with the previous choices. Save and reopen Live. The [same panel during Review](mocks/dialogs/layout/review.html) shows which settings will return when you leave the archive.
 
