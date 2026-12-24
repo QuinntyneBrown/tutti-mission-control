@@ -1731,7 +1731,7 @@
       grid.dataset.maximized = current;
       const editing = grid.dataset.editing === "true";
       const items = rows();
-      const tiles = items.map((row) => clampGeometry(JSON.parse(row.dataset.tile)));
+      const tiles = ensureGeometry(items.map((row) => JSON.parse(row.dataset.tile)));
       items.forEach((row, i) => {
         const tile = tiles[i], button = trigger(row);
         const selected = !editing && current === tile.id;
@@ -1882,9 +1882,11 @@
       for (const tile of normalized) {
         const existing = old.get(tile.id);
         const before = existing ? JSON.parse(existing.dataset.tile) : null;
+        const wasUnavailable = !!before && !types.includes(before.kind) && types.includes(tile.kind);
         const changed = !!before && (before.kind !== tile.kind || before.metric !== tile.metric || before.source !== tile.source || before.format !== tile.format || before.bucket !== tile.bucket || before.boardTotal !== tile.boardTotal);
         const seed = base.get(tile.kind) || base.get(tile.format !== "Default" ? "Job counts" : "") || template(samples[tile.kind] || samples["Job counts"]);
-        const row = existing || seed.cloneNode(true);
+        const row = (existing && !wasUnavailable) ? existing : seed.cloneNode(true);
+        if (wasUnavailable && existing) dispose(existing);
         row.dataset.tileId = tile.id;
         row.dataset.tile = JSON.stringify(tile);
         row.dataset.kind = tile.kind;

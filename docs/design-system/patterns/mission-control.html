@@ -280,29 +280,29 @@
           </li>
           <li class="mission-guide__example">
             <div>
-              <a class="mission-guide__task" href="../../mocks/dialogs/layout/keyboard.html">Rearrange the grid</a>
-              <p>Move a tile with the keyboard and retain focus on it. Open Live settings to compare filters before saving. Undo a move or cancel the draft.</p>
+              <a class="mission-guide__task" href="../../mocks/dialogs/layout/keyboard.html">Rearrange the 12-column grid</a>
+              <p>Transition Live or Review in place into Edit mode with a sticky Edit toolbar, 1–12 column ruler, inert read-only card bodies, move handles, corner and edge resize handles, and keyboard arrow-key move / Shift+Arrow resize. Open Live settings to compare filters before saving.</p>
             </div>
             <div class="mission-guide__links">
               <a href="../../mocks/index.html?change=0880" aria-label="Checks 0880–0918">Checks 0880–0918</a>
-              <a href="../assets/layout-editor.css" title="Styles for Rearrange the grid">layout-editor.css</a>
+              <a href="../assets/layout-editor.css" title="Styles for Rearrange the 12-column grid">layout-editor.css</a>
             </div>
           </li>
           <li class="mission-guide__example">
             <div>
-              <a class="mission-guide__task" href="../../mocks/dialogs/layout/two-charts.html">Compare metric settings</a>
-              <p>Each instance keeps its title, source and metric order. Identical readings can share a single subscription.</p>
+              <a class="mission-guide__task" href="../../mocks/dialogs/layout/two-charts.html">Configure Card settings and metrics</a>
+              <p>Open the focused Card settings modal over the in-place edit grid to edit card title, explicit column/row/width/height coordinates, quick width presets (4, 6, 7, 8, 12), Events filtering or independent telemetry series and metric order.</p>
             </div>
             <div class="mission-guide__links">
               <a href="../../mocks/index.html?change=0919" aria-label="Checks 0919–0962">Checks 0919–0962</a>
-              <a href="../assets/telemetry.css" title="Styles for Compare metric settings">telemetry.css</a>
+              <a href="../assets/telemetry.css" title="Styles for Configure Card settings and metrics">telemetry.css</a>
             </div>
           </li>
         </ul>
     </section>
     <section id="responsive" class="ds-section">
       <h2>Responsive layout</h2>
-      <p>Board lanes use one column below 640 pixels, two from 640 and four from 992. The dashboard keeps a single column below 768 pixels. Dialogs fill the screen below 640 pixels, with New job staying full screen below 768. Keep the action area reachable while the form body scrolls.</p>
+      <p>Board lanes use one column below 640 pixels, two from 640 and four from 992. The Mission Control dashboard renders elevated cards with 12px gutters on a 12-cell-wide, unlimited-row grid from 768 pixels and stacks in a single column below 768 pixels without overwriting saved coordinates. Dialogs and Card settings fill the screen below 640 pixels, with New job staying full screen below 768. Keep the action area reachable while the form body scrolls.</p>
       <p><a href="../../mocks/dialogs/layout/phone.html">Inspect the phone layout</a> or <a href="../../mocks/pages/live/factory-large-targets.html">try larger activity marks</a>.</p>
     </section>
     <section id="accessibility" class="ds-section">
@@ -310,7 +310,7 @@
       <ul>
         <li>Enter the activity plot with one Tab stop. Use arrows, Home and End to move, then press Enter to locate the matching job row. Back to activity restores focus to its mark.</li>
         <li>Use the table to read the exact count, UTC time and source of a chart point. Describe stale, unavailable and measured zero values in words.</li>
-        <li>Provide move buttons and a position control alongside dragging. Preserve the active tile when order changes.</li>
+        <li>In Edit mode, mark card bodies inert and read-only behind active chrome. Focus a card’s move handle and use arrow keys to move or Shift+Arrow to resize, or open Card settings for numeric column, row, width and height controls. Retain focus on the active handle after movement.</li>
         <li>Keep keyboard focus in the current dialog. Scroll its body to show the <a href="../../mocks/dialogs/layout/title.html">field and correction</a> above the footer, including after a change in screen size. Return focus to the opener after dismissal. Offer a discard decision for an edited draft.</li>
       </ul>
     </section>

@@ -18,6 +18,15 @@
   align-items: stretch;
   overflow: visible;
 }
+.console__shell > .tile-grid.console__tiles {
+  --grid-gutter: var(--space-3);
+  --grid-row-unit: 5.25rem;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--color-bg-canvas);
+  padding: var(--grid-gutter);
+}
 @media (min-width: 48rem) {
   .tile-grid.console__tiles {
     grid-template-columns: repeat(12, minmax(0, 1fr));

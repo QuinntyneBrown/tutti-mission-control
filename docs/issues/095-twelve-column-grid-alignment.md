@@ -1,6 +1,6 @@
 # 095 — Align specs and HTML mocks with the 12-column in-place grid
 
-**Status:** Open · **Type:** Epic · **Journey:** J02 · **Effort:** 7 days
+**Status:** Completed · **Type:** Epic · **Journey:** J02 · **Effort:** 7 days
 
 ## Goal
 
@@ -27,7 +27,7 @@ Update the Mission Control requirements, detailed designs, design system styles,
 - [x] [096 Update L1/L2 specs and journeys for the 12-column in-place grid](096-twelve-column-grid-specs.md)
 - [x] [097 Update Live and Review HTML mocks to the 12-column guttered card grid](097-twelve-column-live-mocks.md)
 - [x] [098 Update Edit layout HTML mocks to in-place inert edit mode with card handles](098-in-place-edit-mocks.md)
-- [ ] [099 Update Card settings mocks, design system patterns and gallery checks](099-card-settings-and-pattern-mocks.md)
+- [x] [099 Update Card settings mocks, design system patterns and gallery checks](099-card-settings-and-pattern-mocks.md)
 
 ## Notes
 
