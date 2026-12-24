@@ -80,17 +80,17 @@
   height: var(--space-1);
   border-radius: var(--radius-full);
   background: var(--color-fg-accent);
-  box-shadow: 0 0 0 var(--mission-1) var(--color-bg-canvas);
+  box-shadow: 0 0 0 var(--mission-1) var(--color-bg-surface);
 }
 .job-count__point[data-series-mark="waiting"] {
-  background: var(--color-bg-canvas);
+  background: var(--color-bg-surface);
   border: var(--mission-1) solid var(--color-warning-icon);
   transform: translate(-50%,-50%) rotate(45deg);
   width: var(--mission-6);
   height: var(--mission-6);
   border-radius: 0;
 }
-.job-count__point[data-selected] { width: var(--space-2); height: var(--space-2); box-shadow: 0 0 0 var(--mission-2) var(--color-bg-canvas), 0 0 0 var(--mission-3) var(--color-fg-default); }
+.job-count__point[data-selected] { width: var(--space-2); height: var(--space-2); box-shadow: 0 0 0 var(--mission-2) var(--color-bg-surface), 0 0 0 var(--mission-3) var(--color-fg-default); }
 .job-count__marker { position: absolute; pointer-events: none; inset-block: 0; border-left: var(--mission-1) dashed var(--color-fg-muted); }
 .job-count__time { display: flex; justify-content: space-between; margin-left: var(--plot-space); }
 .job-count__readout { flex-wrap: wrap; justify-content: space-between; margin-top: var(--space-1); }
@@ -108,7 +108,7 @@
 .job-count__table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: start; font: var(--text-caption); }
 .job-count__table caption { text-align: start; padding-block: var(--space-1); }
 .job-count__table :is(th,td) { text-align: start; vertical-align: top; border-bottom: var(--plot-stroke); padding: var(--space-2) var(--space-1); font-weight: var(--font-weight-medium); }
-.job-count__table thead { position: sticky; top: 0; z-index: 1; background: var(--color-bg-canvas); }
+.job-count__table thead { position: sticky; top: 0; z-index: 1; background: var(--color-bg-surface); }
 .job-count__table th:first-child { width: 35%; }
 .job-count__table tbody th { padding-block: var(--space-1); }
 .job-count__table b { font: var(--text-label); font-variant-numeric: tabular-nums; }
@@ -131,14 +131,18 @@
   .job-count__marker { border-color: Highlight; }
 }
 .console [data-no-events][hidden], .console [data-observed][hidden] { display: none; }
-@media (max-width: 61.99rem), (max-height: 47rem) {
+@media (max-width: 47.99rem) {
   .tile-grid:has(.job-count) { grid-auto-rows: minmax(min-content,auto) !important; }
   .tile-grid:has(.job-count) > div:has(.console__tile:not(.job-count)) { max-height: min(40rem,85dvh); }
   .tile-grid:has(.job-count) .console__tile:not(.job-count) { overflow-y: auto; }
-  .tile-grid:has(.job-count) .console__tile:not(.job-count) .console__head { position: sticky; top: 0; background: var(--color-bg-canvas); z-index: 1; }
+  .tile-grid:has(.job-count) .console__tile:not(.job-count) .console__head { position: sticky; top: 0; background: var(--color-bg-surface); z-index: 1; }
+}
+.tile-grid__cell:not([data-focused="true"]) .job-count__graph {
+  height: 7.5rem;
+  max-height: 7.5rem;
 }
 @media (min-width: 62rem) and (min-height: 47.01rem) {
-  .job-count__graph { height: clamp(5.25rem,calc(50dvh - 20.5rem),13rem); }
+  .job-count__graph { height: clamp(5.25rem,calc(50dvh - 20.5rem),7.5rem); }
   .job-count__grid { max-height: clamp(6rem,calc(50dvh - 17rem),16rem); }
 }
 .job-count__reported { display: block; color: var(--color-fg-muted); }

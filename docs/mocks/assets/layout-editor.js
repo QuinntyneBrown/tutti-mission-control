@@ -1430,14 +1430,17 @@
         const kind = /^[A-Za-z0-9 -]+$/.test(value.kind) ? value.kind : "Unavailable view";
         const known = types.includes(kind);
         const chart = known && kind.startsWith("Telemetry ");
-        if (chart && (!["Both", "Waiting", "Active", "Reverse"].includes(value.metric) || value.source !== void 0 && value.source !== "" && value.source !== "training" && (typeof value.source !== "string" || !/^MC-[0-9]{2,6}$/.test(value.source)) || value.boardTotal !== void 0 && (typeof value.boardTotal !== "boolean" || value.boardTotal && (value.source !== "training" || ["Both", "Reverse"].includes(value.metric))) || value.bucket !== void 0 && ![60, 300].includes(value.bucket) || value.format !== void 0 && value.format !== createTile(kind, value.id).format || Object.keys(value).some((k) => !["id", "kind", "title", "tall", "wide", "metric", "source", "format", "bucket", "boardTotal"].includes(k)))) {
+        if (chart && (!["Both", "Waiting", "Active", "Reverse"].includes(value.metric) || value.source !== void 0 && value.source !== "" && value.source !== "training" && (typeof value.source !== "string" || !/^MC-[0-9]{2,6}$/.test(value.source)) || value.boardTotal !== void 0 && (typeof value.boardTotal !== "boolean" || value.boardTotal && (value.source !== "training" || ["Both", "Reverse"].includes(value.metric))) || value.bucket !== void 0 && ![60, 300].includes(value.bucket) || value.format !== void 0 && value.format !== createTile(kind, value.id).format || Object.keys(value).some((k) => !["id", "kind", "title", "tall", "wide", "metric", "source", "format", "bucket", "boardTotal", "x", "y", "w", "h"].includes(k)))) {
           tiles.push(createTile("Unsupported settings", value.id, { title: value.title, tall: value.tall, wide: value.wide }));
           continue;
         }
+        const geom = Number.isInteger(value.x) && Number.isInteger(value.y) && Number.isInteger(value.w) && Number.isInteger(value.h)
+          ? { x: value.x, y: value.y, w: value.w, h: value.h } : {};
         tiles.push(createTile(kind, value.id, {
           title: known || kind === value.kind ? value.title : "Unavailable view",
           tall: value.tall,
           wide: value.wide,
+          ...geom,
           ...chart ? { source: value.source || "", bucket: value.bucket || 60, boardTotal: value.boardTotal === true } : {},
           metric: ["Both", "Waiting", "Active", "Reverse"].includes(value.metric) ? value.metric : "Both"
         }));
@@ -2135,6 +2138,7 @@
     const controller = new AbortController();
     const opts = { signal: controller.signal };
     const doc = grid.ownerDocument;
+    const scroller = () => grid.closest(".tile-grid-stage") || grid;
     const rows = () => Array.from(grid.querySelectorAll(":scope > [data-tile-id]"));
     const trigger = (row) => row.querySelector("[data-maximize]");
     const find = (id) => rows().find((el) => el.dataset.tileId === id);
@@ -2153,6 +2157,12 @@
         row.dataset.tall = String(tile.tall);
         row.dataset.kind = tile.kind;
         row.dataset.focused = String(selected);
+        if (Number.isInteger(tile.x) && Number.isInteger(tile.y) && Number.isInteger(tile.w) && Number.isInteger(tile.h)) {
+          row.style.setProperty("--col-start", String(tile.x + 1));
+          row.style.setProperty("--col-span", String(tile.w));
+          row.style.setProperty("--row-start", String(tile.y + 1));
+          row.style.setProperty("--row-span", String(tile.h));
+        }
         button.setAttribute("aria-label", (selected ? "Restore " : "Maximize ") + labelOf(tile, tiles));
         button.setAttribute("aria-pressed", String(selected));
         button.title = selected ? "Restore all tiles (Escape)" : "Maximize " + tile.title;
@@ -2163,17 +2173,18 @@
       if (row) trigger(row).focus({ preventScroll: true });
     }
     function toggle(id) {
+      const box = scroller();
       if (current) {
         current = "";
         draw();
-        grid.scrollTop = top;
+        box.scrollTop = top;
         focus(id);
         find(id)?.scrollIntoView({ block: "nearest" });
       } else {
-        top = grid.scrollTop;
+        top = box.scrollTop;
         current = id;
         draw();
-        grid.scrollTop = 0;
+        box.scrollTop = 0;
         focus(id);
         const parent = find(id);
         if (parent) parent.scrollTop = 0;
@@ -2435,11 +2446,13 @@
       update(saved.tiles);
       const restores = restoreScope && saved.scope && scope && saved.scope !== scope.value && Array.from(scope.options).some((o) => o.value === saved.scope);
       if (restores) {
-        window.setTimeout(() => {
+        const redirect = () => {
           if (!scope.isConnected) return;
           const screen = { "MC-07": "live/machine", "MC-12": "live/filter-air", "MC-18": "live/filter-mini", "MC-24": "live/filter-pro" }[saved.scope];
           if (screen) document.dispatchEvent(new CustomEvent("mock-go", { detail: { screen } }));
-        }, 0);
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", redirect, { once: true });
+        else window.setTimeout(redirect, 0);
       } else if (!review && !initial && span) {
         if ([300, 900, 1800].includes(saved.range)) {
           span.value = String(saved.range);

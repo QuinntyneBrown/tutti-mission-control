@@ -246,11 +246,11 @@
   }
 }
 @media (min-width: 48rem) {
-  .console__tiles {
+  .console__tiles:not(.tile-grid) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
-  .console__tile:only-child,
-  .console__tile:nth-child(3):last-child {
+  .console__tiles:not(.tile-grid) .console__tile:only-child,
+  .console__tiles:not(.tile-grid) .console__tile:nth-child(3):last-child {
     grid-column: 1/-1;
   }
 }
@@ -259,12 +259,12 @@
     height: 100dvh;
     overflow: hidden;
   }
-  .console__tiles {
+  .console__tiles:not(.tile-grid) {
     flex: 1;
     min-height: 0;
     grid-auto-rows: minmax(0, 1fr);
   }
-  .console__tile {
+  .console__tiles:not(.tile-grid) .console__tile {
     overflow: auto;
   }
   .console__head {
@@ -272,6 +272,9 @@
     top: 0;
     z-index: 1;
     background: var(--color-bg-canvas);
+  }
+  .tile-grid__cell .console__head {
+    background: var(--color-bg-surface);
   }
   .console__board .panel__scroll {
     overflow: auto;
@@ -390,7 +393,31 @@
 .mission__main { flex: 1; }
 
 /* Static tile placements from the dashboard grid. */
-.tile-grid .console__head{padding-right:calc(var(--inset) + var(--mission-36))}.tile-grid .console__tile{flex:1;min-height:0}.tile-grid .console__tile .console__head{min-height:var(--mission-60)}
+.tile-grid-stage {
+  --grid-gutter: var(--space-3);
+  --grid-row-unit: 5.25rem;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--color-bg-canvas);
+  padding: var(--grid-gutter);
+}
+.tile-grid .console__head {
+  padding-right: calc(var(--inset) + var(--mission-36));
+  background: var(--color-bg-surface);
+}
+.tile-grid .console__tile {
+  flex: 1;
+  min-height: 0;
+  background: var(--color-bg-surface);
+}
+.tile-grid .console__tile .console__head {
+  min-height: var(--mission-60);
+}
+.tile-grid .console__row:is(:hover, [aria-pressed='true']) {
+  background: var(--color-bg-canvas);
+}
 .console [data-placement="options"] { display: grid; gap: var(--mission-6); margin-top: var(--mission-10); }
 .console [data-placement="editor"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--mission-245)), 1fr)); gap: var(--mission-10); }
 .console [data-placement="picker"] { flex: 1 1 0%; min-width: var(--mission-0); }

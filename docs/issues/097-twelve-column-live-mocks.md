@@ -1,6 +1,6 @@
 # 097 — Update Live and Review HTML mocks to the 12-column guttered card grid
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 2 days
 
 ## Goal
 
@@ -23,14 +23,14 @@ Update the shared Mission Control grid stylesheets and all Live and Review HTML 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated — N/A — covered by slice 096
-- [ ] 2. Journeys updated at start — N/A — covered by slice 096
+- [x] 1. L1/L2 requirements added or updated — N/A — covered by slice 096
+- [x] 2. Journeys updated at start — N/A — covered by slice 096
 - [x] 3. Magic Patterns design confirmed (UI) — updated in `dwmg5h7uEto7UKdTWDrc7E`
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written — N/A — covered by slice 096
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written — N/A — covered by slice 096
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

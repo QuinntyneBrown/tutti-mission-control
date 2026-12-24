@@ -1,33 +1,85 @@
-.tile-grid.console__tiles {
-  grid-auto-rows: minmax(var(--mission-330), 1fr);
+.tile-grid-stage {
+  --grid-gutter: var(--space-3);
+  --grid-row-unit: 5.25rem;
+  position: relative;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  background: var(--color-bg-canvas);
+  padding: var(--grid-gutter);
+}
+.tile-grid.console__tiles {
+  display: grid;
+  gap: var(--grid-gutter, var(--space-3));
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
   grid-auto-flow: row;
   align-items: stretch;
+  overflow: visible;
 }
-.tile-grid[data-maximized]:not([data-maximized=""]) { grid-auto-rows: minmax(var(--mission-340),1fr); }
+@media (min-width: 48rem) {
+  .tile-grid.console__tiles {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: var(--grid-row-unit, 5.25rem);
+  }
+}
+.tile-grid[data-maximized]:not([data-maximized=""]) {
+  grid-auto-rows: minmax(var(--mission-340), 1fr);
+}
 .tile-grid__cell {
   display: flex;
   flex-direction: column;
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: var(--color-bg-canvas);
-  overflow: auto;
+  background: var(--color-bg-surface);
+  border: var(--mission-1) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+@media (min-width: 48rem) {
+  .tile-grid__cell {
+    grid-column: var(--col-start, auto) / span var(--col-span, 6);
+    grid-row: var(--row-start, auto) / span var(--row-span, 4);
+  }
+  .tile-grid__cell[data-focused="true"] {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    min-height: min(36rem, calc(100dvh - 11rem));
+  }
 }
 .tile-grid__cell[hidden], .tile-grid__cell[data-focused="true"] [data-maximize] svg:first-child,
 .tile-grid__cell:not([data-focused="true"]) [data-maximize] svg:last-child { display: none; }
 .tile-grid__focus { position: absolute; inset-inline-end: var(--space-2); top: var(--mission-13); z-index: 2; }
-.tile-grid__cell:is([data-focused="true"],[data-wide="true"]) { grid-column: 1 / -1; }
-.tile-grid__cell[data-tall="true"]:not([data-focused="true"]) { grid-row: span 2; }
 .tile-grid__title { padding: var(--space-3) var(--space-16) 0 var(--inset); overflow-wrap: anywhere; }
-.tile-grid__missing { padding: var(--inset); align-items: start; justify-content: center; gap: var(--space-2); }
+.tile-grid__missing { padding: var(--inset); align-items: start; justify-content: center; gap: var(--space-2); background: var(--color-bg-surface); }
 .tile-grid__missing p { max-width: 44ch; color: var(--color-fg-muted); margin: 0; }
 .tile-grid__missing > .icon { color: var(--color-fg-muted); }
-.tile-grid__cell[data-focused="true"] .job-count__graph { height: clamp(8rem, 32dvh, 27rem); }
+.tile-grid__cell[data-focused="true"] .job-count__graph { height: clamp(8rem, 32dvh, 27rem); max-height: none; }
 .tile-grid__cell[data-focused="true"] .job-count__grid { max-height: 44dvh; }
 .tile-grid__cell[data-focused="true"] .event-log__selected { max-height: none; }
+.tile-grid__cell > .console__tile { flex: 1; min-height: 0; overflow-y: auto; background: var(--color-bg-surface); }
+.tile-grid__cell > .console__tile .console__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-surface);
+  min-height: var(--mission-60);
+  padding-inline-end: calc(var(--inset) + var(--mission-36));
+}
 @media (max-width: 47.99rem) {
-  .tile-grid__cell[data-tall="true"]:not([data-focused="true"]) { grid-row: auto; }
+  .tile-grid__cell {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .tile-grid__cell > .console__tile {
+    overflow: visible;
+  }
+  .tile-grid__cell > .console__tile .console__head {
+    position: static;
+  }
 }
 @media (min-width: 48rem) {
   .dialog__panel:has(.layout-editor) { max-width: 59rem; }
@@ -220,8 +272,4 @@
   }
   .console .topbar .chooser-trigger { width: max-content; }
 }
-.tile-grid__cell > .console__tile { flex: 1; min-height: 0; }
-.tile-grid__cell > .console__tile .console__head {
-  min-height: var(--mission-60);
-  padding-inline-end: calc(var(--inset) + var(--mission-36));
-}
+
