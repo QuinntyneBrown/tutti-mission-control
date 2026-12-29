@@ -51,7 +51,7 @@ test('independent metric order and validation',async t=>{
  await page.getByLabel('Tile type').selectOption('list')
  await click('Add tile')
  await click('Settings for Telemetry chart')
- await page.getByLabel('Waiting jobs').uncheck()
+ await page.getByRole('checkbox',{name:'Waiting jobs',exact:true}).uncheck()
  await click('Apply')
  await click('Save layout')
  await page.getByText('Layout saved').waitFor()
@@ -59,10 +59,10 @@ test('independent metric order and validation',async t=>{
  await page.getByRole('heading',{name:'Telemetry list'}).waitFor()
  await click('Edit layout')
  await click('Settings for Telemetry chart')
- assert.equal(await page.getByLabel('Waiting jobs').isChecked(),false)
+ assert.equal(await page.getByRole('checkbox',{name:'Waiting jobs',exact:true}).isChecked(),false)
  await click('Apply')
  await click('Settings for Telemetry list')
- assert.equal(await page.getByLabel('Waiting jobs').isChecked(),true)
+ assert.equal(await page.getByRole('checkbox',{name:'Waiting jobs',exact:true}).isChecked(),true)
 })
 
 test('accept 500 scoped metrics, reject 501 and unknown fields',async t=>{

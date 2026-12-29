@@ -1,5 +1,6 @@
 import { Component, computed, effect, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { DialogFocus } from '../dialog-focus';
+import { Machine } from '../workspace/machine';
 import { clampRect } from './grid-geometry';
 import { Tile } from './tile';
 import { TileDefinition } from './tile-definition';
@@ -15,6 +16,7 @@ export class CardSettingsModal {
   readonly typeLabel = input('');
   readonly entry = input<TileDefinition | null>(null);
   readonly chartEntry = input<TileDefinition | null>(null);
+  readonly machines = input<Machine[]>([]);
   readonly metricOptions = input<string[]>([]);
   readonly currentFaults = input(false);
 
@@ -34,16 +36,42 @@ export class CardSettingsModal {
   readonly hDraft = signal(4);
   readonly metricsDraft = signal<string[]>([]);
   readonly typeDraft = signal('');
+  readonly sourceDraft = signal('');
+  readonly summaryMinutesDraft = signal<1 | 5>(1);
   readonly faultsDraft = signal(false);
   readonly error = signal('');
 
   readonly titleInvalid = computed(() => !this.titleDraft().trim() || this.titleDraft().trim().length > 42);
-  readonly activeEntry = computed(() => this.typeDraft() === 'chart' && !this.entry() ? this.chartEntry() : this.entry());
+  readonly activeEntry = computed(() => {
+    const t = this.typeDraft();
+    if (['chart', 'table', 'list'].includes(t)) return this.entry() ?? this.chartEntry();
+    return this.entry();
+  });
   readonly isTelemetry = computed(() => !!this.activeEntry());
   readonly isEvents = computed(() => this.typeDraft() === 'events');
+  readonly isSummaryView = computed(() => this.typeDraft() === 'table' || this.typeDraft() === 'list');
   readonly isUnavailable = computed(() => {
     const t = this.typeDraft();
     return !!t && !['counts', 'machines', 'runs', 'events'].includes(t) && !this.activeEntry();
+  });
+  readonly presentationLabel = computed(() => {
+    const t = this.typeDraft();
+    return t === 'table' ? 'Table' : t === 'list' ? 'List' : 'Chart';
+  });
+  readonly sourceLabel = computed(() => {
+    const src = this.sourceDraft();
+    if (!src) return 'Follow dashboard';
+    return this.machines().find(m => m.id === src)?.name ?? src;
+  });
+  readonly orderedMetrics = computed(() => {
+    const selected = this.metricsDraft();
+    const rest = this.metricOptions().filter(m => !selected.includes(m));
+    return [...selected, ...rest];
+  });
+  readonly modalHeading = computed(() => {
+    const t = this.typeDraft();
+    if (t && ['chart', 'table', 'list'].includes(t)) return this.defaultLabelFor(t);
+    return this.typeLabel();
   });
 
   constructor() {
@@ -60,6 +88,8 @@ export class CardSettingsModal {
       this.wDraft.set(active.w);
       this.hDraft.set(active.h);
       this.typeDraft.set(active.type);
+      this.sourceDraft.set(active.source ?? '');
+      this.summaryMinutesDraft.set(active.summaryMinutes === 5 ? 5 : 1);
       this.faultsDraft.set(active.faults ?? this.currentFaults());
       this.metricsDraft.set([...(active.metrics ?? [])]);
       this.error.set('');
@@ -68,6 +98,28 @@ export class CardSettingsModal {
         requestAnimationFrame(() => this.dialogFocus()?.focusInitial());
       }
     });
+  }
+
+  defaultLabelFor(type: string): string {
+    if (type === 'chart' || type === 'table' || type === 'list') return 'Telemetry ' + type;
+    return this.typeLabel();
+  }
+
+  metricName(key: string): string {
+    if (key === 'active') return 'Active jobs';
+    if (key === 'waiting') return 'Waiting jobs';
+    const [kind, machineId] = key.split(':');
+    const name = this.machines().find(m => m.id === machineId)?.name ?? machineId;
+    return (kind === 'active' ? 'Active jobs' : 'Waiting jobs') + ' · ' + name;
+  }
+
+  setPresentation(next: string) {
+    const prev = this.typeDraft();
+    if (prev === next) return;
+    if (this.titleDraft().trim() === this.defaultLabelFor(prev)) {
+      this.titleDraft.set(this.defaultLabelFor(next));
+    }
+    this.typeDraft.set(next);
   }
 
   selectPreset(width: number) {
@@ -82,10 +134,23 @@ export class CardSettingsModal {
     );
   }
 
+  moveMetric(key: string, delta: -1 | 1) {
+    this.metricsDraft.update(list => {
+      const idx = list.indexOf(key);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return list;
+      const copy = [...list];
+      [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+      return copy;
+    });
+  }
+
   replaceWithChart() {
     this.typeDraft.set('chart');
     const defaults = this.chartEntry()?.defaults ?? ['active', 'waiting'];
     this.metricsDraft.set([...defaults]);
+    this.sourceDraft.set('');
+    this.summaryMinutesDraft.set(1);
     this.error.set('');
   }
 
@@ -111,13 +176,19 @@ export class CardSettingsModal {
       h: this.hDraft(),
     });
     const type = this.typeDraft() || active.type;
+    const isDefaultTelemetryTitle = ['chart', 'table', 'list'].includes(type) && title === this.defaultLabelFor(type);
     const updated: Tile = {
       ...active,
       ...rect,
       type,
-      title,
+      title: isDefaultTelemetryTitle ? undefined : title,
       ...(type === 'events' ? { faults: this.faultsDraft() } : {}),
-      ...(entry ? { metrics: [...metrics], config: undefined } : {}),
+      ...(entry ? {
+        metrics: [...metrics],
+        source: this.sourceDraft() || undefined,
+        summaryMinutes: type === 'chart' ? undefined : this.summaryMinutesDraft(),
+        config: undefined,
+      } : {}),
     };
     this.dialog()?.nativeElement.close();
     this.apply.emit(updated);

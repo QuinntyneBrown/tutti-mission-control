@@ -3,7 +3,7 @@
   @if(tile(); as current){
     <section class="dialog__panel dialog__panel--lg">
       <div class="dialog__header">
-        <h2 id="card-settings-title" class="dialog__title">Card settings · {{typeLabel()}}</h2>
+        <h2 id="card-settings-title" class="dialog__title">Card settings · {{modalHeading()}}</h2>
         <button type="button" class="btn btn--ghost btn--icon" aria-label="Switch theme" (click)="themeChange.emit()">◐</button>
         <button type="button" class="dialog__close" aria-label="Close" (click)="cancelEdit()">×</button>
       </div>
@@ -64,16 +64,89 @@
           }
 
           @if(isTelemetry()){
-            <fieldset class="series-editor__metrics">
-              <legend>Metrics in selection order</legend>
-              @for(metric of metricOptions(); track metric){
-                <label class="choice">
-                  <input type="checkbox" [checked]="metricsDraft().includes(metric)" #check
-                    (change)="toggleMetric(metric, check.checked)">
-                  {{metric === 'active' ? 'Active jobs' : metric === 'waiting' ? 'Waiting jobs' : metric}}
-                </label>
-              }
-            </fieldset>
+            <div class="series-editor">
+              <div class="series-editor__frame">
+                <div class="series-editor__fields">
+                  <div class="series-editor__pair">
+                    <label class="layout-editor__field"><span>Presentation</span>
+                      <select class="select select--sm" [value]="typeDraft()" #presSelect (change)="setPresentation(presSelect.value)">
+                        <option value="chart" [selected]="typeDraft() === 'chart'">Chart</option>
+                        <option value="table" [selected]="typeDraft() === 'table'">Table</option>
+                        <option value="list" [selected]="typeDraft() === 'list'">List</option>
+                      </select>
+                    </label>
+                    <label class="layout-editor__field"><span>Source</span>
+                      <select class="select select--sm" [value]="sourceDraft()" #srcSelect (change)="sourceDraft.set(srcSelect.value)">
+                        <option value="" [selected]="sourceDraft() === ''">Follow dashboard</option>
+                        @for(m of machines(); track m.id){
+                          <option [value]="m.id" [selected]="sourceDraft() === m.id">{{m.name}}</option>
+                        }
+                      </select>
+                    </label>
+                  </div>
+
+                  @if(isSummaryView()){
+                    <label class="layout-editor__field"><span>Summary interval</span>
+                      <select class="select select--sm" [value]="summaryMinutesDraft()" #intSelect
+                        (change)="summaryMinutesDraft.set(intSelect.value === '5' ? 5 : 1)">
+                        <option value="1" [selected]="summaryMinutesDraft() === 1">1 minute</option>
+                        <option value="5" [selected]="summaryMinutesDraft() === 5">5 minutes</option>
+                      </select>
+                    </label>
+                  }
+
+                  <fieldset class="series-editor__metrics">
+                    <legend>Metrics in display order</legend>
+                    @for(metric of orderedMetrics(); track metric){
+                      @let selectedIdx = metricsDraft().indexOf(metric);
+                      <div class="series-editor__row">
+                        <label>
+                          <input type="checkbox" [attr.data-metric-key]="metric"
+                            [checked]="selectedIdx >= 0" #check
+                            (change)="toggleMetric(metric, check.checked)">
+                          <span>{{metricName(metric)}}</span>
+                        </label>
+                        @if(selectedIdx >= 0){
+                          <div class="series-editor__actions">
+                            <button type="button" class="btn btn--sm btn--ghost"
+                              [disabled]="selectedIdx === 0"
+                              [attr.aria-label]="'Move ' + metricName(metric) + ' up'"
+                              (click)="moveMetric(metric, -1)">Move up</button>
+                            <button type="button" class="btn btn--sm btn--ghost"
+                              [disabled]="selectedIdx === metricsDraft().length - 1"
+                              [attr.aria-label]="'Move ' + metricName(metric) + ' down'"
+                              (click)="moveMetric(metric, 1)">Move down</button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </fieldset>
+                </div>
+
+                <aside class="series-editor__preview" aria-label="Tile preview">
+                  <strong>Tile preview</strong>
+                  <p class="series-editor__line">
+                    <span>{{presentationLabel()}}</span>
+                    <span>·</span>
+                    <span>{{sourceLabel()}}</span>
+                    @if(isSummaryView()){
+                      <span>·</span>
+                      <span>{{summaryMinutesDraft() === 5 ? '5 minutes' : '1 minute'}}</span>
+                    }
+                  </p>
+                  <div class="series-editor__values">
+                    @for(m of metricsDraft(); track m; let idx = $index){
+                      <div class="series-editor__reading">
+                        <span>{{idx + 1}}. {{metricName(m)}}</span>
+                      </div>
+                    }@empty{
+                      <p class="series-editor__hint">No metrics selected.</p>
+                    }
+                  </div>
+                  <p class="series-editor__hint">Changes apply to only this card until you select Save layout.</p>
+                </aside>
+              </div>
+            </div>
           }
 
           @if(error()){

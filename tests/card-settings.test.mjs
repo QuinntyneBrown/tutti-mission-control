@@ -125,3 +125,70 @@ test('Events filter setting and unavailable saved plugin replacement preserve 12
   await page.locator(`[data-tile-id="${missingId}"]`).waitFor()
   await page.getByRole('heading',{name:'Telemetry chart'}).waitFor()
 })
+
+test('telemetry series editor configures presentation, source, summary interval, ordered metrics and live preview',async t=>{
+  const {DatabaseSync}=await import('node:sqlite')
+  const {db,page,click}=await owner(t)
+  const machineId=crypto.randomUUID()
+  const store=new DatabaseSync(db,{timeout:3000})
+  store.prepare("INSERT INTO machines(id,board,name,digest) VALUES(?,'home','Studio-M4',?)").run(machineId,crypto.randomUUID())
+  store.close()
+  await page.reload()
+  await page.locator('.tile-grid__cell').first().waitFor()
+
+  await click('Edit layout')
+  await page.getByLabel('Tile type').selectOption('chart')
+  await click('Add tile')
+  await click('Settings for Telemetry chart')
+  const modal=page.locator('[data-card-settings-modal="true"]')
+  await modal.waitFor()
+
+  // Chart hides Summary interval; Table shows it
+  assert.equal(await modal.getByLabel('Summary interval').count(),0)
+  await modal.getByLabel('Presentation').selectOption('table')
+  await modal.getByLabel('Summary interval').selectOption('5')
+  await modal.getByLabel('Source').selectOption(machineId)
+
+  // Live preview reflects presentation, source, interval, and only-this-card notice
+  const preview=modal.locator('.series-editor__preview')
+  await preview.waitFor()
+  const previewText=await preview.textContent()
+  assert.match(previewText,/Tile preview/i)
+  assert.match(previewText,/Table/i)
+  assert.match(previewText,/5 minutes/i)
+  assert.match(previewText,/Studio-M4/)
+  assert.match(previewText,/only this card/i)
+
+  // Reorder metrics: move Waiting jobs up before Active jobs
+  const waitingRow=modal.locator('.series-editor__row').filter({hasText:'Waiting jobs'})
+  await waitingRow.getByRole('button',{name:/Move .* up/i}).click()
+  await modal.locator('.series-editor__row').first().locator('input[data-metric-key="waiting"]').waitFor()
+  const orderAfterMove=await modal.locator('.series-editor__row input[type="checkbox"]:checked').evaluateAll(els=>els.map(e=>e.getAttribute('data-metric-key')))
+  assert.deepEqual(orderAfterMove,['waiting','active'])
+
+  // Apply, Undo reverts, Redo restores, Save & reload persists
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+  await click('Undo')
+  await click('Settings for Telemetry chart')
+  await modal.waitFor()
+  assert.equal(await modal.getByLabel('Presentation').inputValue(),'chart')
+  await modal.getByRole('button',{name:'Cancel',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+
+  await click('Redo')
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  await page.getByRole('heading',{name:'Telemetry table'}).waitFor()
+
+  await click('Edit layout')
+  await click('Settings for Telemetry table')
+  await modal.waitFor()
+  assert.equal(await modal.getByLabel('Presentation').inputValue(),'table')
+  assert.equal(await modal.getByLabel('Source').inputValue(),machineId)
+  assert.equal(await modal.getByLabel('Summary interval').inputValue(),'5')
+  const savedOrder=await modal.locator('.series-editor__row input[type="checkbox"]:checked').evaluateAll(els=>els.map(e=>e.getAttribute('data-metric-key')))
+  assert.deepEqual(savedOrder,['waiting','active'])
+  assert.equal(await modal.getByLabel('Presentation').inputValue(),'table')
+})
