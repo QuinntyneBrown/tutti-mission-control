@@ -81,6 +81,8 @@ export class JobCounts {
     return waits;
   });
 
+  private lastRevealKey = '';
+
   constructor() {
     effect(onCleanup => {
       const runs = this.priorRuns();
@@ -95,24 +97,117 @@ export class JobCounts {
       };
       void load();
     });
-    afterRenderEffect(() => {
-      this.jump();
-      if (!this.event()) return;
-      const axis = this.axis()?.nativeElement;
-      const tile = axis?.closest('section');
-      if (axis && tile) {
-        const bottom = axis.getBoundingClientRect().bottom-tile.getBoundingClientRect().bottom;
-        if (bottom > 0) tile.scrollTop += bottom;
+    afterRenderEffect(onCleanup => {
+      const table = this.table();
+      const jump = this.jump();
+      const selected = this.selected();
+      const scope = this.scope();
+      const eventSeq = this.event()?.sequence ?? null;
+      const revealKey = JSON.stringify([scope, table, selected, jump, eventSeq]);
+      const shouldReveal = revealKey !== this.lastRevealKey;
+      this.lastRevealKey = revealKey;
+
+      if (this.event() && shouldReveal) {
+        const axis = this.axis()?.nativeElement;
+        const tile = axis?.closest('section');
+        if (axis && tile) {
+          const bottom = axis.getBoundingClientRect().bottom - tile.getBoundingClientRect().bottom;
+          if (bottom > 0) tile.scrollTop += bottom;
+        }
       }
+
       const grid = this.grid()?.nativeElement;
-      const current = grid?.querySelector('[aria-current="true"]');
-      if (grid && current) {
-        const edge = grid.getBoundingClientRect(), row = current.getBoundingClientRect();
-        const head = grid.querySelector('thead')!.getBoundingClientRect().height;
-        if (row.top < edge.top+head) grid.scrollTop -= edge.top+head-row.top;
-        else if (row.bottom > edge.bottom) grid.scrollTop += row.bottom-edge.bottom;
-      }
+      if (!table || !grid) return;
+
+      const sheet = grid.querySelector('table');
+      const revealCurrent = () => {
+        const eventRow = eventSeq !== null ? grid.querySelector<HTMLElement>('[aria-current="true"]') : null;
+        if (eventRow) {
+          const edge = grid.getBoundingClientRect(), row = eventRow.getBoundingClientRect();
+          const head = sheet?.tHead?.getBoundingClientRect().height ?? 0;
+          if (row.top < edge.top + head) grid.scrollTop -= edge.top + head - row.top;
+          else if (row.bottom > edge.bottom) grid.scrollTop += row.bottom - edge.bottom;
+        } else {
+          this.followSample(grid);
+        }
+      };
+
+      const measureHeight = () => {
+        if (!sheet || !grid.clientHeight) return;
+        const heading = sheet.tHead?.getBoundingClientRect().height ?? 0;
+        let tallest = 0;
+        const bodyRows = sheet.tBodies[0]?.rows ?? [];
+        for (const row of Array.from(bodyRows)) {
+          tallest = Math.max(tallest, row.getBoundingClientRect().height);
+        }
+        const border = grid.offsetHeight - grid.clientHeight;
+        grid.style.setProperty('--count-minimum', Math.ceil(heading + tallest + border) + 'px');
+      };
+
+      measureHeight();
+      if (shouldReveal) revealCurrent();
+
+      let lastWidth = grid.clientWidth;
+      let lastHeight = grid.clientHeight;
+      let resizeFrame = 0;
+      const onFocusIn = (event: FocusEvent) => {
+        const button = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-sample]');
+        if (button) this.revealSample(grid, button, false);
+      };
+      const observer = new ResizeObserver(() => {
+        const width = grid.clientWidth;
+        const height = grid.clientHeight;
+        const resized = width !== lastWidth || height !== lastHeight;
+        lastWidth = width;
+        lastHeight = height;
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          measureHeight();
+          if (resized) this.followSample(grid);
+        });
+      });
+      grid.addEventListener('focusin', onFocusIn);
+      observer.observe(grid);
+      if (sheet) observer.observe(sheet);
+      onCleanup(() => {
+        cancelAnimationFrame(resizeFrame);
+        grid.removeEventListener('focusin', onFocusIn);
+        observer.disconnect();
+      });
     });
+  }
+
+  private revealSample(grid: HTMLElement, button: HTMLElement, center = false) {
+    if (!grid.clientHeight) return;
+    const selectedRow = button.closest('tr');
+    const thead = grid.querySelector('thead');
+    if (!selectedRow || !thead) return;
+    const rowRect = selectedRow.getBoundingClientRect();
+    const heading = thead.getBoundingClientRect().height;
+    const origin = grid.getBoundingClientRect().top + grid.clientTop;
+    const top = origin + heading;
+    const bottom = origin + grid.clientHeight;
+    if (center) {
+      const ideal = rowRect.top - Math.max(0, bottom - top - rowRect.height) / 2;
+      let start = rowRect.top;
+      for (let prior = selectedRow.previousElementSibling; prior; prior = prior.previousElementSibling) {
+        const candidate = prior.getBoundingClientRect().top;
+        if (Math.abs(candidate - ideal) >= Math.abs(start - ideal)) break;
+        start = candidate;
+      }
+      grid.scrollTop += start - top;
+    } else if (rowRect.top < top) {
+      grid.scrollTop += rowRect.top - top;
+    } else if (rowRect.bottom > bottom) {
+      grid.scrollTop += rowRect.bottom - bottom;
+    }
+  }
+
+  private followSample(grid: HTMLElement) {
+    const focused = grid.querySelector<HTMLElement>('[data-sample]:focus');
+    const held = grid.querySelector<HTMLElement>('[data-sample][aria-pressed="true"]');
+    if (focused) this.revealSample(grid, focused, false);
+    else if (held) this.revealSample(grid, held, true);
   }
 
   x(time: number) {

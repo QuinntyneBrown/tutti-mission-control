@@ -5,6 +5,8 @@
 .job-count__plot {margin-inline:var(--space-2)}
 .job-count__plot svg {left:0; width:100%}
 .job-count__sample {max-width:100%; overflow-wrap:anywhere}
+.job-count__grid {overflow-anchor:none; min-height:var(--count-minimum, auto)}
+.job-count__table thead {position:sticky; top:0; z-index:1; background:var(--color-bg-surface)}
 .job-count__table th:first-child {width:26%}
 .job-count__table {min-width:25rem}
 .job-count__marker[data-event-sequence] {border-inline-start:var(--mission-2) solid var(--color-fg-default)}

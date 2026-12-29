@@ -62,7 +62,7 @@
           <tbody>
             @for (p of history().observed; track p.time) {
               <tr>
-                <th><button class="job-count__sample" [attr.aria-pressed]="point.time===p.time" (click)="selected.set(p.time)">{{p.reports[0].data.at}}</button></th>
+                <th><button class="job-count__sample" data-sample [attr.aria-pressed]="point.time===p.time" (click)="selected.set(p.time)">{{p.reports[0].data.at}}</button></th>
                 <td>@for (report of p.reports; track report.sequence) {
                   <span class="job-count__sub" [attr.aria-current]="event()?.sequence===report.sequence?'true':null">
                     {{sources().get(report.data.source) || report.data.source}} {{report.data.job}}

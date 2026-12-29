@@ -43,7 +43,7 @@ test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implemen
 
   assert.match(row(6), /Chart and Table/i)
   assert.match(row(6), /selected reading/i)
-  assert.match(row(6), /\| 90% \|/)
+  assert.match(row(6), /\| 100% \|/)
   assert.match(row(6), /L2-011/)
 
   assert.match(row(7), /card|tile/i)
