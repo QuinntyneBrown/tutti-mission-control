@@ -42,6 +42,7 @@ export class Dashboard {
     const t = this.settingsTile();
     return t ? (this.registry.entries.get(t.type) ?? null) : null;
   });
+  readonly chartEntry = computed(() => this.registry.entries.get('chart') ?? null);
   readonly settingsTypeLabel = computed(() => {
     const t = this.settingsTile();
     if (!t) return '';
@@ -51,6 +52,9 @@ export class Dashboard {
     this.configuring.set(tile.id);
   }
   applyCardSettings(updated: Tile) {
+    if (updated.type === 'events' && updated.faults !== undefined) {
+      this.faults.set(updated.faults);
+    }
     const next = this.tiles().map(t => t.id === updated.id ? clampRect(updated) : t);
     this.commitTiles(sortReadingOrder(resolveCollisions(next, updated.id)));
     this.configuring.set('');

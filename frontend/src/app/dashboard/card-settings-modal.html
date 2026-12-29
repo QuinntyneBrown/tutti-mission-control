@@ -46,6 +46,23 @@
             }
           </div>
 
+          @if(isEvents()){
+            <label class="layout-editor__field"><span>Events filter</span>
+              <select class="select select--sm" [value]="faultsDraft() ? 'faults' : 'all'" #evFilter
+                (change)="faultsDraft.set(evFilter.value === 'faults')">
+                <option value="all">All events</option>
+                <option value="faults">Faults only</option>
+              </select>
+            </label>
+          }
+
+          @if(isUnavailable()){
+            <div class="series-editor__notice">
+              <p>Saved plugin type <strong>{{typeDraft()}}</strong> is not installed. Its saved configuration is preserved until you remove or replace it.</p>
+              <button type="button" class="btn btn--sm" (click)="replaceWithChart()">Replace with a chart</button>
+            </div>
+          }
+
           @if(isTelemetry()){
             <fieldset class="series-editor__metrics">
               <legend>Metrics in selection order</legend>

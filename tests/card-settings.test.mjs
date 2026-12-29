@@ -80,3 +80,48 @@ test('Card settings modal validates title, applies geometry/presets, supports De
     assert.deepEqual(violations,[],`Card settings ${width}x${height} (${theme}) axe violations`)
   }
 })
+
+test('Events filter setting and unavailable saved plugin replacement preserve 12-column geometry',async t=>{
+  const {page,click}=await owner(t)
+  await click('Edit layout')
+  await click('Settings for Events')
+  const modal=page.locator('[data-card-settings-modal="true"]')
+  await modal.waitFor()
+  await modal.getByLabel('Events filter').selectOption('faults')
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  await page.getByRole('button',{name:'All',exact:true}).waitFor()
+
+  // Seed unavailable plugin tile via route mock and replace with chart preserving (x,y,w,h)
+  const missingId=crypto.randomUUID()
+  await page.route('**/layout',async route=>{
+    if(route.request().method()!=='GET')return route.continue()
+    return route.fulfill({json:{revision:1,machine:'',run:'',range:15,table:false,faults:false,tiles:[
+      {id:crypto.randomUUID(),type:'counts',x:0,y:0,w:7,h:4},
+      {id:missingId,type:'legacy-plugin',x:7,y:0,w:5,h:4,config:{opaque:'drop-on-replace'}}
+    ]}})
+  })
+  await page.reload()
+  await page.locator('[data-missing="true"]').waitFor()
+  await click('Edit layout')
+  await click('Settings for legacy-plugin')
+  await modal.waitFor()
+  await modal.getByText(/not installed/i).waitFor()
+  await modal.getByRole('button',{name:'Replace with a chart',exact:true}).click()
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+  const cell=page.locator(`[data-tile-id="${missingId}"]:not([data-missing])`)
+  await cell.waitFor()
+  assert.equal(await cell.getAttribute('data-missing'),null)
+  const geom=await cell.evaluate(el=>{const s=getComputedStyle(el);return [s.getPropertyValue('--col-start').trim(),s.getPropertyValue('--col-span').trim()]})
+  assert.deepEqual(geom,['8','5'])
+  await page.unroute('**/layout')
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  await page.locator(`[data-tile-id="${missingId}"]`).waitFor()
+  await page.getByRole('heading',{name:'Telemetry chart'}).waitFor()
+})

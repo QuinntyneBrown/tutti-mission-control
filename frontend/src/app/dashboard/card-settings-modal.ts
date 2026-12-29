@@ -14,7 +14,9 @@ export class CardSettingsModal {
   readonly tile = input<Tile | null>(null);
   readonly typeLabel = input('');
   readonly entry = input<TileDefinition | null>(null);
+  readonly chartEntry = input<TileDefinition | null>(null);
   readonly metricOptions = input<string[]>([]);
+  readonly currentFaults = input(false);
 
   readonly apply = output<Tile>();
   readonly remove = output<string>();
@@ -31,10 +33,18 @@ export class CardSettingsModal {
   readonly wDraft = signal(6);
   readonly hDraft = signal(4);
   readonly metricsDraft = signal<string[]>([]);
+  readonly typeDraft = signal('');
+  readonly faultsDraft = signal(false);
   readonly error = signal('');
 
   readonly titleInvalid = computed(() => !this.titleDraft().trim() || this.titleDraft().trim().length > 42);
-  readonly isTelemetry = computed(() => !!this.entry());
+  readonly activeEntry = computed(() => this.typeDraft() === 'chart' && !this.entry() ? this.chartEntry() : this.entry());
+  readonly isTelemetry = computed(() => !!this.activeEntry());
+  readonly isEvents = computed(() => this.typeDraft() === 'events');
+  readonly isUnavailable = computed(() => {
+    const t = this.typeDraft();
+    return !!t && !['counts', 'machines', 'runs', 'events'].includes(t) && !this.activeEntry();
+  });
 
   constructor() {
     effect(() => {
@@ -49,6 +59,8 @@ export class CardSettingsModal {
       this.rowDraft.set(active.y + 1);
       this.wDraft.set(active.w);
       this.hDraft.set(active.h);
+      this.typeDraft.set(active.type);
+      this.faultsDraft.set(active.faults ?? this.currentFaults());
       this.metricsDraft.set([...(active.metrics ?? [])]);
       this.error.set('');
       if (el && !el.open) {
@@ -70,6 +82,13 @@ export class CardSettingsModal {
     );
   }
 
+  replaceWithChart() {
+    this.typeDraft.set('chart');
+    const defaults = this.chartEntry()?.defaults ?? ['active', 'waiting'];
+    this.metricsDraft.set([...defaults]);
+    this.error.set('');
+  }
+
   onApply() {
     const active = this.tile();
     if (!active) return;
@@ -79,7 +98,7 @@ export class CardSettingsModal {
       requestAnimationFrame(() => this.dialogFocus()?.reveal());
       return;
     }
-    const entry = this.entry();
+    const entry = this.activeEntry();
     const metrics = this.metricsDraft();
     if (entry && (!entry.validate(metrics) || !metrics.every(k => this.metricOptions().includes(k)))) {
       this.error.set('Select 1 to 500 available metrics.');
@@ -91,11 +110,14 @@ export class CardSettingsModal {
       w: this.wDraft(),
       h: this.hDraft(),
     });
+    const type = this.typeDraft() || active.type;
     const updated: Tile = {
       ...active,
       ...rect,
+      type,
       title,
-      ...(entry ? { metrics: [...metrics] } : {}),
+      ...(type === 'events' ? { faults: this.faultsDraft() } : {}),
+      ...(entry ? { metrics: [...metrics], config: undefined } : {}),
     };
     this.dialog()?.nativeElement.close();
     this.apply.emit(updated);
