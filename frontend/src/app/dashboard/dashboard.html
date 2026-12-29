@@ -126,8 +126,6 @@
               </svg>
               <span class="tile-card__title">{{label(tile)}}</span>
             </button>
-            <span class="tile-card__size">{{tile.w}}×{{tile.h}}</span>
-            <span class="tile-card__readonly">Read-only</span>
             <div class="tile-card__actions">
               <button type="button" class="btn btn--sm btn--ghost" [id]="'settings-'+tile.id"
                 [attr.aria-label]="'Settings for '+label(tile)" (click)="openSettings(tile)">Settings</button>

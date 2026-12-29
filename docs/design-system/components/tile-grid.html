@@ -63,8 +63,6 @@
                       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
                       <span class="tile-card__title">Job counts</span>
                     </button>
-                    <span class="tile-card__size">7×4</span>
-                    <span class="tile-card__readonly">Read-only</span>
                     <div class="tile-card__actions">
                       <button type="button" class="btn btn--sm btn--ghost" aria-label="Settings for Job counts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
                       <button type="button" class="btn btn--sm btn--ghost btn--icon" aria-label="Delete Job counts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6v14H5V6"/></svg></button>
@@ -87,7 +85,6 @@
         <ol class="ds-anatomy__list">
           <li><div><b>Column ruler (<code>.tile-grid-ruler</code>)</b><small>Labels columns 1–12 during Edit mode only; hidden below 768 px.</small></div></li>
           <li><div><b>Move handle (<code>.tile-card__handle</code>)</b><small>Grip button showing the card title; accepts pointer drag, arrow-key move, and <code>Shift+Arrow</code> resize.</small></div></li>
-          <li><div><b>Geometry &amp; read-only badges</b><small><code>.tile-card__size</code> shows <code>w×h</code> in mono; <code>.tile-card__readonly</code> labels the inert body.</small></div></li>
           <li><div><b>Card actions</b><small>Settings (opens Card settings) and Delete (removes the instance from the draft).</small></div></li>
           <li><div><b>Resize handles (<code>.tile-card__resize--e/--s/--se</code>)</b><small>East, south, and corner handles clamping width to 2–12 columns and height to 2+ rows.</small></div></li>
         </ol>
@@ -107,7 +104,6 @@
               <article class="tile-grid__cell" data-editing="true" data-missing="true" style="--col-start: 8; --col-span: 5; --row-start: 1; --row-span: 2;">
                 <div class="tile-card__chrome">
                   <button type="button" class="tile-card__handle" aria-label="Unavailable plugin — move or resize (column 8, row 1, 5×2)"><span class="tile-card__title">Unavailable plugin</span></button>
-                  <span class="tile-card__size">5×2</span>
                 </div>
                 <div class="tile-grid__missing" style="padding: var(--space-3) var(--space-4);"><p>Saved plugin type is not installed. Remove it or keep its settings.</p></div>
               </article>
@@ -151,7 +147,7 @@
           <div class="tile-grid-stage" style="overflow: visible;">
             <div class="console__tiles tile-grid">
               <article class="tile-grid__cell" data-editing="true" data-dragging="true" style="--col-start: 1; --col-span: 5; --row-start: 1; --row-span: 2;">
-                <div class="tile-card__chrome"><button type="button" class="tile-card__handle" data-state="active"><span class="tile-card__title">Machines</span></button><span class="tile-card__size">5×4</span></div>
+                <div class="tile-card__chrome"><button type="button" class="tile-card__handle" data-state="active"><span class="tile-card__title">Machines</span></button></div>
                 <div class="console__tile" inert><div class="console__inset" style="padding-top: var(--space-3);"><span class="text-caption">Dragging card (--shadow-3)</span></div></div>
               </article>
               <div class="tile-grid__ghost" style="--col-start: 6; --col-span: 7; --row-start: 1; --row-span: 2;">Col 6 · Row 1 · 7×4</div>
@@ -162,8 +158,8 @@
       </div>
       <h3>Both themes</h3>
       <div class="ds-themes">
-        <div data-theme="light"><div class="tile-grid-stage" style="overflow: visible;"><article class="tile-grid__cell" data-editing="true"><div class="tile-card__chrome"><span class="tile-card__title">Events</span><span class="tile-card__size">5×4</span><span class="tile-card__readonly">Read-only</span></div><div class="console__tile" inert><div class="console__inset" style="padding-top: var(--space-3);"><span class="text-caption">Light theme card</span></div></div></article></div></div>
-        <div data-theme="dark"><div class="tile-grid-stage" style="overflow: visible;"><article class="tile-grid__cell" data-editing="true"><div class="tile-card__chrome"><span class="tile-card__title">Events</span><span class="tile-card__size">5×4</span><span class="tile-card__readonly">Read-only</span></div><div class="console__tile" inert><div class="console__inset" style="padding-top: var(--space-3);"><span class="text-caption">Dark theme card</span></div></div></article></div></div>
+        <div data-theme="light"><div class="tile-grid-stage" style="overflow: visible;"><article class="tile-grid__cell" data-editing="true"><div class="tile-card__chrome"><span class="tile-card__title">Events</span></div><div class="console__tile" inert><div class="console__inset" style="padding-top: var(--space-3);"><span class="text-caption">Light theme card</span></div></div></article></div></div>
+        <div data-theme="dark"><div class="tile-grid-stage" style="overflow: visible;"><article class="tile-grid__cell" data-editing="true"><div class="tile-card__chrome"><span class="tile-card__title">Events</span></div><div class="console__tile" inert><div class="console__inset" style="padding-top: var(--space-3);"><span class="text-caption">Dark theme card</span></div></div></article></div></div>
       </div>
     </section>
 
@@ -194,7 +190,6 @@
       <h3>Contrast</h3>
       <div class="ds-example__canvas ds-example__canvas--stack" style="padding: 0; gap: var(--space-2);">
         <div class="ds-pair"><span>Handle title on chrome</span><span class="ds-pair__ratio" data-contrast="--color-fg-default|--color-bg-subtle" data-min="4.5"></span></div>
-        <div class="ds-pair"><span>Read-only badge text on canvas</span><span class="ds-pair__ratio" data-contrast="--color-fg-muted|--color-bg-canvas" data-min="4.5"></span></div>
         <div class="ds-pair"><span>Editing border on chrome</span><span class="ds-pair__ratio" data-contrast="--color-border-strong|--color-bg-subtle" data-min="3"></span></div>
         <div class="ds-pair"><span>Ghost border on ghost fill</span><span class="ds-pair__ratio" data-contrast="--color-brand|--color-accent-subtle" data-min="3"></span></div>
       </div>
@@ -204,15 +199,14 @@
 
     <section class="ds-section" id="content"><h2><a href="#content">Content</a></h2>
       <ul>
-        <li>Display card titles concise enough to fit cleanly alongside the <code>w×h</code> and <code>Read-only</code> badges (maximum 42 characters).</li>
-        <li>Keep size badges formatted with a multiplication sign: <code>7×4</code>, <code>5×4</code>, <code>12×8</code>.</li>
+        <li>Display card titles concise enough to fit cleanly alongside the card controls (maximum 42 characters).</li>
         <li>Label unavailable plugin placeholders by their saved type name and explain that settings are preserved.</li>
       </ul>
     </section>
 
     <section class="ds-section" id="do-dont"><h2><a href="#do-dont">Do and don't</a></h2>
       <div class="ds-dodont">
-        <figure class="ds-do"><div class="ds-example__canvas"><span class="tile-card__size">7×4</span><span class="tile-card__readonly">Read-only</span></div><figcaption>Set <code>inert</code> on card bodies in Edit mode and label them Read-only so drags never trigger filters or links.</figcaption></figure>
+        <figure class="ds-do"><div class="ds-example__canvas">Edit mode</div><figcaption>Set <code>inert</code> on card bodies in Edit mode so drags never trigger filters or links.</figcaption></figure>
         <figure class="ds-dont"><div class="ds-example__canvas"><span class="text-caption">No resize alternative</span></div><figcaption>Never rely on pointer dragging alone; always expose keyboard arrows and numeric controls in Card settings.</figcaption></figure>
       </div>
     </section>

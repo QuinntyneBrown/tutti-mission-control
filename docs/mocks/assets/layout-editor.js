@@ -2185,16 +2185,6 @@
         handle.innerHTML = `${ICONS.grip}<span class="tile-card__title" data-card-title="true"></span>`;
         handle.querySelector("[data-card-title]").textContent = nameOf(tile);
 
-        const sizeBadge = document.createElement("span");
-        sizeBadge.className = "tile-card__size";
-        sizeBadge.dataset.cardSizeBadge = "true";
-        sizeBadge.textContent = `${tile.w}×${tile.h}`;
-
-        const roBadge = document.createElement("span");
-        roBadge.className = "tile-card__readonly";
-        roBadge.dataset.cardReadonly = "true";
-        roBadge.textContent = "Read-only";
-
         const actions = document.createElement("div");
         actions.className = "tile-card__actions";
         const settingsBtn = document.createElement("button");
@@ -2214,7 +2204,7 @@
         deleteBtn.innerHTML = ICONS.trash + '<span class="sr-only">Delete</span>';
 
         actions.append(settingsBtn, deleteBtn);
-        chrome.append(handle, sizeBadge, roBadge, actions);
+        chrome.append(handle, actions);
         row.prepend(chrome);
 
         for (const dir of ["e", "s", "se"]) {
@@ -2363,8 +2353,6 @@
             targetW = dir === "s" ? tile.w : Math.max(MIN_W, Math.min(GRID_COLS - tile.x, tile.w + dCols));
             targetH = dir === "e" ? tile.h : Math.max(MIN_H, tile.h + dRows);
             showGhost(tile.x, tile.y, targetW, targetH);
-            const badge = row.querySelector("[data-card-size-badge]");
-            if (badge) badge.textContent = `${targetW}×${targetH}`;
           } else {
             targetX = Math.max(0, Math.min(GRID_COLS - tile.w, tile.x + dCols));
             targetY = Math.max(0, tile.y + dRows);
@@ -2378,8 +2366,6 @@
           delete row.dataset.dragging;
           hideGhost();
           if (!activeDrag || cancelled) {
-            const badge = row.querySelector("[data-card-size-badge]");
-            if (badge) badge.textContent = `${tile.w}×${tile.h}`;
             return;
           }
           const stageRect = stage.getBoundingClientRect();

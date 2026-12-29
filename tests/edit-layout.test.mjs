@@ -97,7 +97,7 @@ test('Edit mode renders inert card bodies, 1-12 ruler, dashed backdrop, unavaila
   assert.equal(await page.locator('.tile-grid-ruler span').count(),12)
   assert.ok(await page.locator('.tile-grid-backdrop').isVisible())
   assert.equal(await page.locator('.tile-card__chrome').count(),4)
-  assert.equal(await page.locator('.tile-card__readonly').count(),4)
+  assert.equal(await page.locator('.tile-card__size, .tile-card__readonly').count(), 0)
   assert.equal(await page.locator('.tile-grid__cell .console__tile[inert]').count(),4)
   assert.equal(await page.locator('.tile-grid__focus').count(),0)
 

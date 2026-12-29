@@ -42,11 +42,13 @@ test('Edit layout transitions Live in place into inert read-only cards with tool
   assert.equal(await page.locator('.tile-grid-ruler > span').count(), 12)
   assert.equal(await page.locator('.tile-grid-backdrop').count(), 1)
 
-  // Every card body is inert and labeled Read-only while edit chrome is active
+  // Every card body is inert while edit chrome is active
   const inertCount = await page.locator('[data-tile-id] > section.console__tile[inert]').count()
   assert.equal(inertCount, 4)
-  assert.equal(await page.locator('[data-card-readonly="true"]').count(), 4)
-  assert.equal(await page.locator('[data-tile-id="0"] [data-card-size-badge]').innerText(), '7×4')
+  const captions = page.locator('[data-card-readonly], [data-card-size-badge], .tile-card__readonly, .tile-card__size')
+  assert.equal(await captions.count(), 0)
+  const original = (await tileData()).find(tile => tile.id === '0')
+  assert.deepEqual([original.w, original.h], [7, 4])
 
   // Keyboard ArrowRight moves Job counts right and resolves collision with Machines downward
   const handle0 = page.locator('[data-tile-id="0"] [data-card-handle]')
@@ -67,7 +69,7 @@ test('Edit layout transitions Live in place into inert read-only cards with tool
   jobCounts = afterMove.find((tile) => tile.id === '0')
   assert.equal(jobCounts.w, 8)
   assert.equal(jobCounts.h, 5)
-  assert.equal(await page.locator('[data-tile-id="0"] [data-card-size-badge]').innerText(), '8×5')
+  assert.equal(await captions.count(), 0)
 
   // Undo, Redo and Cancel restore original live interactive cards
   await button('Undo change').click()

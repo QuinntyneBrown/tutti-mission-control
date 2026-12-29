@@ -255,25 +255,6 @@
   white-space: nowrap;
   max-width: 100%;
 }
-.tile-card__size {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-canvas);
-  border: var(--mission-1) solid var(--color-border-default);
-  color: var(--color-fg-default);
-  font: var(--text-caption);
-  font-family: var(--font-family-mono);
-  flex: none;
-}
-.tile-card__readonly {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--color-bg-canvas);
-  border: var(--mission-1) solid var(--color-border-default);
-  color: var(--color-fg-muted);
-  font: var(--text-caption);
-  flex: none;
-}
 .tile-card__actions {
   display: flex;
   align-items: center;
