@@ -58,7 +58,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 - [x] [116 Create focused Card settings modal with title, 12-column geometry, quick width presets and delete](116-card-settings-modal-title-and-geometry.md)
 - [x] [117 Add Events filter settings and unavailable-tile replacement to Card settings](117-card-settings-events-and-unavailable-repair.md)
 - [x] [118 Add telemetry series editor (presentation, source, interval, ordered metrics and live preview) to Card settings](118-card-settings-telemetry-series-and-preview.md)
-- [ ] [119 Enforce the 500-identifier budget with field errors and previous-selection recovery in Card settings](119-card-settings-identifier-budget-and-recovery.md)
+- [x] [119 Enforce the 500-identifier budget with field errors and previous-selection recovery in Card settings](119-card-settings-identifier-budget-and-recovery.md)
 - [ ] [120 Compute playhead-clipped 1-minute and 5-minute summaries and source intersection for MetricTile](120-metric-tile-downsampling-and-source-scoping.md)
 - [ ] [121 Render custom titles, telemetry Table/List views and collapsible Sources breakdown in MetricTile](121-metric-tile-table-list-and-sources-view.md)
 

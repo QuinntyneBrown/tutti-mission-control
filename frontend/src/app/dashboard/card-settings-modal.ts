@@ -35,6 +35,7 @@ export class CardSettingsModal {
   readonly wDraft = signal(6);
   readonly hDraft = signal(4);
   readonly metricsDraft = signal<string[]>([]);
+  readonly previousSelection = signal<string[]>([]);
   readonly typeDraft = signal('');
   readonly sourceDraft = signal('');
   readonly summaryMinutesDraft = signal<1 | 5>(1);
@@ -42,6 +43,10 @@ export class CardSettingsModal {
   readonly error = signal('');
 
   readonly titleInvalid = computed(() => !this.titleDraft().trim() || this.titleDraft().trim().length > 42);
+  readonly distinctMetrics = computed(() => [...new Set(this.metricsDraft())]);
+  readonly identifierCount = computed(() => this.distinctMetrics().length);
+  readonly metricsOverLimit = computed(() => this.identifierCount() > 500);
+  readonly previewMetrics = computed(() => this.metricsDraft().slice(0, 8));
   readonly activeEntry = computed(() => {
     const t = this.typeDraft();
     if (['chart', 'table', 'list'].includes(t)) return this.entry() ?? this.chartEntry();
@@ -91,7 +96,9 @@ export class CardSettingsModal {
       this.sourceDraft.set(active.source ?? '');
       this.summaryMinutesDraft.set(active.summaryMinutes === 5 ? 5 : 1);
       this.faultsDraft.set(active.faults ?? this.currentFaults());
-      this.metricsDraft.set([...(active.metrics ?? [])]);
+      const initialMetrics = [...(active.metrics ?? [])];
+      this.metricsDraft.set(initialMetrics);
+      this.previousSelection.set([...initialMetrics]);
       this.error.set('');
       if (el && !el.open) {
         el.showModal();
@@ -145,10 +152,21 @@ export class CardSettingsModal {
     });
   }
 
+  selectAllCatalog() {
+    this.metricsDraft.set([...new Set(this.metricOptions())]);
+    this.error.set('');
+  }
+
+  usePreviousSelection() {
+    this.metricsDraft.set([...this.previousSelection()]);
+    this.error.set('');
+  }
+
   replaceWithChart() {
     this.typeDraft.set('chart');
     const defaults = this.chartEntry()?.defaults ?? ['active', 'waiting'];
     this.metricsDraft.set([...defaults]);
+    this.previousSelection.set([...defaults]);
     this.sourceDraft.set('');
     this.summaryMinutesDraft.set(1);
     this.error.set('');
@@ -165,9 +183,29 @@ export class CardSettingsModal {
     }
     const entry = this.activeEntry();
     const metrics = this.metricsDraft();
-    if (entry && (!entry.validate(metrics) || !metrics.every(k => this.metricOptions().includes(k)))) {
-      this.error.set('Select 1 to 500 available metrics.');
-      return;
+    if (entry) {
+      const distinct = new Set(metrics);
+      const catalog = new Set(this.metricOptions());
+      if (metrics.length === 0) {
+        this.error.set('Select at least one metric (1 to 500 identifiers).');
+        requestAnimationFrame(() => this.dialogFocus()?.reveal());
+        return;
+      }
+      if (distinct.size !== metrics.length) {
+        this.error.set('Remove duplicate metric identifiers before applying.');
+        requestAnimationFrame(() => this.dialogFocus()?.reveal());
+        return;
+      }
+      if (distinct.size > 500) {
+        this.error.set(`Selected ${distinct.size} identifiers. The limit is 500 identifiers per card.`);
+        requestAnimationFrame(() => this.dialogFocus()?.reveal());
+        return;
+      }
+      if (!metrics.every(k => catalog.has(k)) || !entry.validate(metrics)) {
+        this.error.set('Select 1 to 500 available metrics.');
+        requestAnimationFrame(() => this.dialogFocus()?.reveal());
+        return;
+      }
     }
     const rect = clampRect({
       x: this.colDraft() - 1,

@@ -1,6 +1,6 @@
 # 119 — Enforce the 500-identifier budget with field errors and previous-selection recovery in Card settings
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 0.35 day
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 0.35 day
 
 ## Goal
 
@@ -21,14 +21,14 @@ Enforce the `1–500` distinct telemetry identifier budget and catalog validatio
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated — N/A (already aligned in issues 096 and 100)
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — N/A (already confirmed in issue 099)
-- [ ] 4. HTML mocks match the design (UI) — N/A (already aligned in issue 099)
-- [ ] 5. Design system updated (UI) — N/A (already extracted in issue 100)
-- [ ] 6. Detailed design written — N/A (already aligned in issue 100)
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — N/A (already aligned in issues 096 and 100)
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A (already confirmed in issue 099)
+- [x] 4. HTML mocks match the design (UI) — N/A (already aligned in issue 099)
+- [x] 5. Design system updated (UI) — N/A (already extracted in issue 100)
+- [x] 6. Detailed design written — N/A (already aligned in issue 100)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

@@ -4,9 +4,22 @@
 dialog:not([open]) {
   display: none;
 }
+dialog.dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+}
 .dialog__panel {
   animation: none;
 }
 .dialog__header .dialog__title {
   flex: 1;
+}
+.series-editor__metrics {
+  max-height: 18rem;
+  overflow-y: auto;
+  padding-inline-end: var(--space-1);
 }

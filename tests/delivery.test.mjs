@@ -70,7 +70,7 @@ test('sign in, machines, command details and offline playback remain accessible'
    }
  }
  for(const theme of ['dark','light']){
-   if(theme==='light')await click('Switch theme')
+   if(theme==='light'){await click('Switch theme');await page.waitForTimeout(250)}
    await page.getByText('Active 1',{exact:true}).waitFor()
    await audit('populated '+theme)
    await click('Machines')
@@ -90,6 +90,7 @@ test('sign in, machines, command details and offline playback remain accessible'
  await page.getByLabel('Owner password').waitFor()
  await audit('sign in')
  await click('Switch theme')
+ await page.waitForTimeout(250)
  await audit('sign in alternate')
  assert.deepEqual(issues,[])
 })

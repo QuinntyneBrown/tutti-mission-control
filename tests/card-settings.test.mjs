@@ -161,7 +161,7 @@ test('telemetry series editor configures presentation, source, summary interval,
 
   // Reorder metrics: move Waiting jobs up before Active jobs
   const waitingRow=modal.locator('.series-editor__row').filter({hasText:'Waiting jobs'})
-  await waitingRow.getByRole('button',{name:/Move .* up/i}).click()
+  await waitingRow.getByRole('button',{name:/Move up/i}).click()
   await modal.locator('.series-editor__row').first().locator('input[data-metric-key="waiting"]').waitFor()
   const orderAfterMove=await modal.locator('.series-editor__row input[type="checkbox"]:checked').evaluateAll(els=>els.map(e=>e.getAttribute('data-metric-key')))
   assert.deepEqual(orderAfterMove,['waiting','active'])
@@ -191,4 +191,83 @@ test('telemetry series editor configures presentation, source, summary interval,
   const savedOrder=await modal.locator('.series-editor__row input[type="checkbox"]:checked').evaluateAll(els=>els.map(e=>e.getAttribute('data-metric-key')))
   assert.deepEqual(savedOrder,['waiting','active'])
   assert.equal(await modal.getByLabel('Presentation').inputValue(),'table')
+})
+
+test('Card settings enforces 1–500 identifier budget with field errors, Use previous selection recovery and axe compliance',async t=>{
+  const {DatabaseSync}=await import('node:sqlite')
+  const {db,page,click}=await owner(t)
+  await click('Edit layout')
+  await page.getByLabel('Tile type').selectOption('chart')
+  await click('Add tile')
+  await click('Settings for Telemetry chart')
+  const modal=page.locator('[data-card-settings-modal="true"]')
+  await modal.waitFor()
+
+  // Live count starts at 2 of 500 identifiers
+  await modal.locator('[data-identifier-count]',{hasText:'2 of 500 identifiers'}).waitFor()
+
+  // Empty selection (0) rejected in place; Escape leaves card unchanged
+  await modal.getByRole('checkbox',{name:'Active jobs',exact:true}).uncheck()
+  await modal.getByRole('checkbox',{name:'Waiting jobs',exact:true}).uncheck()
+  await modal.locator('[data-identifier-count]',{hasText:'0 of 500 identifiers'}).waitFor()
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  const issue=modal.locator('.series-editor__issue[role="alert"]')
+  await issue.waitFor()
+  assert.match(await issue.textContent(),/1 to 500|at least one/i)
+  await page.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  await click('Settings for Telemetry chart')
+  await modal.waitFor()
+  await modal.locator('[data-identifier-count]',{hasText:'2 of 500 identifiers'}).waitFor()
+  await modal.getByRole('button',{name:'Cancel',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+
+  // Seed 250 machines (502 total catalog identifiers: active, waiting + 250*2)
+  const store=new DatabaseSync(db,{timeout:3000})
+  const insert=store.prepare("INSERT INTO machines(id,board,name,digest) VALUES(?,'home','Node',?)")
+  for(let i=0;i<250;i++) insert.run(crypto.randomUUID(),crypto.randomUUID())
+  store.close()
+  await page.reload()
+  await page.locator('.tile-grid__cell').first().waitFor()
+  await click('Edit layout')
+  await page.getByLabel('Tile type').selectOption('chart')
+  await click('Add tile')
+  await click('Settings for Telemetry chart')
+  await modal.waitFor()
+
+  // Selecting 502 > 500 rejected in place; Use previous selection restores 2
+  await modal.getByRole('button',{name:'Select all catalog metrics',exact:true}).click()
+  await modal.locator('[data-identifier-count]',{hasText:'502 of 500 identifiers'}).waitFor()
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  await issue.waitFor()
+  assert.match(await issue.textContent(),/500/)
+  await modal.getByRole('button',{name:'Use previous selection',exact:true}).click()
+  await issue.waitFor({state:'hidden'})
+  await modal.locator('[data-identifier-count]',{hasText:'2 of 500 identifiers'}).waitFor()
+
+  // Selecting exactly 500 succeeds and saves
+  await modal.getByRole('button',{name:'Select all catalog metrics',exact:true}).click()
+  await modal.getByRole('checkbox',{name:'Active jobs',exact:true}).uncheck()
+  await modal.getByRole('checkbox',{name:'Waiting jobs',exact:true}).uncheck()
+  await modal.locator('[data-identifier-count]',{hasText:'500 of 500 identifiers'}).waitFor()
+
+  // WCAG 2.2 AA axe scan with series editor open in dark and light themes
+  await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'})
+  for(const theme of ['dark','light']){
+    if((await page.locator('.console').getAttribute('data-theme'))!==theme){
+      await modal.getByRole('button',{name:'Switch theme'}).click()
+      await page.locator(`.console[data-theme="${theme}"]`).waitFor()
+      await page.waitForTimeout(250)
+    }
+    const violations=await page.evaluate(async()=>{
+      const res=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
+      return res.violations.map(v=>[v.id,v.nodes[0]?.target,v.nodes[0]?.failureSummary])
+    })
+    assert.deepEqual(violations,[],`Series editor (${theme}) axe violations`)
+  }
+
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
 })

@@ -95,6 +95,11 @@
                     </label>
                   }
 
+                  <div class="series-editor__line">
+                    <p class="series-editor__hint" data-identifier-count>{{identifierCount()}} of 500 identifiers</p>
+                    <button type="button" class="btn btn--sm btn--ghost" (click)="selectAllCatalog()">Select all catalog metrics</button>
+                  </div>
+
                   <fieldset class="series-editor__metrics">
                     <legend>Metrics in display order</legend>
                     @for(metric of orderedMetrics(); track metric){
@@ -110,11 +115,11 @@
                           <div class="series-editor__actions">
                             <button type="button" class="btn btn--sm btn--ghost"
                               [disabled]="selectedIdx === 0"
-                              [attr.aria-label]="'Move ' + metricName(metric) + ' up'"
+                              [attr.aria-label]="'Move up: ' + metricName(metric)"
                               (click)="moveMetric(metric, -1)">Move up</button>
                             <button type="button" class="btn btn--sm btn--ghost"
                               [disabled]="selectedIdx === metricsDraft().length - 1"
-                              [attr.aria-label]="'Move ' + metricName(metric) + ' down'"
+                              [attr.aria-label]="'Move down: ' + metricName(metric)"
                               (click)="moveMetric(metric, 1)">Move down</button>
                           </div>
                         }
@@ -135,12 +140,15 @@
                     }
                   </p>
                   <div class="series-editor__values">
-                    @for(m of metricsDraft(); track m; let idx = $index){
+                    @for(m of previewMetrics(); track m; let idx = $index){
                       <div class="series-editor__reading">
                         <span>{{idx + 1}}. {{metricName(m)}}</span>
                       </div>
                     }@empty{
                       <p class="series-editor__hint">No metrics selected.</p>
+                    }
+                    @if(identifierCount() > 8){
+                      <p class="series-editor__hint">+ {{identifierCount() - 8}} more identifiers</p>
                     }
                   </div>
                   <p class="series-editor__hint">Changes apply to only this card until you select Save layout.</p>
@@ -150,7 +158,12 @@
           }
 
           @if(error()){
-            <p class="series-editor__issue" role="alert">{{error()}}</p>
+            <div class="series-editor__issue" role="alert">
+              <p>{{error()}}</p>
+              @if(isTelemetry() && previousSelection().length){
+                <button type="button" class="btn btn--sm" (click)="usePreviousSelection()">Use previous selection</button>
+              }
+            </div>
           }
         </div>
       </div>
