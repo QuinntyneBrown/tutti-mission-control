@@ -195,6 +195,59 @@ export class Workspace {
     }catch{if(version===this.generation)this.disconnected.set(true);return false}
   }
   boardNameDraft=signal('');
+  readonly renameId = signal('');
+  readonly renameDraft = signal('');
+  readonly renameError = signal('');
+  readonly renamePending = signal(false);
+
+  beginBoardRename(board: Board) {
+    this.renameId.set(board.id);
+    this.renameDraft.set(board.name);
+    this.renameError.set('');
+    requestAnimationFrame(() => {
+      const input = document.getElementById('rename-board-name') as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    });
+  }
+
+  cancelBoardRename() {
+    if (this.renamePending()) return;
+    const id = this.renameId();
+    this.renameId.set('');
+    requestAnimationFrame(() => document.getElementById('rename-board-' + id)?.focus());
+  }
+
+  async saveBoardName(board: Board) {
+    const raw = this.renameDraft();
+    const name = raw.trim();
+    if (this.renamePending() || !name || raw.length > 100) return;
+    if (name === board.name) {
+      this.cancelBoardRename();
+      return;
+    }
+
+    this.renamePending.set(true);
+    this.renameError.set('');
+    try {
+      const response = await this.auth.request('boards/' + board.id + '/rename', { name });
+      if (response.status === 409) {
+        if (this.renameId() === board.id) this.renameError.set('This board name is already in use.');
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const updated: Board = await response.json();
+      this.boards.update(list => list.map(entry => entry.id === updated.id ? updated : entry));
+      if (this.board()?.id === updated.id) this.board.set(updated);
+      this.renamePending.set(false);
+      if (this.renameId() === updated.id) this.cancelBoardRename();
+    } catch {
+      if (this.renameId() === board.id) this.renameError.set('Could not rename the board. Try again.');
+    } finally {
+      this.renamePending.set(false);
+    }
+  }
+
   jobPrompt=signal('');
   open(title:string){
     this.boardNameDraft.set('');this.jobPrompt.set('');
@@ -209,6 +262,8 @@ export class Workspace {
     requestAnimationFrame(()=>this.dialogFocus()?.focusInitial());
   }
   close(){
+    this.renameId.set('');
+    this.renameError.set('');
     this.inspection++;this.runArchive.set([]);this.readingHistory.set(false);
     if(this.modal()==='Review interval')this.review.cancelLoad();
     this.dialog().nativeElement.close();this.modal.set('');this.error.set('');

@@ -153,6 +153,19 @@ public sealed class BoardStore(string path)
             return db.Run("INSERT OR IGNORE INTO boards(id,name) VALUES($0,$1)",board.Id,board.Name)==1
                 ? Results.Ok(board) : Results.Conflict();
         });
+        app.MapPost("/api/boards/{id}/rename", (string id, RenameBoard input) =>
+        {
+            if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 100)
+                return Results.BadRequest();
+
+            using var db = Open();
+            if (!Exists(db, id)) return Results.StatusCode(403);
+
+            var name = input.Name.Trim();
+            return db.Run("UPDATE OR IGNORE boards SET name=$0 WHERE id=$1", name, id) == 1
+                ? Results.Ok(new Board(id, name))
+                : Results.Conflict();
+        });
         app.MapGet("/api/boards/{id}", (string id) =>
         {
             using var db = Open();

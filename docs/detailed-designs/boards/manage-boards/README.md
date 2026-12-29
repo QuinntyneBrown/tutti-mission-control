@@ -6,7 +6,7 @@ The owner uses a private board to group work and inspect results. A lane groups 
 
 ## Description
 
-The [Magic Patterns shell](../../README.md#magic-patterns-view-map) opens an authorized board in **Live**. The Boards dialog lists private boards and validates a new name before creation. On a switch, the shell cancels prior reads, clears run and machine selection and loads the new board’s layout. **Board** opens the lane grid. **Review** replaces command controls with playback.
+The [Magic Patterns shell](../../README.md#magic-patterns-view-map) opens an authorized board in **Live**. The Boards dialog lists private boards and validates a new name before creation. On a switch, the shell cancels prior reads, clears run and machine selection and loads the new board’s layout. Each board row has a separate Rename action. Its inline form is prefilled, supports Escape and retains the draft after failure. The owner API updates only the name by stable board ID, including `home`. The Angular workspace updates the chooser and active heading without switching views. **Board** opens the lane grid. **Review** replaces command controls with playback.
 
 | Lane | Board status | Open action |
 | --- | --- | --- |

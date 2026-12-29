@@ -135,3 +135,21 @@
 .chooser__create [data-existing] { white-space: normal; height: auto; overflow-wrap: anywhere; max-width: 100%; }
 .chooser__create .field, .chooser__choice bdi, .chooser__preview { min-width: 0; }
 .console__note:has(.btn) { overflow-wrap: anywhere; }
+
+.chooser__rename-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-end: var(--space-2);
+}
+.chooser__rename-row[hidden], .chooser__rename-row > [hidden] { display: none; }
+.chooser__rename-row + .chooser__rename-row { border-top: thin solid var(--color-border-default); }
+.chooser__rename-row .chooser__choice { flex: 1; min-width: 0; }
+.chooser__rename-form {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+}
+.chooser__rename-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

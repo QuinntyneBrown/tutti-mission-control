@@ -51,7 +51,11 @@
     const duplicate = () => rows.find(row => row.dataset.board.toLowerCase() === field.value.trim().toLowerCase())
     function filter() {
       const q = search.value.trim().toLowerCase()
-      for (const row of rows) row.hidden = !row.dataset.board.toLowerCase().includes(q)
+      for (const row of rows) {
+        row.hidden = !row.dataset.board.toLowerCase().includes(q)
+        const group = row.closest('.chooser__rename-row')
+        if (group) group.hidden = row.hidden
+      }
       const count = rows.filter(row => !row.hidden).length
       find('[data-board-count]').textContent = count + ' of ' + rows.length
       find('.chooser__list').hidden = count === 0
@@ -73,6 +77,48 @@
       }
     })
     for (const row of rows) row.addEventListener('click', () => select(row.dataset.board))
+    for (const row of rows) {
+      const group = row.closest('.chooser__rename-row')
+      const rename = group?.querySelector('button:not([data-board])')
+      rename?.addEventListener('click', () => {
+        const form = document.createElement('form')
+        form.className = 'chooser__rename-form'
+        form.innerHTML = '<label class="field__label" for="sample-rename">Board name</label><input id="sample-rename" class="input" maxlength="100" required><p role="alert" hidden></p><div class="chooser__rename-actions"><button type="submit" class="btn btn--sm btn--primary">Save name</button><button type="button" class="btn btn--sm btn--ghost">Cancel rename</button></div>'
+        const input = form.querySelector('input')
+        const message = form.querySelector('[role="alert"]')
+        input.value = row.dataset.board
+        row.hidden = rename.hidden = true
+        group.append(form)
+        input.select()
+        input.focus()
+        const closeRename = () => {
+          form.remove()
+          row.hidden = rename.hidden = false
+          rename.focus()
+        }
+        form.querySelector('[type="button"]').addEventListener('click', closeRename)
+        form.addEventListener('keydown', e => {
+          if (e.key !== 'Escape') return
+          e.preventDefault()
+          e.stopPropagation()
+          closeRename()
+        })
+        form.addEventListener('submit', e => {
+          e.preventDefault()
+          const name = input.value.trim()
+          const taken = rows.some(other => other !== row && other.dataset.board.toLowerCase() === name.toLowerCase())
+          if (!name || taken) {
+            message.hidden = false
+            message.textContent = taken ? 'This board name is already in use.' : 'Enter a board name.'
+            return
+          }
+          row.dataset.board = name
+          row.querySelector('bdi').textContent = name
+          rename.setAttribute('aria-label', 'Rename ' + name)
+          closeRename()
+        })
+      })
+    }
     find('[data-copy-name]')?.addEventListener('click',() => {
       field.value = search.value.trim().slice(0,100)
       clear.click()
