@@ -34,12 +34,41 @@ test('L2-011 and L2-016 specify (x, y, w, h) placement, gutters, live populated 
   assert.match(l2016, /Card settings/i)
 })
 
-test('Journeys ranks 7, 27 and 30 reflect the 12-column grid and in-place editing', () => {
+test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implementation status', () => {
   const journeys = read('docs/journeys.md')
+  assert.doesNotMatch(journeys, /^#/m)
+  const rows = journeys.match(/^\| \d+ \|.*/gm) ?? []
+  assert.equal(rows.length, 36)
   const row = (rank) => journeys.match(new RegExp(`^\\| ${rank} \\|.*`, 'm'))?.[0] ?? ''
+
+  assert.match(row(6), /Chart and Table/i)
+  assert.match(row(6), /selected reading/i)
+  assert.match(row(6), /\| 90% \|/)
+  assert.match(row(6), /L2-011/)
+
   assert.match(row(7), /card|tile/i)
+  assert.match(row(7), /Card settings/i)
+  assert.match(row(7), /500/)
+  assert.match(row(7), /unavailable/i)
+  assert.match(row(7), /12-column/i)
+  assert.match(row(7), /\| 50% \|/)
+
   assert.match(row(27), /in-place|keyboard|resize|move/i)
-  assert.match(row(30), /12-column|in-place/i)
+  assert.match(row(27), /768/)
+  assert.match(row(27), /Shift\+Arrow/)
+  assert.match(row(27), /in place|in-place/i)
+  assert.match(row(27), /Card settings/i)
+  assert.match(row(27), /\| 70% \|/)
+
+  assert.match(row(30), /12-column/i)
+  assert.match(row(30), /in-place Edit mode/i)
+  assert.match(row(30), /Edit toolbar/i)
+  assert.match(row(30), /inert read-only/i)
+  assert.match(row(30), /collision/i)
+  assert.match(row(30), /undo\/redo/i)
+  assert.match(row(30), /Live settings/i)
+  assert.match(row(30), /revision conflicts/i)
+  assert.match(row(30), /\| 40% \|/)
 })
 
 test('Detailed design and diagrams replace the 4-enum modal layout preview with the 12-column in-place model', () => {

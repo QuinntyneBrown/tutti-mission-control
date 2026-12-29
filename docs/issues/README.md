@@ -102,3 +102,4 @@
 - [098 Update Edit layout HTML mocks to in-place inert edit mode with card handles](098-in-place-edit-mocks.md)
 - [099 Update Card settings mocks, design system patterns and gallery checks](099-card-settings-and-pattern-mocks.md)
 - [100 Extract updated design system and align detailed designs with the 12-column mocks](100-design-system-and-detailed-designs-alignment.md)
+- [101 Align owner journeys with updated designs and mocks](101-align-journeys-with-designs-and-mocks.md)
