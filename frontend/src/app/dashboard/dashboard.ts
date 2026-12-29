@@ -3,6 +3,7 @@ import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
 import {TileContext} from './tile-context';
+import { GridInteraction } from './grid-interaction';
 import { InPlaceEditToolbar } from './in-place-edit-toolbar';
 import { LayoutHistory } from './layout-history';
 import { clampRect, defaultTileRect, findNextSpot, resolveCollisions, sortReadingOrder } from './grid-geometry';
@@ -13,7 +14,7 @@ import {Review} from './review';
 import {EventLog} from '../event-log/event-log';
 import {JobCounts} from '../job-counts/job-counts';
 import {countHistory} from '../job-counts/count-history';
-import {inject,linkedSignal} from '@angular/core';
+import { ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
 import {Component,computed,input,model,output,signal} from '@angular/core';
 import {Item} from '../workspace/item';
 import {Machine} from '../workspace/machine';
@@ -22,7 +23,12 @@ import {Sample} from './sample';
 @Component({
   imports:[EventLog,JobCounts,FactoryPeers,NgComponentOutlet,InPlaceEditToolbar],
   selector:'app-dashboard',
-  host:{'(document:keydown.escape)':'restore()'},
+  host:{
+    '(document:keydown.escape)':'onEscape()',
+    '(window:pointermove)':'onPointerMove($event)',
+    '(window:pointerup)':'onPointerUp($event)',
+    '(window:pointercancel)':'onPointerCancel($event)'
+  },
   templateUrl:'./dashboard.html',
   styleUrl:'./dashboard.scss'
 })
@@ -50,6 +56,79 @@ export class Dashboard {
   readonly historyTick = signal(0);
   readonly canUndo = computed(() => { this.historyTick(); return this.historyStack.canUndo(); });
   readonly canRedo = computed(() => { this.historyTick(); return this.historyStack.canRedo(); });
+  readonly tileGrid = viewChild<ElementRef<HTMLElement>>('tileGrid');
+  readonly interaction = signal<GridInteraction | null>(null);
+  startInteraction(event: PointerEvent, tile: Tile, mode: GridInteraction['mode']) {
+    if (!this.editing() || event.button !== 0 || window.innerWidth < 768) return;
+    const grid = this.tileGrid()?.nativeElement;
+    if (!grid) return;
+    const rect = grid.getBoundingClientRect();
+    const styles = getComputedStyle(grid);
+    const gutter = parseFloat(styles.columnGap) || 12;
+    const rowUnit = parseFloat(styles.gridAutoRows) || 84;
+    const colStep = Math.max(1, (rect.width + gutter) / 12);
+    const rowStep = Math.max(1, rowUnit + gutter);
+    event.preventDefault();
+    (event.currentTarget as HTMLElement)?.setPointerCapture?.(event.pointerId);
+    const originRect = { x: tile.x, y: tile.y, w: tile.w, h: tile.h };
+    this.interaction.set({
+      mode, tileId: tile.id, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY,
+      originRect, previewRect: { ...originRect },
+      beforeTiles: structuredClone(this.tiles()),
+      colStep, rowStep,
+    });
+  }
+  onPointerMove(event: PointerEvent) {
+    const active = this.interaction();
+    if (!active || event.pointerId !== active.pointerId) return;
+    const dx = Math.round((event.clientX - active.startX) / active.colStep);
+    const dy = Math.round((event.clientY - active.startY) / active.rowStep);
+    let nextRect = { ...active.originRect };
+    if (active.mode === 'move') {
+      nextRect.x = Math.max(0, Math.min(12 - active.originRect.w, active.originRect.x + dx));
+      nextRect.y = Math.max(0, active.originRect.y + dy);
+    } else if (active.mode === 'resize-e') {
+      nextRect.w = Math.max(2, Math.min(12 - active.originRect.x, active.originRect.w + dx));
+    } else if (active.mode === 'resize-s') {
+      nextRect.h = Math.max(2, active.originRect.h + dy);
+    } else if (active.mode === 'resize-se') {
+      nextRect.w = Math.max(2, Math.min(12 - active.originRect.x, active.originRect.w + dx));
+      nextRect.h = Math.max(2, active.originRect.h + dy);
+    }
+    if (nextRect.x === active.previewRect.x && nextRect.y === active.previewRect.y
+        && nextRect.w === active.previewRect.w && nextRect.h === active.previewRect.h) return;
+    const base = structuredClone(active.beforeTiles).map(t =>
+      t.id === active.tileId ? clampRect({ ...t, ...nextRect }) : t
+    );
+    this.interaction.set({ ...active, previewRect: nextRect });
+    this.tiles.set(sortReadingOrder(resolveCollisions(base, active.tileId)));
+  }
+  onPointerUp(event: PointerEvent) {
+    const active = this.interaction();
+    if (!active || event.pointerId !== active.pointerId) return;
+    const changed = JSON.stringify(this.tiles()) !== JSON.stringify(active.beforeTiles);
+    this.interaction.set(null);
+    if (changed) {
+      this.historyStack.push(this.tiles());
+      this.historyTick.update(n => n + 1);
+    }
+  }
+  onPointerCancel(event: PointerEvent) {
+    const active = this.interaction();
+    if (!active || event.pointerId !== active.pointerId) return;
+    this.tiles.set(active.beforeTiles);
+    this.interaction.set(null);
+  }
+  onEscape() {
+    const active = this.interaction();
+    if (active) {
+      this.tiles.set(active.beforeTiles);
+      this.interaction.set(null);
+      return;
+    }
+    this.restore();
+  }
   readonly tileDefinitions = computed(() => [...this.registry.entries.values()]);
   readonly columns = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   readonly backdropCells = computed(() => {
@@ -147,7 +226,7 @@ export class Dashboard {
     this.maximized.set('');
     this.notice.set('Editing layout');
   }
-  cancel(){this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
+  cancel(){this.interaction.set(null);this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
   async save(){
     if(this.saving()||!this.tiles().length)return;
     this.saving.set(true);

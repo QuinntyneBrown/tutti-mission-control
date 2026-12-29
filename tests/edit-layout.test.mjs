@@ -120,3 +120,59 @@ test('Edit mode renders inert card bodies, 1-12 ruler, dashed backdrop, unavaila
   await click('Delete missing-plugin')
   await page.waitForFunction(()=>document.querySelectorAll('.tile-grid__cell').length===1)
 })
+
+test('Pointer drag-to-move shows snap ghost preview, resolves collisions downward, cancels on Escape and persists on save',async t=>{
+  const {page,click}=await owner(t)
+  await page.setViewportSize({width:1280,height:800})
+  await click('Edit layout')
+  const handle=page.getByRole('button',{name:/^Job counts — move or resize/})
+  await handle.waitFor()
+  const box=await handle.boundingBox()
+  const gridBox=await page.locator('.tile-grid').boundingBox()
+  const colStep=(gridBox.width+12)/12
+
+  // Start drag and move 3 columns right; verify ghost preview and dragging flag
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width/2+colStep*3,box.y+box.height/2,{steps:4})
+  await page.locator('.tile-grid__ghost').waitFor()
+  const ghostText=await page.locator('.tile-grid__ghost').textContent()
+  assert.match(ghostText,/Col \d+ · Row \d+ · 7×4/)
+  assert.equal(await page.locator('.tile-grid__cell[data-dragging="true"]').count(),1)
+
+  // Cancel with Escape restores original position
+  await page.keyboard.press('Escape')
+  await page.locator('.tile-grid__ghost').waitFor({state:'detached'})
+  await page.mouse.up()
+  assert.equal(await page.locator('.tile-grid__cell').first().evaluate(el=>getComputedStyle(el).getPropertyValue('--col-start').trim()),'1')
+
+  // Drag again and drop; assert non-overlapping geometry and reload persistence
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width/2+colStep*3,box.y+box.height/2,{steps:4})
+  await page.mouse.up()
+  const rects=await page.locator('.tile-grid__cell').evaluateAll(els=>els.map(el=>{
+    const s=getComputedStyle(el)
+    return {
+      id:el.dataset.tileId,
+      x:Number(s.getPropertyValue('--col-start'))-1,
+      y:Number(s.getPropertyValue('--row-start'))-1,
+      w:Number(s.getPropertyValue('--col-span')),
+      h:Number(s.getPropertyValue('--row-span'))
+    }
+  }))
+  const moved=rects.find(r=>r.w===7&&r.x>0)
+  assert.ok(moved,'expected Job counts to move right')
+  for(let i=0;i<rects.length;i++){
+    for(let j=i+1;j<rects.length;j++){
+      const a=rects[i],b=rects[j]
+      const overlap=a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y
+      assert.equal(overlap,false,`unexpected overlap ${JSON.stringify(a)} vs ${JSON.stringify(b)}`)
+    }
+  }
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  const savedCol=await page.locator(`[data-tile-id="${moved.id}"]`).evaluate(el=>getComputedStyle(el).getPropertyValue('--col-start').trim())
+  assert.equal(savedCol,String(moved.x+1))
+})
