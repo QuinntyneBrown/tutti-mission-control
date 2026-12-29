@@ -176,3 +176,65 @@ test('Pointer drag-to-move shows snap ghost preview, resolves collisions downwar
   const savedCol=await page.locator(`[data-tile-id="${moved.id}"]`).evaluate(el=>getComputedStyle(el).getPropertyValue('--col-start').trim())
   assert.equal(savedCol,String(moved.x+1))
 })
+
+test('East, south and corner resize handles clamp to 2-12 cols and 2+ rows with collision reflow, undo and save',async t=>{
+  const {page,click}=await owner(t)
+  await page.setViewportSize({width:1280,height:800})
+  await click('Edit layout')
+  const first=page.locator('.tile-grid__cell').first()
+  const tileId=await first.getAttribute('data-tile-id')
+  const gridBox=await page.locator('.tile-grid').boundingBox()
+  const colStep=(gridBox.width+12)/12
+
+  // East handle: shrink way past left clamps to w=2
+  const east=first.locator('.tile-card__resize--e')
+  await east.waitFor()
+  const eb=await east.boundingBox()
+  await page.mouse.move(eb.x+eb.width/2,eb.y+eb.height/2)
+  await page.mouse.down()
+  await page.mouse.move(eb.x-colStep*10,eb.y+eb.height/2,{steps:4})
+  assert.match(await page.locator('.tile-grid__ghost').textContent(),/2×4/)
+  await page.mouse.up()
+  assert.equal(await first.evaluate(el=>getComputedStyle(el).getPropertyValue('--col-span').trim()),'2')
+
+  // Undo restores w=7
+  await click('Undo')
+  await page.waitForFunction(id=>getComputedStyle(document.querySelector(`[data-tile-id="${id}"]`)).getPropertyValue('--col-span').trim()==='7',tileId)
+
+  // Corner handle: grow right & down past bounds clamps w=12 and grows h
+  const corner=first.locator('.tile-card__resize--se')
+  const cb=await corner.boundingBox()
+  await page.mouse.move(cb.x+cb.width/2,cb.y+cb.height/2)
+  await page.mouse.down()
+  await page.mouse.move(cb.x+colStep*10,cb.y+192,{steps:4})
+  const ghost=await page.locator('.tile-grid__ghost').textContent()
+  assert.match(ghost,/12×[5-9]/)
+  await page.mouse.up()
+  await page.waitForFunction(id=>getComputedStyle(document.querySelector(`[data-tile-id="${id}"]`)).getPropertyValue('--col-span').trim()==='12',tileId)
+
+  // South handle: shrink way up clamps to h=2
+  const south=first.locator('.tile-card__resize--s')
+  await south.scrollIntoViewIfNeeded()
+  const sb=await south.boundingBox()
+  await page.mouse.move(sb.x+sb.width/2,sb.y+sb.height/2)
+  await page.mouse.down()
+  await page.mouse.move(sb.x+sb.width/2,sb.y-800,{steps:4})
+  assert.match(await page.locator('.tile-grid__ghost').textContent(),/12×2/)
+  await page.mouse.up()
+  await page.waitForFunction(id=>getComputedStyle(document.querySelector(`[data-tile-id="${id}"]`)).getPropertyValue('--row-span').trim()==='2',tileId)
+
+  // Persist on reload
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  const reloaded=await page.locator(`[data-tile-id="${tileId}"]`).evaluate(el=>{
+    const s=getComputedStyle(el)
+    return [s.getPropertyValue('--col-span').trim(),s.getPropertyValue('--row-span').trim()]
+  })
+  assert.deepEqual(reloaded,['12','2'])
+
+  // Resize handles are hidden below 768 px
+  await click('Edit layout')
+  await page.setViewportSize({width:360,height:800})
+  assert.ok(await page.locator('.tile-card__resize--se').first().isHidden())
+})

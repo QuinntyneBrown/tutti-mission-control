@@ -48,7 +48,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 - [x] [109 Build the sticky in-place Edit toolbar with Add tile, Undo/Redo, Restore all and empty-draft guard](109-in-place-edit-toolbar.md)
 - [x] [110 Render inert read-only card chrome, 1–12 column ruler, dashed backdrop and delete focus flow](110-inert-card-chrome-and-grid-ruler.md)
 - [x] [111 Implement pointer drag-to-move with snap-target ghost preview and downward collision reflow](111-pointer-drag-move-and-snap-ghost.md)
-- [ ] [112 Implement east, south and corner resize handles with clamping and collision reflow](112-pointer-resize-handles-with-reflow.md)
+- [x] [112 Implement east, south and corner resize handles with clamping and collision reflow](112-pointer-resize-handles-with-reflow.md)
 - [ ] [113 Add keyboard Arrow move, Shift+Arrow resize, live announcements and theme-preserving edits](113-keyboard-grid-controls-and-theme-preservation.md)
 - [ ] [114 Add Live settings 5-filter comparison disclosure and Review filter preservation](114-live-settings-filter-comparison-disclosure.md)
 - [ ] [115 Handle layout revision conflicts and failed saves in the Edit toolbar](115-layout-revision-conflict-and-retry-recovery.md)
