@@ -58,7 +58,7 @@ parent. The numbered acceptance criteria remain in the specification.
 ## Magic Patterns view map
 
 The [canvas](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=5a28PcroZq59jtor6uQHie)
-shows 35 starting views. The [interactive design](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
+shows 40 starting views. The [interactive design](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=c5jbDAHNsXNxZ64dDENjmT)
 opens in Live. The [dashboard state selector](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=oquEHxdkgfpHqpiGKioMaj)
 includes the views below and 988 named states in total. The [offline gallery](../mocks/index.html) searches by task, change number, screen or acceptance criterion. The [full state map](../mocks/README.md#visual-checks) links the HTML files in both themes. The [1,000 checks](../design-iterations/README.md) cover the owner journeys, including failure and recovery paths. The [private board](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=mvj145md3UypfSXLdwmT64)
 opens the same shell in Board. These views share an owner session and a selection.

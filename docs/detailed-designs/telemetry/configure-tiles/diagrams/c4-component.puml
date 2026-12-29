@@ -5,12 +5,15 @@ title Configure telemetry tiles
 Container_Boundary(shell,"Angular dashboard") {
 Component(reg,"TileRegistry","TypeScript","Validates installed definitions")
 Component(host,"TileHost","Angular","Creates scoped tile contexts")
+Component(modal,"CardSettingsModal","Angular","Card title, (x, y, w, h) geometry, metrics and presentation")
 Component(tile,"TelemetryChart / Table / List","Angular")
 Component(bind,"TileBindings","Angular signals")
 Component(feed,"DashboardFeed","Angular")
 }
 Container(api,"FeedEndpoints","ASP.NET Core")
 Rel(host,reg,"Resolves a type key")
+Rel(host,modal,"Opens focused settings for one card")
+Rel(modal,host,"Applies validated title, geometry and series")
 Rel(host,tile,"Mounts a configured instance")
 Rel(tile,bind,"Selects metric keys")
 Rel(bind,feed,"Shares authorized interests")

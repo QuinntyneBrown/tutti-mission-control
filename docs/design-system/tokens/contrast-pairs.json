@@ -510,6 +510,18 @@
       "bg": "--color-bg-subtle",
       "min": 3,
       "note": "busy slot pip and running track segment on the track"
+    },
+    {
+      "fg": "--color-brand",
+      "bg": "--color-accent-subtle",
+      "min": 3,
+      "note": "snap-target ghost outline against ghost fill in Edit mode"
+    },
+    {
+      "fg": "--color-border-strong",
+      "bg": "--color-bg-subtle",
+      "min": 3,
+      "note": "editing card border and active edit chrome divider"
     }
   ]
 }

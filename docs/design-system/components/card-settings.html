@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card settings — Tutti design system</title>
+<meta name="description" content="Focused modal dialog over the in-place 12-column edit grid for configuring one card's title, (x, y, w, h) geometry, quick width presets, Events filter, or telemetry series.">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+<link rel="stylesheet" href="../assets/mission-control.css">
+<link rel="stylesheet" href="../assets/layout-editor.css">
+<link rel="stylesheet" href="../assets/telemetry.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <div class="ds-nav__mission">
+      <a href="../patterns/mission-control.html">Mission Control patterns</a>
+      <a href="../../mocks/index.html">Search mock gallery</a>
+    </div>
+    <div class="ds-nav__filter" hidden>
+      <label for="ds-find">Find a guide page</label>
+      <input id="ds-find" type="search" autocomplete="off" spellcheck="false">
+      <span class="ds-nav__matches" role="status"></span>
+    </div>
+    <details><summary>Foundations</summary><ul><li><a href="../foundations/accessibility.html">Accessibility</a></li><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/content.html">Content</a></li><li><a href="../foundations/elevation.html">Elevation</a></li><li><a href="../foundations/iconography.html">Iconography</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/motion.html">Motion</a></li><li><a href="../foundations/responsive.html">Responsive</a></li><li><a href="../foundations/shape.html">Shape</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/theming.html">Theming</a></li><li><a href="../foundations/typography.html">Typography</a></li></ul></details>
+    <details><summary>Components</summary><ul><li><a href="../components/access-list.html">Access list</a></li><li><a href="../components/activity-feed.html">Activity feed</a></li><li><a href="../components/address-field.html">Address field</a></li><li><a href="../components/alert.html">Alert</a></li><li><a href="../components/avatar.html">Avatar</a></li><li><a href="../components/badge.html">Badge</a></li><li><a href="../components/banner.html">Banner</a></li><li><a href="../components/brand-lockup.html">Brand lockup</a></li><li><a href="../components/breadcrumb.html">Breadcrumb</a></li><li><a href="../components/button.html">Button</a></li><li><a href="../components/button-group.html">Button group</a></li><li><a href="../components/callback-status.html">Callback status</a></li><li><a href="../components/card.html">Card</a></li><li><a href="../components/card-settings.html">Card settings</a></li><li><a href="../components/checkbox.html">Checkbox</a></li><li><a href="../components/chip.html">Chip</a></li><li><a href="../components/clock-view.html">Clock view</a></li><li><a href="../components/code-block.html">Code block and output</a></li><li><a href="../components/computers-table.html">Computers table</a></li><li><a href="../components/consent-list.html">Consent list</a></li><li><a href="../components/copy-button.html">Copy button</a></li><li><a href="../components/dashboard-canvas.html">Dashboard canvas</a></li><li><a href="../components/description-list.html">Description list</a></li><li><a href="../components/destination-picker.html">Destination picker</a></li><li><a href="../components/dialog.html">Dialog</a></li><li><a href="../components/divider.html">Divider</a></li><li><a href="../components/drawer.html">Drawer</a></li><li><a href="../components/edit-toolbar.html">Edit toolbar</a></li><li><a href="../components/empty-state.html">Empty state</a></li><li><a href="../components/entry-list.html">Entry list</a></li><li><a href="../components/error-page.html">Error page</a></li><li><a href="../components/file-field.html">File field</a></li><li><a href="../components/form-field.html">Form field</a></li><li><a href="../components/form-layout.html">Form layout</a></li><li><a href="../components/inline-message.html">Inline message</a></li><li><a href="../components/toolbar.html">Job filters</a></li><li><a href="../components/job-list.html">Job list</a></li><li><a href="../components/job-picker.html">Job picker</a></li><li><a href="../components/kind-tag.html">Kind tag</a></li><li><a href="../components/latency.html">Latency</a></li><li><a href="../components/latest-values.html">Latest values and autoflow</a></li><li><a href="../components/layout.html">Layout primitives</a></li><li><a href="../components/link.html">Link</a></li><li><a href="../components/list.html">List</a></li><li><a href="../components/local-date-time.html">Local date and time</a></li><li><a href="../components/menu.html">Menu</a></li><li><a href="../components/meter.html">Meter</a></li><li><a href="../components/network-ring.html">Network ring</a></li><li><a href="../components/notebook-view.html">Notebook view</a></li><li><a href="../components/number-field.html">Number field</a></li><li><a href="../components/object-browser.html">Object browser</a></li><li><a href="../components/object-tree.html">Object tree and splitter</a></li><li><a href="../components/output-log.html">Output log</a></li><li><a href="../components/page-layout.html">Page layout</a></li><li><a href="../components/pagination.html">Pagination</a></li><li><a href="../components/priority-tag.html">Priority tag</a></li><li><a href="../components/progress.html">Progress bar</a></li><li><a href="../components/radio-group.html">Radio group</a></li><li><a href="../components/range-slider.html">Range slider</a></li><li><a href="../components/schema-check.html">Schema check</a></li><li><a href="../components/segmented-control.html">Segmented control</a></li><li><a href="../components/select.html">Select</a></li><li><a href="../components/inspector.html">Selection inspector</a></li><li><a href="../components/settings-layout.html">Settings layout</a></li><li><a href="../components/settings-parts.html">Settings parts</a></li><li><a href="../components/settings-section.html">Settings section</a></li><li><a href="../components/sidebar-navigation.html">Sidebar navigation</a></li><li><a href="../components/skeleton.html">Skeleton</a></li><li><a href="../components/skip-link.html">Skip link</a></li><li><a href="../components/slots.html">Slots</a></li><li><a href="../components/spinner.html">Spinner</a></li><li><a href="../components/status-dot.html">Status dot</a></li><li><a href="../components/status-label.html">Status label</a></li><li><a href="../components/status-tabs.html">Status tabs</a></li><li><a href="../components/status-track.html">Status track</a></li><li><a href="../components/steps.html">Steps</a></li><li><a href="../components/streaming-table.html">Streaming table</a></li><li><a href="../components/suggestion-field.html">Suggestion field</a></li><li><a href="../components/swatch-picker.html">Swatch picker</a></li><li><a href="../components/switch.html">Switch</a></li><li><a href="../components/sync-pill.html">Sync pill</a></li><li><a href="../components/table.html">Table</a></li><li><a href="../components/tabs.html">Tabs</a></li><li><a href="../components/tag-input.html">Tag input</a></li><li><a href="../components/text-field.html">Text field</a></li><li><a href="../components/textarea.html">Textarea</a></li><li><a href="../components/theme-toggle.html">Theme toggle</a></li><li><a href="../components/tile-grid.html">Tile grid</a></li><li><a href="../components/time-conductor.html">Time conductor</a></li><li><a href="../components/timer-view.html">Timer view</a></li><li><a href="../components/toast.html">Toast</a></li><li><a href="../components/token-status.html">Token status</a></li><li><a href="../components/tooltip.html">Tooltip</a></li><li><a href="../components/top-bar.html">Top bar</a></li><li><a href="../components/welcome-parts.html">Welcome parts</a></li><li><a href="../components/workspace.html">Workspace and status strip</a></li><li><a href="../components/workspace-search.html">Workspace search</a></li></ul></details>
+    <details><summary>Patterns</summary><ul><li><a href="../patterns/content-and-tone.html">Content and tone</a></li><li><a href="../patterns/dashboard-time.html">Dashboard time</a></li><li><a href="../patterns/data-tables-and-lists.html">Data tables and lists</a></li><li><a href="../patterns/dialogs-and-overlays.html">Dialogs and overlays</a></li><li><a href="../patterns/empty-and-error-states.html">Empty and error states</a></li><li><a href="../patterns/feedback-and-loading.html">Feedback and loading</a></li><li><a href="../patterns/forms.html">Forms</a></li><li><a href="../patterns/navigation.html">Navigation and page structure</a></li><li><a href="../patterns/notebook.html">Notebook capture</a></li><li><a href="../patterns/notifications.html">Notifications</a></li></ul></details>
+  </nav>
+
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Mission Control</p>
+      <h1>Card settings</h1>
+      <p class="ds-lead">A focused <code>dialog--lg</code> modal opened from a single card's Settings button in Edit mode to configure title, <code>(x, y, w, h)</code> coordinates, quick width presets, Events filtering, or telemetry series.</p>
+      <div class="ds-meta"><span class="ds-pill ds-pill--ok">WCAG 2.2 AA</span><span class="ds-pill">Status: stable</span><span class="ds-pill">Per-instance modal</span></div>
+      <ul class="ds-toc">
+        <li><a href="#overview">Overview</a></li><li><a href="#anatomy">Anatomy</a></li><li><a href="#variants">Variants</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#responsive">Responsive</a></li><li><a href="#theming">Theming</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#content">Content</a></li><li><a href="#do-dont">Do and don't</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#code">Code</a></li><li><a href="#sources">Sources</a></li>
+      </ul>
+    </header>
+
+    <section class="ds-section" id="overview"><h2><a href="#overview">Overview</a></h2>
+      <p>Activating the Settings button on any card inside the <a href="tile-grid.html">Tile grid</a> opens <code>CardSettingsModal</code> while keeping the underlying dashboard shell <code>inert</code>. Pressing <b>Apply</b> updates only that card instance in the in-place draft; <b>Save layout</b> on the <a href="edit-toolbar.html">Edit toolbar</a> persists the draft to the board.</p>
+    </section>
+
+    <section class="ds-section" id="anatomy"><h2><a href="#anatomy">Anatomy</a></h2>
+      <div class="ds-anatomy">
+        <figure class="ds-anatomy__figure">
+          <div class="card-settings" style="max-width: 34rem;">
+            <div class="layout-editor__field">
+              <label for="cs-anatomy-title">Card title</label>
+              <input id="cs-anatomy-title" class="input input--sm" value="Telemetry chart" maxlength="42">
+              <p class="layout-editor__hint">15 / 42 characters</p>
+            </div>
+            <div class="card-settings__geometry">
+              <label class="layout-editor__field"><span>Column (1–12)</span><input type="number" min="1" max="12" value="8" class="input input--sm"></label>
+              <label class="layout-editor__field"><span>Row (1+)</span><input type="number" min="1" max="200" value="1" class="input input--sm"></label>
+              <label class="layout-editor__field"><span>Width (2–12)</span><input type="number" min="2" max="12" value="5" class="input input--sm"></label>
+              <label class="layout-editor__field"><span>Height (2+)</span><input type="number" min="2" max="40" value="4" class="input input--sm"></label>
+            </div>
+            <div class="card-settings__presets" role="group" aria-label="Quick width presets">
+              <span class="text-caption">Quick width:</span>
+              <button type="button" class="btn btn--sm" aria-pressed="false">4</button>
+              <button type="button" class="btn btn--sm" aria-pressed="false">6</button>
+              <button type="button" class="btn btn--sm" aria-pressed="true">7</button>
+              <button type="button" class="btn btn--sm" aria-pressed="false">8</button>
+              <button type="button" class="btn btn--sm" aria-pressed="false">12 (Full)</button>
+            </div>
+            <div class="dialog__footer" style="padding: var(--space-3) 0 0;">
+              <button type="button" class="btn btn--ghost card-settings__footer-delete">Delete card</button>
+              <button type="button" class="btn btn--ghost">Cancel</button>
+              <button type="button" class="btn btn--primary">Apply</button>
+            </div>
+          </div>
+          <span class="ds-callout" style="left: 92%; top: 8%;" aria-hidden="true">1</span>
+          <span class="ds-callout" style="left: 92%; top: 38%;" aria-hidden="true">2</span>
+          <span class="ds-callout" style="left: 92%; top: 62%;" aria-hidden="true">3</span>
+          <span class="ds-callout" style="left: 8%; top: 86%;" aria-hidden="true">4</span>
+        </figure>
+        <ol class="ds-anatomy__list">
+          <li><div><b>Card title field</b><small>Required text input limited to 42 characters with live character counter.</small></div></li>
+          <li><div><b>Geometry inputs (<code>.card-settings__geometry</code>)</b><small>Explicit 1-indexed <code>Column (1–12)</code>, <code>Row (1+)</code>, <code>Width (2–12)</code>, and <code>Height (2+)</code> numeric controls.</small></div></li>
+          <li><div><b>Quick width presets (<code>.card-settings__presets</code>)</b><small>Toggle buttons for common spans: <code>4</code>, <code>6</code>, <code>7</code>, <code>8</code>, and <code>12 (Full)</code>.</small></div></li>
+          <li><div><b>Footer actions</b><small>Delete card pinned left (<code>.card-settings__footer-delete</code>), with Cancel and primary Apply on the right.</small></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="ds-section" id="variants"><h2><a href="#variants">Variants</a></h2>
+      <p>The modal body adapts to the selected card type while keeping title, geometry, presets, and footer actions identical:</p>
+      <ul>
+        <li><b>Telemetry chart / table / list:</b> Embeds <code>.series-editor</code> with <code>Presentation</code>, <code>Source</code> (Follow dashboard or paired machine), <code>Summary interval</code> (1 minute or 5 minutes for Table/List), <code>Metrics in display order</code>, identifier budget (<code>n of 500 identifiers</code>), and live <code>Tile preview</code>.</li>
+        <li><b>Events card:</b> Exposes <code>Events filter</code> (<code>All events</code> / <code>Faults only</code>).</li>
+        <li><b>Unavailable plugin card:</b> Explains the missing definition and offers <b>Replace with a chart</b> to repair settings cleanly.</li>
+      </ul>
+      <div class="ds-example">
+        <div class="ds-example__canvas" style="display: block;">
+          <section class="series-editor" aria-label="Telemetry configuration preview">
+            <div class="series-editor__frame">
+              <div class="series-editor__fields">
+                <div class="series-editor__pair">
+                  <label class="layout-editor__field">Presentation<select class="select select--sm"><option selected>Chart</option><option>Table</option><option>List</option></select></label>
+                  <label class="layout-editor__field">Source<select class="select select--sm"><option selected>Follow dashboard</option><option>Studio · MC-07</option></select></label>
+                </div>
+                <p class="series-editor__hint">2 of 500 identifiers</p>
+              </div>
+              <div class="series-editor__preview">
+                <h3 class="panel__title">Tile preview</h3>
+                <strong>Telemetry chart</strong>
+                <p class="series-editor__hint">Only this card changes. Save layout to keep these settings.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="ds-example__caption"><span>Two-column <code>.series-editor__frame</code> from 768 px; single column below.</span></div>
+      </div>
+    </section>
+
+    <section class="ds-section" id="sizes"><h2><a href="#sizes">Sizes</a></h2>
+      <p>Renders inside <code>.dialog--lg</code> (<code>.dialog__panel--lg</code>). Below <code>640 px</code> the modal fills the screen with a scrolling body between fixed header and footer; from <code>640 px</code> it floats centered over the backdrop.</p>
+    </section>
+
+    <section class="ds-section" id="states"><h2><a href="#states">States</a></h2>
+      <div class="ds-example">
+        <div class="ds-example__canvas ds-example__canvas--stack" style="padding: var(--space-3);">
+          <div class="layout-editor__field">
+            <label for="cs-err-title">Card title</label>
+            <input id="cs-err-title" class="input input--sm" value="" aria-invalid="true" aria-describedby="cs-err-note">
+            <p id="cs-err-note" class="layout-editor__hint" data-invalid="true">Enter a title before applying changes.</p>
+          </div>
+          <div class="series-editor__issue" role="alert">
+            <p>501 identifiers selected. Remove 1 identifier to stay within the 500 limit.</p>
+            <button type="button" class="btn btn--sm">Use previous selection</button>
+          </div>
+        </div>
+        <div class="ds-example__caption"><span>Missing title validation (<code>aria-invalid="true"</code>) and 500-identifier budget error with recovery action.</span></div>
+      </div>
+      <h3>Both themes</h3>
+      <div class="ds-themes">
+        <div data-theme="light"><div class="card-settings" style="padding: var(--space-3); background: var(--color-bg-surface-raised); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg);"><div class="card-settings__presets"><button type="button" class="btn btn--sm" aria-pressed="true">7</button><button type="button" class="btn btn--sm" aria-pressed="false">12 (Full)</button></div></div></div>
+        <div data-theme="dark"><div class="card-settings" style="padding: var(--space-3); background: var(--color-bg-surface-raised); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg);"><div class="card-settings__presets"><button type="button" class="btn btn--sm" aria-pressed="true">7</button><button type="button" class="btn btn--sm" aria-pressed="false">12 (Full)</button></div></div></div>
+      </div>
+    </section>
+
+    <section class="ds-section" id="responsive"><h2><a href="#responsive">Responsive</a></h2>
+      <ul>
+        <li><b>Below 576 px (<code>35.99rem</code>):</b> <code>.card-settings__geometry</code> switches from 4 columns to 2×2 so numeric inputs stay readable without horizontal overflow.</li>
+        <li><b>Below 640 px:</b> Dialog fills the viewport; the form body scrolls independently while <code>Delete card</code>, <code>Cancel</code>, and <code>Apply</code> stay reachable in the footer.</li>
+        <li><b>768 px and wider:</b> <code>.series-editor__frame</code> shows form fields beside the live <code>Tile preview</code> at <code>5fr : 4fr</code>.</li>
+      </ul>
+    </section>
+
+    <section class="ds-section" id="theming"><h2><a href="#theming">Theming</a></h2>
+      <p>The panel uses <code>--color-bg-surface-raised</code> and <code>--shadow-4</code>. Pressed quick width presets use a <code>--color-brand</code> border on <code>--color-bg-subtle</code>. Invalid inputs switch their border to <code>--color-danger-icon</code>.</p>
+    </section>
+
+    <section class="ds-section" id="accessibility"><h2><a href="#accessibility">Accessibility</a></h2>
+      <h3>Role and pattern</h3>
+      <p>Follows the WAI-ARIA Modal Dialog pattern: <code>role="dialog"</code>, <code>aria-modal="true"</code>, labelled by the heading (<code>Card settings · &lt;type&gt;</code>), with the dashboard shell set to <code>inert</code>.</p>
+      <h3>Keyboard</h3>
+      <table class="ds-table ds-keys"><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody>
+        <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Stays trapped inside the modal.</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Discards unapplied changes, closes the modal, and returns focus to the card's Settings button.</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Activates focused presets, repair buttons, or Apply.</td></tr>
+      </tbody></table>
+      <h3>Contrast</h3>
+      <div class="ds-example__canvas ds-example__canvas--stack" style="padding: 0; gap: var(--space-2);">
+        <div class="ds-pair"><span>Modal text on raised surface</span><span class="ds-pair__ratio" data-contrast="--color-fg-default|--color-bg-surface-raised" data-min="4.5"></span></div>
+        <div class="ds-pair"><span>Input border on raised surface</span><span class="ds-pair__ratio" data-contrast="--color-border-strong|--color-bg-surface-raised" data-min="3"></span></div>
+        <div class="ds-pair"><span>Active preset border on subtle fill</span><span class="ds-pair__ratio" data-contrast="--color-brand|--color-bg-subtle" data-min="3"></span></div>
+      </div>
+    </section>
+
+    <section class="ds-section" id="content"><h2><a href="#content">Content</a></h2>
+      <ul>
+        <li>Show the card type in the dialog title: <code>Card settings · Telemetry chart</code>.</li>
+        <li>Keep coordinate ranges visible inside labels: <code>Column (1–12)</code>, <code>Row (1+)</code>, <code>Width (2–12)</code>, <code>Height (2+)</code>.</li>
+        <li>Clarify scope in the preview hint: <code>Only this card changes. Save layout to keep these settings.</code></li>
+      </ul>
+    </section>
+
+    <section class="ds-section" id="do-dont"><h2><a href="#do-dont">Do and don't</a></h2>
+      <div class="ds-dodont">
+        <figure class="ds-do"><div class="ds-example__canvas"><button type="button" class="btn btn--ghost">Cancel</button><button type="button" class="btn btn--primary">Apply</button></div><figcaption>Use <b>Apply</b> for committing one card's settings to the in-place draft, distinct from <b>Save layout</b>.</figcaption></figure>
+        <figure class="ds-dont"><div class="ds-example__canvas"><button type="button" class="btn btn--primary">Save board</button></div><figcaption>Never write directly to the board revision from Card settings without leaving the owner a Cancel path in the toolbar.</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="ds-section" id="tokens"><h2><a href="#tokens">Tokens</a></h2>
+      <div class="ds-table-wrap"><table class="ds-table">
+        <thead><tr><th scope="col">Part</th><th scope="col">Token</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><td>Modal surface / elevation</td><td><code>--color-bg-surface-raised</code> / <code>--shadow-4</code></td><td><span data-token="--color-bg-surface-raised"></span> / <span data-token="--shadow-4"></span></td></tr>
+          <tr><td>Active preset border / fill</td><td><code>--color-brand</code> / <code>--color-bg-subtle</code></td><td><span data-token="--color-brand"></span> / <span data-token="--color-bg-subtle"></span></td></tr>
+          <tr><td>Invalid field border</td><td><code>--color-danger-icon</code></td><td><span data-token="--color-danger-icon"></span></td></tr>
+          <tr><td>Series warning bar</td><td><code>--color-warning-icon</code></td><td><span data-token="--color-warning-icon"></span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="ds-section" id="code"><h2><a href="#code">Code</a></h2>
+      <pre><code>&lt;div class="dialog console__dialog dialog--lg" data-card-settings-modal="true"&gt;
+  &lt;section class="dialog__panel dialog__panel--lg" role="dialog" aria-modal="true"
+    aria-labelledby="card-settings-title"&gt;
+    &lt;div class="dialog__header"&gt;…&lt;/div&gt;
+    &lt;div class="dialog__body form"&gt;
+      &lt;div class="card-settings"&gt;
+        &lt;div class="card-settings__geometry"&gt;…&lt;/div&gt;
+        &lt;div class="card-settings__presets" role="group" aria-label="Quick width presets"&gt;…&lt;/div&gt;
+        &lt;section class="series-editor"&gt;…&lt;/section&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="dialog__footer"&gt;
+      &lt;button class="btn btn--ghost card-settings__footer-delete"&gt;Delete card&lt;/button&gt;
+      &lt;button class="btn btn--ghost"&gt;Cancel&lt;/button&gt;
+      &lt;button class="btn btn--primary"&gt;Apply&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+&lt;/div&gt;</code></pre>
+    </section>
+
+    <section class="ds-section" id="sources"><h2><a href="#sources">Sources</a></h2>
+      <ul>
+        <li><a href="../../mocks/dialogs/layout/configure.html">Telemetry · set up a chart</a></li>
+        <li><a href="../../mocks/dialogs/layout/table.html">Telemetry · table settings</a></li>
+        <li><a href="../../mocks/dialogs/layout/list.html">Telemetry · list settings</a></li>
+        <li><a href="../../mocks/dialogs/layout/title.html">Grid · missing title</a></li>
+        <li><a href="../../mocks/dialogs/layout/limit.html">Telemetry · one over the limit</a></li>
+        <li><a href="../../mocks/dialogs/layout/restore.html">Telemetry · recheck saved settings</a></li>
+      </ul>
+    </section>
+
+    <footer class="ds-footer">
+      <a href="../patterns/mission-control.html">Mission Control patterns</a>
+      <a href="../../mocks/index.html">Search mock gallery</a>
+      <a href="#top">Back to top</a>
+    </footer>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

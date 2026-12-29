@@ -394,8 +394,8 @@
 
 /* Static tile placements from the dashboard grid. */
 .tile-grid-stage {
-  --grid-gutter: var(--space-3);
-  --grid-row-unit: 5.25rem;
+  --grid-gutter: var(--layout-dashboard-gutter);
+  --grid-row-unit: var(--layout-dashboard-row-unit);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -418,18 +418,3 @@
 .tile-grid .console__row:is(:hover, [aria-pressed='true']) {
   background: var(--color-bg-canvas);
 }
-.console [data-placement="options"] { display: grid; gap: var(--mission-6); margin-top: var(--mission-10); }
-.console [data-placement="editor"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--mission-245)), 1fr)); gap: var(--mission-10); }
-.console [data-placement="picker"] { flex: 1 1 0%; min-width: var(--mission-0); }
-.console [data-placement="summary"] { margin-top: var(--mission-14); }
-.console [data-placement="actions"] { margin-top: var(--mission-8); }
-.console [data-placement="size"] { margin-top: var(--mission-8); width: 100%; }
-.console [data-placement="slot"] { min-width: var(--mission-0); padding: var(--mission-12); border-radius: var(--mission-8); border: var(--mission-1) solid var(--color-border-default); background: var(--color-bg-subtle); min-height: var(--mission-104); }
-.console [data-placement="large-slot"] { min-width: var(--mission-0); padding: var(--mission-12); border-radius: var(--mission-8); border: var(--mission-1) solid var(--color-border-default); background: var(--color-bg-subtle); min-height: var(--mission-168); grid-column: 1 / -1; }
-.console [data-placement="grid"] { overflow-y: auto; grid-auto-rows: minmax(var(--mission-330), 1fr); }
-.console [data-placement="focused-grid"] { overflow-y: auto; grid-auto-rows: minmax(var(--mission-340), 1fr); }
-.console [data-placement="expand"] { position: absolute; right: var(--mission-8); top: var(--mission-13); z-index: 2; }
-.console [data-placement="tile"] { position: relative; display: flex; flex-direction: column; min-width: var(--mission-0); min-height: var(--mission-0); background: var(--color-bg-canvas); overflow: auto; }
-.console [data-placement="wide"] { position: relative; display: flex; flex-direction: column; min-width: var(--mission-0); min-height: var(--mission-0); background: var(--color-bg-canvas); overflow: auto; grid-column: 1 / -1; }
-.console [data-placement="tall"] { position: relative; display: flex; flex-direction: column; min-width: var(--mission-0); min-height: var(--mission-0); background: var(--color-bg-canvas); overflow: auto; grid-row: span 2; }
-.console [data-placement="hidden"] { position: relative; display: none; flex-direction: column; min-width: var(--mission-0); min-height: var(--mission-0); background: var(--color-bg-canvas); overflow: auto; grid-column: 1 / -1; }

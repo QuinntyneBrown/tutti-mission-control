@@ -26,7 +26,7 @@ Dragging, keyboard time entry, event stepping and fault navigation update the sa
 
 When the playhead crosses a loaded edge, the controller promotes the buffered segment. It preserves the visible trailing range and its preceding baseline, then releases older pages. A new generation invalidates pending reads after a seek, reversal, filter change or exit. Signing out clears both windows. A failed fetch pauses at the edge and Retry repeats that read. An empty successful response leaves a visible gap.
 
-The earliest retained instant and current UTC time bound continuous movement. Reaching either pauses playback in Review. A direction change keeps the current timestamp. Pause retains rate and direction. Layout edits never change the mode or enable commands.
+The earliest retained instant and current UTC time bound continuous movement. Reaching either pauses playback in Review. A direction change keeps the current timestamp. Pause retains rate and direction. Review renders archived cards on the same 12-column guttered grid from `768 px` (collapsing to one column below `768 px` without overwriting saved coordinates) and supports the same in-place inert Edit mode (`InPlaceEditToolbar`, `CardSettingsModal`). Layout edits never change the mode or enable commands, board switching, or machine administration (`L2-016` AC1, AC9).
 
 ### 043 · Load historical intervals
 

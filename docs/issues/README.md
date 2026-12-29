@@ -101,3 +101,4 @@
 - [097 Update Live and Review HTML mocks to the 12-column guttered card grid](097-twelve-column-live-mocks.md)
 - [098 Update Edit layout HTML mocks to in-place inert edit mode with card handles](098-in-place-edit-mocks.md)
 - [099 Update Card settings mocks, design system patterns and gallery checks](099-card-settings-and-pattern-mocks.md)
+- [100 Extract updated design system and align detailed designs with the 12-column mocks](100-design-system-and-detailed-designs-alignment.md)

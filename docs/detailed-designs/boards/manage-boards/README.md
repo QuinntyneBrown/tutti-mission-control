@@ -19,12 +19,12 @@ The top bar retains board selection, Machines, theme and owner actions. Narrow s
 
 | CSS width | Board lanes | Dashboard tiles | Dialog presentation |
 | --- | --- | --- | --- |
-| Below 640 px | One | One column | Full screen |
-| 640–767 px | Two | One column | Centered except full-screen New job |
-| 768–991 px | Two | Two columns | Centered |
-| 992 px and up | Four | Two columns with independent scrolling when height permits | Centered |
+| Below 640 px | One | One column (saved `(x, y, w, h)` preserved) | Full screen |
+| 640–767 px | Two | One column (saved `(x, y, w, h)` preserved) | Centered except full-screen New job |
+| 768–991 px | Two | 12-cell-wide, unlimited-row grid with 12 px gutters | Centered |
+| 992 px and up | Four | 12-cell-wide, unlimited-row grid with 12 px gutters and scrollable cards | Centered |
 
-Job counts and Runs occupy the wider column. Machines and Events occupy the other column. The dialog header names the task and provides Close. The body scrolls between the header and footer so the primary action stays reachable. The test matrix adds 639 and 640 px to the L2-006 widths to cover the lane and dialog transition.
+The default four-card board places `Job counts` (`0, 0, 7, 4`), `Machines` (`7, 0, 5, 4`), `Runs` (`0, 4, 7, 4`) and `Events` (`7, 4, 5, 4`). The dialog header names the task and provides Close. The body scrolls between the header and footer so the primary action stays reachable. The test matrix adds 639 and 640 px to the L2-006 widths to cover the lane and dialog transition.
 
 The [target architecture](../../README.md) places Angular in `frontend/` and the .NET services in `backend/`.
 
@@ -44,7 +44,7 @@ A single UTC playhead drives dashboard samples, events and history. Seeking paus
 
 ### 046 · Edit and restore board layouts
 
-Store an ordered per-board revision with typed tile sizes and filter fields. Preview moves by stable ID and only persist after revision-checked validation. Maximization remains transient.
+Store a per-board revision with explicit 12-column `(x, y, w, h)` tile placements (`x` `0–11`, `y` `0..∞`, `w` `2–12`, `h` `2..∞`), typed settings and filter fields. Edit layout transitions the active dashboard in place into inert Edit mode with `InPlaceEditToolbar`, a `1–12` column ruler, move/resize handles with automatic downward collision resolution, and `CardSettingsModal`. Persist drafts only after revision-checked validation. Maximization remains transient.
 
 ## Requirements
 

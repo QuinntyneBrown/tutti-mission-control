@@ -358,6 +358,8 @@
 
   --layout-columns: 4;              /* grid columns at the current breakpoint */
   --layout-gutter: var(--space-4);  /* gap between columns */
+  --layout-dashboard-gutter: var(--space-3); /* 12px gutter between dashboard cards and stage padding */
+  --layout-dashboard-row-unit: 5.25rem;      /* 84px (21x4px) fixed row height on the 12-column grid */
   --layout-margin: var(--space-4);  /* page edge to content */
   --layout-container-max: 80rem;    /* 1280px */
   --layout-measure: 65ch;           /* max line length for prose */

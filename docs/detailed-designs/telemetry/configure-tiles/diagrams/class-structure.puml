@@ -4,6 +4,21 @@ class TileRegistry {
  +registerTile(definition: TileDefinition): Result
  +resolve(key: string): TileDefinition
 }
+class CardSettingsModal {
+ +tileId: Guid
+ +apply(title: string, x: int, y: int, w: int, h: int, settings: TileSettings): void
+ +replaceWithChart(): void
+ +deleteCard(): void
+}
+class TileInstance {
+ +id: Guid
+ +typeKey: string
+ +x: int
+ +y: int
+ +w: int
+ +h: int
+ +settings: TileSettings
+}
 class TileDefinition {
  +key: string
  +label: string
@@ -34,6 +49,7 @@ class DashboardFeed {
 }
 TileRegistry "1" o-- "*" TileDefinition
 TileDefinition ..> IDashboardTile : constructs
+CardSettingsModal --> TileInstance : edits geometry & settings
 IDashboardTile *-- TileContext
 IDashboardTile *-- TileBindings
 TileBindings --> DashboardFeed : shares

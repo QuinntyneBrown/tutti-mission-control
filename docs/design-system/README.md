@@ -17,7 +17,7 @@ In [Color](foundations/color.html), compare the two colors in a swatch and read 
 | [Color](foundations/color.html) | Night, Paper, Ink, Signal; roles in both themes; status colours |
 | [Typography](foundations/typography.html) | Inter for words, JetBrains Mono for machine facts |
 | [Spacing](foundations/spacing.html) | The 4px scale and control heights |
-| [Layout](foundations/layout.html) | Breakpoints, the 5:7 factory grid, 1px panel lines |
+| [Layout](foundations/layout.html) | Breakpoints, 12-column dashboard grid, 5:7 factory grid, 1px panel lines |
 | [Elevation](foundations/elevation.html) | Flat surfaces, three shadows, z-order |
 | [Shape](foundations/shape.html) | Radii 4/6/8/12, control heights 28/32/36 |
 | [Motion](foundations/motion.html) | One ease, 150/200/220 ms, reduced motion |
@@ -63,6 +63,9 @@ In [Color](foundations/color.html), compare the two colors in a swatch and read 
 | [SelectionInspector](components/inspector.html) | Inspect and annotate an item | [Workspace](patterns/navigation.html#inspector) | empty, reading, image, saving, rejected |
 | [SplitWorkspace and StatusStrip](components/workspace.html) | Size panes and read ordered entries | [Workspace](patterns/navigation.html#workspace) | wide, stacked, resized, empty |
 | [Dashboard canvas](components/dashboard-canvas.html) | Arrange embedded views | [Dashboard editing](patterns/navigation.html#dashboard-canvas) | saved, selected, draft, unavailable, empty |
+| [Tile grid](components/tile-grid.html) | 12-column, unlimited-row guttered dashboard grid and inert edit chrome | Live, Edit, Maximized, Unavailable plugin | default, hover, focus, active, dragging, missing |
+| [Edit toolbar](components/edit-toolbar.html) | Sticky in-place draft, Live settings, Undo/Redo, and save bar | Live, Review | clean, dirty, live settings open, conflict, empty |
+| [Card settings](components/card-settings.html) | Focused per-card geometry, Events filter, and telemetry configuration modal | Telemetry chart/table/list, Events, Unavailable repair | default, invalid, limit error, dark, light |
 | [Object browser](components/object-browser.html) | Browse folders and preview a selection | [Folder layouts](patterns/navigation.html#object-browser) | cards, list, loading, empty, retry, preview, fallback |
 | [Object tree, Selectable and Splitter](components/object-tree.html) | Navigate paths and resize the pane | [Tree pane](patterns/navigation.html#object-tree) | selected, loading, empty, retry, actions, resizing |
 | [NotebookView](components/notebook-view.html) | Record notes and inspect snapshots. | [Capture](patterns/notebook.html) | See states in example |
@@ -255,3 +258,15 @@ The [Mission Control review](../issues/080-mission-patterns.md) covers the curre
 - [078 · Inspect a dated Factory report and evaluate capacity](../design-iterations/078-factory-inspection.md) uses [factory-review.css](assets/factory-review.css). A held anonymous report, a table with a selectable timing column and a separate capacity panel share the same source. Show latest clears positions. Expiry removes the sample.
 
 - [085 · Verify the five monitoring findings](../designs.md#five-checks-for-monitoring-and-review) updates the count, event, wait and Factory [inspection patterns](patterns/mission-control.html#reports). Partial coverage uses the warning text token. Selection, keyboard focus and held report time are independent. Existing tokens and component names are unchanged.
+- [095–099 · 12-column guttered dashboard grid & in-place editing](../issues/095-twelve-column-grid-alignment.md) aligned L1/L2 specs and all 988 HTML mocks with the 12-cell-wide, unlimited-row dashboard grid, inert edit mode, move/resize handles, and focused Card settings modal.
+- [100 · Design system extraction and detailed design alignment](../issues/100-design-system-and-detailed-designs-alignment.md) extracted `--layout-dashboard-gutter` (`var(--space-3)` / `12px`) and `--layout-dashboard-row-unit` (`5.25rem` / `84px`) into `tokens/tokens.css` and regenerated `tokens/tokens.json`; added edit-mode contrast pairs (`--color-brand` on `--color-accent-subtle`, `--color-border-strong` on `--color-bg-subtle`); removed unused legacy `.layout-plan*`, `.layout-editor__split`, `.layout-editor__controls`, and `[data-placement="..."]` CSS rules; tokenized handle/select sizing with `[data-state]` hooks in `assets/layout-editor.css`; updated `foundations/layout.html`, `responsive.html`, `elevation.html`, and `accessibility.html`; added [Tile grid](components/tile-grid.html), [Edit toolbar](components/edit-toolbar.html), and [Card settings](components/card-settings.html) (`121 pages`, `97 components`, `11 patterns`); and updated the shared sidebar navigation on every page.
+
+## Drift log and verification record
+
+| Area | Finding | Resolution |
+| --- | --- | --- |
+| Dashboard grid tokens | `12px` gutter and `5.25rem` row unit were hardcoded in `layout-editor.css` and `mission-control.css`. | Added `--layout-dashboard-gutter` and `--layout-dashboard-row-unit` in `tokens/tokens.css`, regenerated `tokens/tokens.json`, and updated both stylesheets and `foundations/layout.html`. |
+| Legacy modal CSS | Unused `.layout-plan*`, `.layout-editor__split`, `.layout-editor__controls`, and `[data-placement="..."]` rules remained after mocks moved to in-place editing (0 mock usages). | Removed dead selectors from `assets/layout-editor.css` and `assets/mission-control.css`; kept active `.layout-editor__live*`, `.layout-editor__field`, `.layout-editor__hint`, `.layout-editor__state`, `.layout-editor__empty`, `.layout-editor__problem`, `.layout-editor__line`, and `.layout-notice` rules. |
+| Resize handle offsets | Raw `rem` values (`2.75rem`, `0.875rem`, `1.25rem`, `9rem`) sat directly inside `assets/layout-editor.css`. | Tokenized via component custom properties referencing `--control-height-lg`, `--space-3`, `--space-5`, and `--space-16`/`--space-20`, and added `data-state="hover|focus|active"` hooks. |
+| Edit-mode component docs | 15 BEM classes used across 54–747 mocks had no component pages. | Added `components/tile-grid.html`, `components/edit-toolbar.html`, and `components/card-settings.html`, preserving `components/dashboard-canvas.html` intact. |
+| Verification | Automated checkers & visual review | `check_contrast.py`: 162 passed, 0 failed; `check_design_system.py`: 121 pages (97 components, 11 patterns), 0 errors, 0 warnings; `check_mocks.py`: 20 screens, 988 mocks, 0 errors, 0 warnings. |

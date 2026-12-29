@@ -16,6 +16,7 @@ skinparam package {
 }
 hide footbox
 box "Frontend — Angular dashboard" #E0F2FE
+participant "CardSettingsModal" as modal
 participant "TileHost" as ui
 participant "TileBindings" as host
 end box
@@ -28,7 +29,8 @@ end box
 box "Backend — SQLite" #FFF4E5
 database "TelemetryStore" as db
 end box
-ui -> host : Apply metrics and resolution [L2-018]
+modal -> ui : Apply title, (x, y, w, h), metrics and presentation [L2-018]
+ui -> host : Validate and bind metrics and resolution [L2-018]
 break Invalid type or over 500 distinct interests
  host --> ui : Field error, keep active bindings
 end
