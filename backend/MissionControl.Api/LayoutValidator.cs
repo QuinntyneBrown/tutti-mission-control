@@ -37,11 +37,7 @@ internal static class LayoutValidator
             catalog.Add("waiting:" + id);
         }
 
-        // Temporary bridge until slice 107 migrates Angular to explicit (x, y, w, h).
-        var allLegacy = layout.Tiles.All(t =>
-            t.X == null && t.Y == null && t.W == null && t.H == null
-            && t.Size is ("standard" or "wide" or "tall" or "large"));
-        var working = allLegacy ? NormalizeLegacyGeometry(layout.Tiles) : layout.Tiles;
+        var working = layout.Tiles;
 
         var existingById = existing?.Tiles?.ToDictionary(t => t.Id) ?? new Dictionary<string, Tile>();
         var output = new Tile[working.Length];
@@ -89,7 +85,7 @@ internal static class LayoutValidator
                 if (tile.Type != "events" && tile.Faults != null) return false;
                 output[i] = tile with
                 {
-                    Size = allLegacy ? tile.Size : null,
+                    Size = null,
                     Title = title,
                     Source = source,
                     Config = null

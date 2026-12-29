@@ -23,7 +23,7 @@ test('responsive keyboard dispatch and theme matrix',async t=>{
    }
  }
  for(const theme of ['dark','light']){
-  await matrix('.console__tiles',w=>w>=768?2:1)
+  await matrix('.console__tiles',w=>w>=768?12:1)
   await audit('live '+theme)
   await click('Board')
   await matrix('.console__board',w=>w>=992?4:w>=640?2:1)

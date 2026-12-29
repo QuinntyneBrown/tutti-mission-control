@@ -3,6 +3,7 @@ import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
 import {TileContext} from './tile-context';
+import { clampRect, defaultTileRect, findNextSpot, resolveCollisions, sortReadingOrder } from './grid-geometry';
 import {Tile} from './tile';
 import {Layout} from './layout';
 import {Session} from '../session';
@@ -46,7 +47,10 @@ export class Dashboard {
   add(type:string){
     const entry=this.registry.entries.get(type);
     if(!this.editing()||!entry)return;
-    this.tiles.update(list=>[...list,{id:crypto.randomUUID(),type,size:'standard',metrics:[...entry.defaults]}]);
+    this.tiles.update(list=>{
+      const spot=findNextSpot(list,6,4);
+      return [...list,{id:crypto.randomUUID(),type,...spot,metrics:[...entry.defaults]}];
+    });
   }
   context(tile:Tile):TileContext{
     return {tile,label:this.registry.entries.get(tile.type)!.label,editing:this.editing(),maximized:this.maximized()===tile.id,
@@ -54,8 +58,9 @@ export class Dashboard {
       focus:()=>document.getElementById('zoom-'+tile.id)?.focus(),maximize:()=>this.maximized.set(tile.id),
       restore:()=>this.restore(),remove:()=>{if(this.editing())this.remove(tile.id)}};
   }
-  label(tile:Tile){return this.names[tile.type]??this.registry.entries.get(tile.type)?.label??tile.type}
+  label(tile:Tile){return tile.title??this.names[tile.type]??this.registry.entries.get(tile.type)?.label??tile.type}
   board=input.required<string>();
+  boardName=input('');
   auth=inject(Session);
   readonly localAcceptance=localAcceptance;
   editing=signal(false);
@@ -65,7 +70,7 @@ export class Dashboard {
   revision=0;
   backup?:Layout;
   names:Record<string,string>={counts:'Job counts',machines:'Machines',runs:'Runs',events:'Events'};
-  defaults(){return Object.keys(this.names).map(type=>({id:crypto.randomUUID(),type,size:'standard'}))}
+  defaults(){return Object.keys(this.names).map(type=>({id:crypto.randomUUID(),type,...defaultTileRect(type)}))}
   tiles=signal<Tile[]>(this.defaults());
   ready=signal(false);
   async ngOnInit(){
@@ -78,7 +83,7 @@ export class Dashboard {
     }catch{this.notice.set('Unable to load layout')}
   }
   snapshot():Layout{
-    return {revision:this.revision,machine:this.machine(),range:this.range(),table:this.table(),faults:this.faults(),tiles:this.tiles()};
+    return {revision:this.revision,machine:this.machine(),run:this.selected(),range:this.range(),table:this.table(),faults:this.faults(),tiles:this.tiles()};
   }
   apply(layout:Layout){
     this.revision=layout.revision;this.machine.set(layout.machine);this.range.set(layout.range);
@@ -93,17 +98,31 @@ export class Dashboard {
       this.apply(await response.json());this.editing.set(false);this.notice.set('Layout saved');
     }catch{this.notice.set('Save failed. Check the layout or reload to see newer edits.')}
   }
+  tileSize(tile:Tile){
+    if(tile.w===12&&tile.h>=8)return 'large';
+    if(tile.w===12)return 'wide';
+    if(tile.h>=8)return 'tall';
+    return 'standard';
+  }
   move(from:number,to:number){
-    const tiles=[...this.tiles()];
+    const tiles=sortReadingOrder(this.tiles());
     if(from<0||to<0||to>=tiles.length||from>=tiles.length)return;
     const trigger=document.activeElement as HTMLElement;
-    const [tile]=tiles.splice(from,1);tiles.splice(to,0,tile);this.tiles.set(tiles);
-    this.notice.set(this.names[tile.type]+' position '+(to+1));
+    const moved=tiles[from], target=tiles[to];
+    const next=tiles.map(t=>{
+      if(t.id===moved.id)return clampRect({...t,x:from<to?0:target.x,y:from<to?target.y+target.h:target.y});
+      if(t.id===target.id)return clampRect({...t,x:moved.x,y:from<to?moved.y:moved.y+moved.h});
+      return t;
+    });
+    this.tiles.set(sortReadingOrder(resolveCollisions(next,target.id)));
+    this.notice.set(this.label(moved)+' position '+(to+1));
     requestAnimationFrame(()=>trigger?.focus());
   }
   resize(tile:Tile,size:string){
-    this.tiles.update(all=>all.map(t=>t.id===tile.id?{...t,size}:t));
-    this.notice.set(this.names[tile.type]+' size '+size);
+    const dims=size==='large'?{w:12,h:8}:size==='wide'?{w:12,h:4}:size==='tall'?{w:6,h:8}:{w:6,h:4};
+    const next=this.tiles().map(t=>t.id===tile.id?clampRect({...t,...dims}):t);
+    this.tiles.set(sortReadingOrder(resolveCollisions(next,tile.id)));
+    this.notice.set(this.label(tile)+' size '+size);
   }
   remove(id:string){this.tiles.update(all=>all.filter(t=>t.id!==id))}
   restore(){

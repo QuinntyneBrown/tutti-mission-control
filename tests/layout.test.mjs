@@ -13,7 +13,7 @@ test('edit and restore layout',async t=>{
  await click('Save layout')
  await page.getByText('Edit layout').waitFor()
  await page.reload()
- await page.locator('.dashboard__wide').waitFor()
+ await page.locator('[data-col-span="12"]').waitFor()
  assert.deepEqual(await page.locator('.console__tile h2').allTextContents(),['Machines','Job counts','Runs'])
  await click('Maximize Runs')
  await page.keyboard.press('Escape')
@@ -81,7 +81,7 @@ test('accept 500 scoped metrics, reject 501 and unknown fields',async t=>{
  }
  store.close()
  const save=(revision,metrics)=>post('boards/home/layout',{revision,range:15,machine:'',table:false,faults:false,
-  tiles:[{id:crypto.randomUUID(),type:'chart',size:'standard',metrics}]})
+  tiles:[{id:crypto.randomUUID(),type:'chart',x:0,y:0,w:6,h:4,metrics}]})
  assert.equal((await save(0,metrics)).status(),200)
  assert.equal((await save(1,[...metrics,'waiting'])).status(),400)
  assert.equal((await save(1,['unknown'])).status(),400)

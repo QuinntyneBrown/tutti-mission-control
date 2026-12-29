@@ -43,7 +43,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 
 ### Track C — 12-column Live/Review grid and in-place Edit mode (4.0 days)
 
-- [ ] [107 Render the 12-column guttered Live and Review card grid with 1-column mobile collapse](107-twelve-column-live-and-review-grid.md)
+- [x] [107 Render the 12-column guttered Live and Review card grid with 1-column mobile collapse](107-twelve-column-live-and-review-grid.md)
 - [ ] [108 Upgrade 12-column card maximize and restore with focus return](108-twelve-column-maximize-and-restore.md)
 - [ ] [109 Build the sticky in-place Edit toolbar with Add tile, Undo/Redo, Restore all and empty-draft guard](109-in-place-edit-toolbar.md)
 - [ ] [110 Render inert read-only card chrome, 1–12 column ruler, dashed backdrop and delete focus flow](110-inert-card-chrome-and-grid-ruler.md)

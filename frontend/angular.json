@@ -55,6 +55,8 @@
               "../docs/design-system/tokens/tokens.css",
               "../docs/design-system/assets/components.css",
               "../docs/design-system/assets/mission-control.css",
+              "../docs/design-system/assets/layout-editor.css",
+              "../docs/design-system/assets/telemetry.css",
               "../docs/design-system/assets/job-count.css",
               "../docs/design-system/assets/event-log.css",
               "../docs/design-system/assets/wait-evidence.css",

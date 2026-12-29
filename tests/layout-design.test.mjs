@@ -313,6 +313,7 @@ test('In-place Edit layout mocks pass WCAG 2.2 AA axe checks in dark and light t
     for (const theme of ['dark', 'light']) {
       const { page } = await example(t, ref, 1280, theme)
       await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
       const violations = await page.evaluate(async () =>
         (await axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))
           .violations.map((v) => [v.id, v.nodes[0]?.target, v.nodes[0]?.failureSummary])

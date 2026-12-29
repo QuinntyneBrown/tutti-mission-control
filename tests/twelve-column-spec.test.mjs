@@ -58,7 +58,7 @@ test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implemen
   assert.match(row(27), /Shift\+Arrow/)
   assert.match(row(27), /in place|in-place/i)
   assert.match(row(27), /Card settings/i)
-  assert.match(row(27), /\| 80% \|/)
+  assert.match(row(27), /\| 85% \|/)
 
   assert.match(row(30), /12-column/i)
   assert.match(row(30), /in-place Edit mode/i)
@@ -68,7 +68,7 @@ test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implemen
   assert.match(row(30), /undo\/redo/i)
   assert.match(row(30), /Live settings/i)
   assert.match(row(30), /revision conflicts/i)
-  assert.match(row(30), /\| 40% \|/)
+  assert.match(row(30), /\| 55% \|/)
 })
 
 test('Detailed design and diagrams replace the 4-enum modal layout preview with the 12-column in-place model', () => {
