@@ -137,3 +137,6 @@
   .console__shell:has(.live-feed) .console__filters > .feed-indicator,
   .console__shell:has(.live-feed) .console__meta { flex-shrink: 0; }
 }
+
+.feed-indicator [data-feed-utc][hidden],
+.live-feed__back [data-feed-clock][hidden] { display: none; }

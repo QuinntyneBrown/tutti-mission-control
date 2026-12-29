@@ -6,6 +6,8 @@ The owner follows a dashboard across network interruptions. A snapshot pairs cur
 
 ## Description
 
+The connected summary shows the connection label alone on desktop and in the compact phone control. The last successful update is available in connection details in the prototype. The Angular dashboard shows the time during an interruption if it has a successful refresh to report.
+
 **Reconnecting** retains the last successful UTC update and suspends commands. Retry resumes a valid cursor or loads a replacement snapshot. The client checks the authorized subscription and refreshes targets before enabling commands. If Return to live fails, **Refresh failed** keeps the playhead and prior Live filters for another attempt. Session loss instead clears private data and invokes [owner authentication](../../access/authorize-owner/README.md).
 
 The Angular `DashboardFeed` shares a subscription by board, authorized session, selected sources, series and filters. Each tile receives a read-only signal. Closing the last consumer releases the subscription. Switching boards clears prior state.

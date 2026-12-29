@@ -144,11 +144,16 @@
       status.dataset.phase = phase;
       back.dataset.tone = opener.dataset.tone = status.dataset.tone = data.tone;
       find2("[data-feed-connection]").textContent = data.name;
-      find2("[data-feed-clock]").textContent = data.stamp;
+      const showSummaryTime = !data.active && !data.first;
+      const clock = find2("[data-feed-clock]");
+      clock.textContent = data.stamp;
+      clock.hidden = !showSummaryTime;
       shell2.dataset.liveFeed = data.active ? "ready" : "paused";
       status.hidden = !data.title || dismissed;
       find2("[data-feed-name]").textContent = data.name;
-      find2("[data-feed-utc]").textContent = data.stamp;
+      const summaryTime = find2("[data-feed-utc]");
+      summaryTime.textContent = data.stamp;
+      summaryTime.hidden = !showSummaryTime;
       find2("[data-feed-title]").textContent = data.title;
       find2("[data-feed-body]").textContent = data.body;
       find2("[data-feed-full-time]").textContent = (data.first ? "" : "22 Dec 2026 · ") + data.stamp;

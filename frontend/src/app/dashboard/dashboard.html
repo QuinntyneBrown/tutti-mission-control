@@ -29,7 +29,15 @@
     @for(n of [5,15,30];track n){<option [selected]="range()===n" [value]="n">{{n}} min</option>}
   </select>
   @if(selected()){<button class="btn" (click)="selected.set('')">Clear run</button>}
-  <span class="console__meta"><span class="dashboard__feed" [class.dashboard__feed--online]="updated()&&!disconnected()"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-activity"/></svg>{{disconnected()?'Offline':updated()?'Connected':'Loading'}}</span><time class="mono">{{updated().slice(11,19)}} UTC</time></span>
+  <span class="console__meta">
+    <span class="dashboard__feed" [class.dashboard__feed--online]="updated()&&!disconnected()">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-activity"/></svg>
+      {{disconnected()?'Offline':updated()?'Connected':'Loading'}}
+    </span>
+    @if(disconnected() && updated()){
+      <time class="mono" [attr.datetime]="updated()">{{updated().slice(11,19)}} UTC</time>
+    }
+  </span>
   }
   @if(hasJobs()&&hasReports()){
     <label>Count basis

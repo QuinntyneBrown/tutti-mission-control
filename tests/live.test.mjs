@@ -50,6 +50,8 @@ test('resume a scoped cursor and freeze commands during interruption',async t=>{
  await page.clock.install()
  await page.reload()
  await page.getByText('Active 1',{exact:true}).waitFor()
+ const status=page.locator('.console__meta').filter({has:page.locator('.dashboard__feed')})
+ assert.equal((await status.innerText()).trim(),'Connected')
  const feed=url+'/api/boards/home/observations'
  assert.equal((await page.request.get(feed+'?after=wrong.1')).status(),400)
  const delta=await (await page.request.get(feed+'?after=home.3')).json()
@@ -57,9 +59,11 @@ test('resume a scoped cursor and freeze commands during interruption',async t=>{
  await page.route('**/observations**',r=>r.abort(),{times:1})
  await page.clock.fastForward(5100)
  await page.getByText('Reconnecting',{exact:true}).waitFor({timeout:8500})
+ assert.match(await status.innerText(),/Offline\s+\d{2}:\d{2}:\d{2} UTC/)
  assert.ok(await button('New job').isDisabled())
  await click('Retry')
  await page.getByText('Reconnecting',{exact:true}).waitFor({state:'hidden'})
+ assert.equal((await status.innerText()).trim(),'Connected')
  assert.equal(await page.locator('.dashboard__event').count(),5)
 })
 
