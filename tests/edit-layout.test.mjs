@@ -238,3 +238,47 @@ test('East, south and corner resize handles clamp to 2-12 cols and 2+ rows with 
   await page.setViewportSize({width:360,height:800})
   assert.ok(await page.locator('.tile-card__resize--se').first().isHidden())
 })
+
+test('Keyboard Arrow moves, Shift+Arrow resizes, live announcements, theme persistence and WCAG 2.2 AA axe checks',async t=>{
+  const {page,click,button}=await owner(t)
+  await page.setViewportSize({width:1280,height:800})
+  await click('Edit layout')
+  const handle=page.getByRole('button',{name:/^Job counts — move or resize/})
+  await handle.focus()
+
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(()=>document.querySelector('[data-grid-announcement]')?.textContent?.includes('column 2'))
+  assert.match(await page.locator('[data-grid-announcement]').textContent(),/Job counts column 2, row 1, 7×4/)
+  assert.match(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')||''),/^Job counts — move or resize/)
+
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.waitForFunction(()=>document.querySelector('[data-grid-announcement]')?.textContent?.includes('8×4'))
+  assert.match(await page.locator('[data-grid-announcement]').textContent(),/Job counts column 2, row 1, 8×4/)
+
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.waitForFunction(()=>document.querySelector('[data-grid-announcement]')?.textContent?.includes('8×5'))
+
+  // Switch theme preserves draft, undo stack and active editing state
+  await page.getByRole('button',{name:'Switch theme'}).first().click()
+  await page.locator('.console[data-theme="light"]').waitFor()
+  assert.ok(await page.locator('[data-edit-toolbar="true"]').isVisible())
+  assert.ok(await button('Undo').isEnabled())
+  assert.match(await page.locator('[data-grid-announcement]').textContent(),/8×5/)
+
+  // WCAG 2.2 AA axe scan across widths and themes in Edit mode
+  await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'})
+  for(const [width,theme] of [[320,'light'],[768,'dark'],[1280,'light'],[1280,'dark']]){
+    await page.setViewportSize({width,height:800})
+    if((await page.locator('.console').getAttribute('data-theme'))!==theme){
+      await page.getByRole('button',{name:'Switch theme'}).first().click()
+      await page.locator(`.console[data-theme="${theme}"]`).waitFor()
+      await page.waitForTimeout(250)
+    }
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+    const violations=await page.evaluate(async()=>{
+      const res=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
+      return res.violations.map(v=>[v.id,v.nodes[0]?.target,v.nodes[0]?.failureSummary])
+    })
+    assert.deepEqual(violations,[],`Edit mode ${width}px (${theme}) axe violations`)
+  }
+})

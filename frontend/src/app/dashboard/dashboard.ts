@@ -129,6 +129,29 @@ export class Dashboard {
     }
     this.restore();
   }
+  readonly announcement = signal('');
+  onHandleKey(event: KeyboardEvent, tile: Tile) {
+    if (!this.editing()) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    let { x, y, w, h } = tile;
+    if (event.shiftKey) {
+      if (event.key === 'ArrowRight') w = Math.min(12 - x, w + 1);
+      else if (event.key === 'ArrowLeft') w = Math.max(2, w - 1);
+      else if (event.key === 'ArrowDown') h = h + 1;
+      else if (event.key === 'ArrowUp') h = Math.max(2, h - 1);
+    } else {
+      if (event.key === 'ArrowRight') x = Math.min(12 - w, x + 1);
+      else if (event.key === 'ArrowLeft') x = Math.max(0, x - 1);
+      else if (event.key === 'ArrowDown') y = y + 1;
+      else if (event.key === 'ArrowUp') y = Math.max(0, y - 1);
+    }
+    if (x === tile.x && y === tile.y && w === tile.w && h === tile.h) return;
+    const next = this.tiles().map(t => t.id === tile.id ? clampRect({ ...t, x, y, w, h }) : t);
+    this.commitTiles(sortReadingOrder(resolveCollisions(next, tile.id)));
+    this.announcement.set(`${this.label(tile)} column ${x + 1}, row ${y + 1}, ${w}×${h}`);
+    requestAnimationFrame(() => document.getElementById('handle-' + tile.id)?.focus());
+  }
   readonly tileDefinitions = computed(() => [...this.registry.entries.values()]);
   readonly columns = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   readonly backdropCells = computed(() => {

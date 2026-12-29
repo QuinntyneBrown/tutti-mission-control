@@ -84,6 +84,7 @@
       </div>
     }
     <div class="console__tiles tile-grid" #tileGrid [attr.data-editing]="editing()?'true':null" [attr.data-maximized]="maximized()||null">
+      <span class="sr-only" data-grid-announcement="true" role="status">{{announcement()}}</span>
       @if(interaction();as active){
         <div class="tile-grid__ghost" aria-hidden="true"
           [style.--col-start]="active.previewRect.x+1"
@@ -107,6 +108,7 @@
           <div class="tile-card__chrome">
             <button type="button" class="tile-card__handle" [id]="'handle-'+tile.id"
               (pointerdown)="startInteraction($event,tile,'move')"
+              (keydown)="onHandleKey($event,tile)"
               [attr.aria-label]="label(tile)+' — move or resize (column '+(tile.x+1)+', row '+(tile.y+1)+', '+tile.w+'×'+tile.h+'). Arrow keys move, Shift+Arrow resizes.'">
               <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
                 <circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/>
