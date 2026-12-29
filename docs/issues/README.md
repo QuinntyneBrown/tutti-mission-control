@@ -127,3 +127,4 @@
 - [120 Compute playhead-clipped 1-minute and 5-minute summaries and source intersection for MetricTile](120-metric-tile-downsampling-and-source-scoping.md)
 - [121 Render custom titles, telemetry Table/List views and collapsible Sources breakdown in MetricTile](121-metric-tile-table-list-and-sources-view.md)
 - [122 Align the Angular console with the existing mocks](122-visual-alignment.md)
+- [123 Show a trash can icon on dashboard cards](123-card-delete-icon.md)

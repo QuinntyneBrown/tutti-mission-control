@@ -131,8 +131,8 @@
             <div class="tile-card__actions">
               <button type="button" class="btn btn--sm btn--ghost" [id]="'settings-'+tile.id"
                 [attr.aria-label]="'Settings for '+label(tile)" (click)="openSettings(tile)">Settings</button>
-              <button type="button" class="btn btn--sm btn--ghost"
-                [attr.aria-label]="'Delete '+label(tile)" (click)="remove(tile.id)">Delete</button>
+              <button type="button" class="btn btn--sm btn--ghost btn--icon"
+                [attr.aria-label]="'Delete '+label(tile)" (click)="remove(tile.id)"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-trash-2"/></svg></button>
             </div>
           </div>
         }@else{

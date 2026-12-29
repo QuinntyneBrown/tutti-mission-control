@@ -11,6 +11,12 @@ test('Edit toolbar adds duplicate registered tiles, supports Undo/Redo, guards e
   await page.locator('[data-edit-toolbar="true"]').waitFor()
   assert.equal(await page.locator('.edit-toolbar__badge').textContent(),'Edit mode')
   assert.equal(await page.locator('.edit-toolbar__grid-tag').textContent(),'12×∞')
+  for (const action of await page.locator('.tile-card__actions').all()) {
+    const remove = action.getByRole('button', { name: /^Delete / });
+    assert.equal((await remove.textContent()).trim(), '');
+    assert.equal(await remove.locator('svg[aria-hidden=true] use[href="#mc-trash-2"]').count(), 1);
+  }
+  assert.equal(await page.locator('symbol[id=mc-trash-2]').count(), 1);
   assert.ok(await button('Undo').isDisabled())
   assert.ok(await button('Redo').isDisabled())
 
@@ -380,7 +386,7 @@ test('Revision conflict (409) offers Load saved version and Keep my draft; trans
   await click('Save layout')
   await page.locator('.layout-notice').waitFor()
   await page.reload()
-  assert.equal(await page.locator('.tile-grid__cell').count(),3)
+  await page.waitForFunction(() => document.querySelectorAll('.tile-grid__cell').length === 3)
 
   // Trigger a second conflict and choose Load saved version
   await click('Edit layout')
