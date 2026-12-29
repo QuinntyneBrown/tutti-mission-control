@@ -3,6 +3,7 @@ import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
 import {TileContext} from './tile-context';
+import { CardSettingsModal } from './card-settings-modal';
 import { LiveSettingsDiff } from './live-settings-diff';
 import { GridInteraction } from './grid-interaction';
 import { InPlaceEditToolbar } from './in-place-edit-toolbar';
@@ -22,7 +23,7 @@ import {Machine} from '../workspace/machine';
 import {Sample} from './sample';
 
 @Component({
-  imports:[EventLog,JobCounts,FactoryPeers,NgComponentOutlet,InPlaceEditToolbar],
+  imports:[EventLog,JobCounts,FactoryPeers,NgComponentOutlet,InPlaceEditToolbar,CardSettingsModal],
   selector:'app-dashboard',
   host:{
     '(document:keydown.escape)':'onEscape()',
@@ -35,6 +36,35 @@ import {Sample} from './sample';
 })
 export class Dashboard {
   configuring=signal('');
+  readonly themeChange = output<void>();
+  readonly settingsTile = computed(() => this.tiles().find(t => t.id === this.configuring()) ?? null);
+  readonly settingsEntry = computed(() => {
+    const t = this.settingsTile();
+    return t ? (this.registry.entries.get(t.type) ?? null) : null;
+  });
+  readonly settingsTypeLabel = computed(() => {
+    const t = this.settingsTile();
+    if (!t) return '';
+    return this.names[t.type] ?? this.registry.entries.get(t.type)?.label ?? t.type;
+  });
+  openSettings(tile: Tile) {
+    this.configuring.set(tile.id);
+  }
+  applyCardSettings(updated: Tile) {
+    const next = this.tiles().map(t => t.id === updated.id ? clampRect(updated) : t);
+    this.commitTiles(sortReadingOrder(resolveCollisions(next, updated.id)));
+    this.configuring.set('');
+    this.notice.set('Card settings updated.');
+    requestAnimationFrame(() => document.getElementById('settings-' + updated.id)?.focus());
+  }
+  closeSettings(tileId: string) {
+    this.configuring.set('');
+    if (tileId) requestAnimationFrame(() => document.getElementById('settings-' + tileId)?.focus());
+  }
+  deleteFromSettings(tileId: string) {
+    this.configuring.set('');
+    this.remove(tileId);
+  }
   draft=signal<string[]>([]);
   options=computed(()=>['active','waiting',...this.machines().flatMap(m=>['active:'+m.id,'waiting:'+m.id])]);
   configure(tile:Tile){this.draft.set([...(tile.metrics??[])]);this.configuring.set(tile.id)}

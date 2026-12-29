@@ -127,24 +127,12 @@
             <span class="tile-card__size">{{tile.w}}×{{tile.h}}</span>
             <span class="tile-card__readonly">Read-only</span>
             <div class="tile-card__actions">
-              @if(registry.entries.has(tile.type)){
-                <button type="button" class="btn btn--sm btn--ghost" [id]="'settings-'+tile.id"
-                  [attr.aria-label]="'Settings for '+label(tile)" (click)="configure(tile)">Settings</button>
-              }
+              <button type="button" class="btn btn--sm btn--ghost" [id]="'settings-'+tile.id"
+                [attr.aria-label]="'Settings for '+label(tile)" (click)="openSettings(tile)">Settings</button>
               <button type="button" class="btn btn--sm btn--ghost"
                 [attr.aria-label]="'Delete '+label(tile)" (click)="remove(tile.id)">Delete</button>
             </div>
           </div>
-          @if(configuring()===tile.id && registry.entries.has(tile.type)){
-            <fieldset class="dashboard__settings"><legend>Metrics in selection order</legend>
-              @for(metric of options();track metric){
-                <label class="choice"><input type="checkbox" [checked]="draft().includes(metric)" #check
-                  (change)="toggleMetric(metric,check.checked)">{{metric==='active'?'Active jobs':metric==='waiting'?'Waiting jobs':metric}}</label>
-              }
-              <p>{{draft().join(' · ')}}</p>
-              <button type="button" class="btn" (click)="applyMetrics(tile)">Apply metrics</button>
-            </fieldset>
-          }
         }@else{
           <div class="tile-grid__focus">
             <button class="btn btn--sm btn--icon btn--ghost" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+label(tile)"
@@ -154,7 +142,7 @@
         <section class="console__tile" [inert]="editing()">
         @switch(tile.type){
         @case('counts'){
-          <app-job-counts [history]="history()" [event]="chosen()" [jump]="jump()" [scope]="countScope()" [machines]="machines()"
+          <app-job-counts [heading]="tile.title||'Job counts'" [history]="history()" [event]="chosen()" [jump]="jump()" [scope]="countScope()" [machines]="machines()"
             [loaded]="!!updated()||!!review.interval()" [(table)]="table"/>
         }
         @case('machines'){
@@ -179,7 +167,7 @@
         }@empty{<p class="empty">No runs</p>}
         }
         @case('events'){
-          <app-event-log [events]="events()" [selected]="chosen()" [faults]="faults()" [command]="command()" [jump]="jump()"
+          <app-event-log [heading]="tile.title||'Events'" [events]="events()" [selected]="chosen()" [faults]="faults()" [command]="command()" [jump]="jump()"
             [message]="eventMessage()" (clear)="delivery.set(null)" (toggle)="toggleFaults()" (select)="choose($event)" (locate)="locate($event)"/>
         }
         @default{
@@ -220,3 +208,12 @@
   } @else { <p>Machine no longer available</p> }
   <button class="btn" (click)="details.close()">Close</button>
 </dialog>
+<app-card-settings-modal
+  [tile]="settingsTile()"
+  [typeLabel]="settingsTypeLabel()"
+  [entry]="settingsEntry()"
+  [metricOptions]="options()"
+  (apply)="applyCardSettings($event)"
+  (remove)="deleteFromSettings($event)"
+  (closed)="closeSettings($event)"
+  (themeChange)="themeChange.emit()"/>

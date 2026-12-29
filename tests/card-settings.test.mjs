@@ -1,0 +1,82 @@
+// Acceptance Test
+// Traces to: L2-006 AC1, AC10-11, AC17-18, L2-016 AC4, AC6
+// Description: Focused Card settings modal edits card title, 12-column geometry, quick width presets and deletion with short-screen focus safety, Escape return and WCAG 2.2 AA compliance.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {owner} from './server.mjs'
+
+test('Card settings modal validates title, applies geometry/presets, supports Delete card, Escape focus return and theme persistence',async t=>{
+  const {page,click}=await owner(t)
+  await page.setViewportSize({width:320,height:568})
+  await click('Edit layout')
+  await click('Settings for Job counts')
+  const modal=page.locator('[data-card-settings-modal="true"]')
+  await modal.waitFor()
+
+  // Blank title validation shows aria-invalid and error inside visible body
+  const title=modal.getByLabel('Card title')
+  await title.fill('')
+  await modal.getByText('Enter a title before applying changes.').waitFor()
+  assert.equal(await title.getAttribute('aria-invalid'),'true')
+  const errBox=await modal.getByText('Enter a title before applying changes.').evaluate(el=>{
+    const body=el.closest('.dialog__body').getBoundingClientRect()
+    const r=el.getBoundingClientRect()
+    return {top:r.top,bottom:r.bottom,bodyTop:body.top,bodyBottom:body.bottom}
+  })
+  assert.ok(errBox.top>=errBox.bodyTop-1 && errBox.bottom<=errBox.bodyBottom+1,`error clipped: ${JSON.stringify(errBox)}`)
+
+  // Type valid title, toggle theme inside modal -> edits preserved
+  await title.fill('Live queue')
+  await modal.getByRole('button',{name:'Switch theme'}).click()
+  await page.locator('.console[data-theme="light"]').waitFor()
+  assert.equal(await title.inputValue(),'Live queue')
+
+  // Escape discards edits and returns focus to card's Settings button
+  await page.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Settings for Job counts')
+
+  // Reopen, edit title + geometry + quick width preset 12 (Full), Apply, Save, reload
+  await page.setViewportSize({width:1280,height:800})
+  await click('Settings for Job counts')
+  await modal.waitFor()
+  await modal.getByLabel('Card title').fill('Live queue')
+  await modal.getByLabel('Row (1+)').fill('2')
+  await modal.getByRole('button',{name:'12 (Full)',exact:true}).click()
+  await modal.locator('.card-settings__presets button[aria-pressed="true"]',{hasText:'12 (Full)'}).waitFor()
+  await modal.getByRole('button',{name:'Apply',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+  await page.locator('.tile-card__title',{hasText:'Live queue'}).waitFor()
+
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  await page.locator('.tile-grid__cell[data-col-span="12"]').waitFor()
+  assert.match(await page.locator('.tile-grid__cell[data-col-span="12"] h2').textContent(),/Live queue/)
+
+  // Delete card from modal footer
+  await click('Edit layout')
+  await click('Settings for Events')
+  await modal.waitFor()
+  await modal.getByRole('button',{name:'Delete card',exact:true}).click()
+  await modal.waitFor({state:'hidden'})
+  await page.waitForFunction(()=>document.querySelectorAll('.tile-grid__cell').length===3)
+
+  // WCAG 2.2 AA axe scan across phone, tablet and desktop in both themes
+  await click('Settings for Live queue')
+  await modal.waitFor()
+  await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'})
+  for(const [width,height,theme] of [[320,568,'light'],[768,1024,'dark'],[1280,800,'light'],[1280,800,'dark']]){
+    await page.setViewportSize({width,height})
+    if((await page.locator('.console').getAttribute('data-theme'))!==theme){
+      await modal.getByRole('button',{name:'Switch theme'}).click()
+      await page.locator(`.console[data-theme="${theme}"]`).waitFor()
+      await page.waitForTimeout(250)
+    }
+    const violations=await page.evaluate(async()=>{
+      const res=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
+      return res.violations.map(v=>[v.id,v.nodes[0]?.target,v.nodes[0]?.failureSummary])
+    })
+    assert.deepEqual(violations,[],`Card settings ${width}x${height} (${theme}) axe violations`)
+  }
+})

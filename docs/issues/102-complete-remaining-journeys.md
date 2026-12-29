@@ -55,7 +55,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 
 ### Track D — Card settings modal and telemetry tile upgrades (2.45 days)
 
-- [ ] [116 Create focused Card settings modal with title, 12-column geometry, quick width presets and delete](116-card-settings-modal-title-and-geometry.md)
+- [x] [116 Create focused Card settings modal with title, 12-column geometry, quick width presets and delete](116-card-settings-modal-title-and-geometry.md)
 - [ ] [117 Add Events filter settings and unavailable-tile replacement to Card settings](117-card-settings-events-and-unavailable-repair.md)
 - [ ] [118 Add telemetry series editor (presentation, source, interval, ordered metrics and live preview) to Card settings](118-card-settings-telemetry-series-and-preview.md)
 - [ ] [119 Enforce the 500-identifier budget with field errors and previous-selection recovery in Card settings](119-card-settings-identifier-budget-and-recovery.md)

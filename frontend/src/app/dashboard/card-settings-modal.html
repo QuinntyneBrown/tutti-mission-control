@@ -1,0 +1,74 @@
+<dialog #dialog appDialogFocus [class.dialog]="!!tile()" [class.dialog--lg]="!!tile()" class="console__dialog" data-card-settings-modal="true"
+  aria-labelledby="card-settings-title" (cancel)="$event.preventDefault(); cancelEdit()">
+  @if(tile(); as current){
+    <section class="dialog__panel dialog__panel--lg">
+      <div class="dialog__header">
+        <h2 id="card-settings-title" class="dialog__title">Card settings · {{typeLabel()}}</h2>
+        <button type="button" class="btn btn--ghost btn--icon" aria-label="Switch theme" (click)="themeChange.emit()">◐</button>
+        <button type="button" class="dialog__close" aria-label="Close" (click)="cancelEdit()">×</button>
+      </div>
+      <div class="dialog__body form">
+        <div class="card-settings">
+          <div class="layout-editor__field">
+            <label for="card-settings-title-input">Card title</label>
+            <input id="card-settings-title-input" class="input input--sm" maxlength="42"
+              [value]="titleDraft()" #titleInput (input)="titleDraft.set(titleInput.value)"
+              [attr.aria-invalid]="titleInvalid() ? 'true' : null"
+              aria-describedby="card-title-note">
+            @if(titleInvalid()){
+              <p id="card-title-note" class="layout-editor__hint" data-invalid="true" role="alert">Enter a title before applying changes.</p>
+            }@else{
+              <p id="card-title-note" class="layout-editor__hint">{{titleDraft().length}} / 42 characters</p>
+            }
+          </div>
+
+          <div class="card-settings__geometry">
+            <label class="layout-editor__field"><span>Column (1–12)</span>
+              <input type="number" min="1" max="12" class="input input--sm" [value]="colDraft()" #colInput (input)="colDraft.set(+colInput.value || 1)">
+            </label>
+            <label class="layout-editor__field"><span>Row (1+)</span>
+              <input type="number" min="1" max="200" class="input input--sm" [value]="rowDraft()" #rowInput (input)="rowDraft.set(+rowInput.value || 1)">
+            </label>
+            <label class="layout-editor__field"><span>Width (2–12)</span>
+              <input type="number" min="2" max="12" class="input input--sm" [value]="wDraft()" #wInput (input)="wDraft.set(+wInput.value || 2)">
+            </label>
+            <label class="layout-editor__field"><span>Height (2+)</span>
+              <input type="number" min="2" max="40" class="input input--sm" [value]="hDraft()" #hInput (input)="hDraft.set(+hInput.value || 2)">
+            </label>
+          </div>
+
+          <div class="card-settings__presets" role="group" aria-label="Quick width presets">
+            <span class="text-caption">Quick width:</span>
+            @for(preset of presets; track preset){
+              <button type="button" class="btn btn--sm" [attr.aria-pressed]="wDraft() === preset" (click)="selectPreset(preset)">
+                {{preset === 12 ? '12 (Full)' : preset}}
+              </button>
+            }
+          </div>
+
+          @if(isTelemetry()){
+            <fieldset class="series-editor__metrics">
+              <legend>Metrics in selection order</legend>
+              @for(metric of metricOptions(); track metric){
+                <label class="choice">
+                  <input type="checkbox" [checked]="metricsDraft().includes(metric)" #check
+                    (change)="toggleMetric(metric, check.checked)">
+                  {{metric === 'active' ? 'Active jobs' : metric === 'waiting' ? 'Waiting jobs' : metric}}
+                </label>
+              }
+            </fieldset>
+          }
+
+          @if(error()){
+            <p class="series-editor__issue" role="alert">{{error()}}</p>
+          }
+        </div>
+      </div>
+      <div class="dialog__footer">
+        <button type="button" class="btn btn--ghost card-settings__footer-delete" (click)="onDelete()">Delete card</button>
+        <button type="button" class="btn btn--ghost" (click)="cancelEdit()">Cancel</button>
+        <button type="button" class="btn btn--primary" (click)="onApply()">Apply</button>
+      </div>
+    </section>
+  }
+</dialog>

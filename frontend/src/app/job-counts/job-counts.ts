@@ -19,6 +19,7 @@ export class JobCounts {
   readonly event = input<Sample>();
   readonly axis = viewChild<ElementRef<HTMLElement>>('axis');
   readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+  readonly heading = input('Job counts');
   readonly scope = input.required<string>();
   readonly machines = input.required<Machine[]>();
   readonly loaded = input.required<boolean>();

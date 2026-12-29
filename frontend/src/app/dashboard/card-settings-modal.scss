@@ -1,0 +1,12 @@
+:host {
+  display: contents;
+}
+dialog:not([open]) {
+  display: none;
+}
+.dialog__panel {
+  animation: none;
+}
+.dialog__header .dialog__title {
+  flex: 1;
+}

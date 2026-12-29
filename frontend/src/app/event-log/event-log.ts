@@ -10,6 +10,7 @@ import {Sample} from '../dashboard/sample';
   templateUrl: './event-log.html',
 })
 export class EventLog {
+  readonly heading = input('Events');
   readonly events = input.required<Sample[]>();
   readonly selected = input<Sample>();
   readonly command = input.required<string>();
