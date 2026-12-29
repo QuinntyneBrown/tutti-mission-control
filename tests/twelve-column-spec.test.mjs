@@ -51,7 +51,7 @@ test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implemen
   assert.match(row(7), /500/)
   assert.match(row(7), /unavailable/i)
   assert.match(row(7), /12-column/i)
-  assert.match(row(7), /\| 90% \|/)
+  assert.match(row(7), /\| 95% \|/)
 
   assert.match(row(27), /in-place|keyboard|resize|move/i)
   assert.match(row(27), /768/)
