@@ -162,6 +162,14 @@
   color: var(--color-fg-muted);
 }
 
+.edit-toolbar__status:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* 1-12 column ruler, dashed cell backdrop and snap-target ghost */
 .tile-grid-ruler {
   display: grid;

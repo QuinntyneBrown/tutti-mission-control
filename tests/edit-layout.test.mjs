@@ -20,6 +20,9 @@ test('Edit toolbar adds duplicate registered tiles, supports Undo/Redo, guards e
     assert.equal(await remove.locator('svg[aria-hidden=true] use[href="#mc-trash-2"]').count(), 1);
   }
   assert.equal(await page.locator('symbol[id=mc-trash-2]').count(), 1);
+  const idleStatus = toolbar.locator('.edit-toolbar__status')
+  assert.equal((await idleStatus.textContent()).trim(), '')
+  assert.ok((await idleStatus.boundingBox()).height <= 1)
   assert.ok(await button('Undo').isDisabled())
   assert.ok(await button('Redo').isDisabled())
 
@@ -60,6 +63,12 @@ test('Edit toolbar adds duplicate registered tiles, supports Undo/Redo, guards e
   // Cancel discards draft
   await click('Cancel')
   await expectTiles(6)
+  await click('Edit layout')
+  await idleStatus.waitFor({state:'attached'})
+  assert.equal((await idleStatus.textContent()).trim(), '')
+  await click('Restore all tiles')
+  await idleStatus.filter({hasText:'Restored four default tiles'}).waitFor()
+  await click('Cancel')
 })
 
 test('Editing layout during Review keeps work submission, machine admin and board switching disabled',async t=>{
@@ -81,6 +90,7 @@ test('Editing layout during Review keeps work submission, machine admin and boar
   await click('Edit layout')
   await page.locator('[data-edit-toolbar="true"]').waitFor()
   assert.match(await page.locator('[data-layout-context="true"]').textContent(),/Review/)
+  assert.equal((await page.locator('.edit-toolbar__status').textContent()).trim(), '')
   assert.equal(await button('New job').count(),0)
   assert.equal(await button('Run workflow').count(),0)
   assert.equal(await button('Machines').count(),0)

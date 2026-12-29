@@ -333,7 +333,7 @@ export class Dashboard {
     this.historyTick.update(n=>n+1);
     this.editing.set(true);
     this.maximized.set('');
-    this.notice.set('Editing layout');
+    this.notice.set('');
   }
   cancel(){this.interaction.set(null);this.saveProblem.set('');this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
   async save(){

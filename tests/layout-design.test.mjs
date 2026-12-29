@@ -41,6 +41,7 @@ test('Edit layout transitions Live in place into inert read-only cards with tool
   assert.doesNotMatch(await page.locator('[data-edit-toolbar]').innerText(), /12\s*×\s*∞/)
   assert.equal(await page.locator('.tile-grid-ruler > span').count(), 12)
   assert.equal(await page.locator('.tile-grid-backdrop').count(), 1)
+  assert.equal((await page.locator('[data-layout-status]').textContent()).trim(), '')
 
   // Every card body is inert while edit chrome is active
   const inertCount = await page.locator('[data-tile-id] > section.console__tile[inert]').count()

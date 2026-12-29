@@ -26,7 +26,7 @@
         [disabled]="saving() || !tileCount()" (click)="save.emit()">Save layout</button>
     </div>
   </div>
-  <div class="edit-toolbar__status" role="status">{{status() || 'Cards are read-only while editing. Drag a card handle or use arrow keys to move, Shift+Arrow to resize.'}}</div>
+  <div class="edit-toolbar__status" role="status">{{status()}}</div>
   @if(problem()){
     <div class="layout-editor__problem" role="alert">
       @if(problem() === 'conflict'){

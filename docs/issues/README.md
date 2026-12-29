@@ -131,3 +131,4 @@
 - [124 Rename any board, including the default board](124-rename-boards.md)
 - [125 Remove the 12×∞ badge from the Edit layout toolbar](125-remove-grid-badge.md)
 - [126 Remove size and Read-only captions from dashboard cards](126-remove-card-captions.md)
+- [127 Remove the Editing layout caption](127-remove-editing-layout-notice.md)
