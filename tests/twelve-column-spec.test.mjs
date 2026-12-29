@@ -58,7 +58,7 @@ test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implemen
   assert.match(row(27), /Shift\+Arrow/)
   assert.match(row(27), /in place|in-place/i)
   assert.match(row(27), /Card settings/i)
-  assert.match(row(27), /\| 70% \|/)
+  assert.match(row(27), /\| 80% \|/)
 
   assert.match(row(30), /12-column/i)
   assert.match(row(30), /in-place Edit mode/i)

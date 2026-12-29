@@ -34,7 +34,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 ### Track A — Independent quick wins (0.9 day)
 
 - [x] [103 Keep the selected Job counts table reading visible across resizes and keyboard navigation](103-job-counts-table-reading-visibility.md)
-- [ ] [104 Keep focused and invalid fields visible above dialog footers on short screens](104-dialog-focus-visibility-on-short-screens.md)
+- [x] [104 Keep focused and invalid fields visible above dialog footers on short screens](104-dialog-focus-visibility-on-short-screens.md)
 
 ### Track B — Backend contract and pure geometry engine (0.9 day)
 

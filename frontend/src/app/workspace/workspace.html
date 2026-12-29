@@ -50,7 +50,7 @@
   }
 }
 @if(error()&&!modal()){<p role="alert">{{error()}}</p><button class="btn" (click)="init()">Retry</button>}
-<dialog #dialog [class.dialog--lg]="modal()==='New job'" [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">
+<dialog #dialog appDialogFocus [class.dialog--lg]="modal()==='New job'" [class.dialog]="modal()!==''" aria-labelledby="title" (cancel)="close()">
   <section class="dialog__panel" [class.dialog__panel--lg]="modal()==='New job'">
     <div class="dialog__header"><h2 id="title" class="dialog__title">{{modal()}}</h2>
       <button class="btn btn--ghost btn--icon" aria-label="Switch theme" (click)="themeChange.emit()">◐</button>
@@ -86,10 +86,10 @@
         <button class="btn btn--primary" (click)="follow(saved.itemId)">Follow run</button>
       }
       @if(modal()==='New issue'){
-        <label class="field">Title<input class="input" #heading (input)="title.set(heading.value)" required></label>
-        @if(title()&&!title().trim()){<p role="alert">Enter a title</p>}
-        <label class="field">Description<textarea #body class="textarea" (input)="description.set(body.value)" required></textarea></label>
-        @if(description()&&!description().trim()){<p role="alert">Enter a description</p>}
+        <label class="field">Title<input class="input" #heading (input)="title.set(heading.value)" [attr.aria-invalid]="title()&&!title().trim()?'true':null" [attr.aria-describedby]="title()&&!title().trim()?'issue-title-error':null" required></label>
+        @if(title()&&!title().trim()){<p id="issue-title-error" role="alert">Enter a title</p>}
+        <label class="field">Description<textarea #body class="textarea" (input)="description.set(body.value)" [attr.aria-invalid]="description()&&!description().trim()?'true':null" [attr.aria-describedby]="description()&&!description().trim()?'issue-description-error':null" required></textarea></label>
+        @if(description()&&!description().trim()){<p id="issue-description-error" role="alert">Enter a description</p>}
         <button class="btn btn--primary" [disabled]="blocked()||busy()||!title().trim()||!description().trim()" (click)="saveDraft()">Save to Backlog</button>
       }
       @if(modal()==='Issue details'){
@@ -177,9 +177,9 @@
             }
           }
         </select></label>
-        <label class="field">Start (UTC)<input class="input" #from [value]="start()" (input)="start.set(from.value)"></label>
-        <label class="field">End (UTC)<input class="input" #until [value]="end()" (input)="end.set(until.value)"></label>
-        @if(review.error()){<p role="alert">{{review.error()}}</p>}
+        <label class="field">Start (UTC)<input class="input" #from [value]="start()" (input)="start.set(from.value)" [attr.aria-invalid]="review.error()?'true':null" [attr.aria-describedby]="review.error()?'interval-error':null"></label>
+        <label class="field">End (UTC)<input class="input" #until [value]="end()" (input)="end.set(until.value)" [attr.aria-invalid]="review.error()?'true':null" [attr.aria-describedby]="review.error()?'interval-error':null"></label>
+        @if(review.error()){<p id="interval-error" role="alert">{{review.error()}}</p>}
         <button class="btn" [disabled]="review.loading()" (click)="loadInterval()">{{review.loading()?'Loading':'Load interval'}}</button>
       }
       @if(error()){<p role="alert">{{error()}}</p>}

@@ -1,3 +1,4 @@
+import {DialogFocus} from '../dialog-focus';
 import {localAcceptance} from './local-acceptance';
 import {WaitEvidence} from '../wait-evidence/wait-evidence';
 import {FactoryOverview} from '../factory-overview/factory-overview';
@@ -16,7 +17,7 @@ import { Component, computed, inject,output,signal,viewChild,ElementRef,DestroyR
 
 @Component({
   selector: "app-workspace",
-  imports: [WaitEvidence,FactoryOverview,FactoryPeers,Dashboard,NgTemplateOutlet],
+  imports: [WaitEvidence,FactoryOverview,FactoryPeers,Dashboard,NgTemplateOutlet,DialogFocus],
   providers:[Review],
   templateUrl: "./workspace.html",
   styleUrl: "./workspace.scss",
@@ -43,6 +44,8 @@ export class Workspace {
     if(await this.review.load({board:this.board()!.id,start:Date.parse(this.start()),end:Date.parse(this.end()),
         machine:this.intervalMachine(),run:this.intervalRun()})){
       this.generation++;this.view.set('Live');this.close();
+    }else{
+      requestAnimationFrame(()=>this.dialogFocus()?.reveal());
     }
   }
   disconnected=signal(false);
@@ -126,6 +129,7 @@ export class Workspace {
   modal=signal('');
   error=signal('');
   dialog=viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  dialogFocus=viewChild(DialogFocus);
   private generation=0;
 
   constructor(){
@@ -200,6 +204,7 @@ export class Workspace {
     this.retry.set(false);this.conflict.set(false);this.receipt.set(null);
     this.error.set(''); this.modal.set(title);
     this.dialog().nativeElement.showModal();
+    requestAnimationFrame(()=>this.dialogFocus()?.focusInitial());
   }
   close(){
     this.inspection++;this.runArchive.set([]);this.readingHistory.set(false);
