@@ -1,6 +1,6 @@
 # 105 — Persist 12-column (x, y, w, h) geometry, card metadata and run filter in the layout API
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 0.5 day
+**Status:** Completed · **Type:** Slice · **Journey:** J02 · **Effort:** 0.5 day
 
 ## Goal
 
@@ -22,14 +22,14 @@ Persist and validate explicit 12-column `(x, y, w, h)` tile geometry, custom car
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated — N/A (already aligned in issues 096 and 100)
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — N/A (backend API contract, no UI change)
-- [ ] 4. HTML mocks match the design (UI) — N/A (backend API contract, no UI change)
-- [ ] 5. Design system updated (UI) — N/A (backend API contract, no UI change)
-- [ ] 6. Detailed design written — N/A (already aligned in issue 100)
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — N/A (already aligned in issues 096 and 100)
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A (backend API contract, no UI change)
+- [x] 4. HTML mocks match the design (UI) — N/A (backend API contract, no UI change)
+- [x] 5. Design system updated (UI) — N/A (backend API contract, no UI change)
+- [x] 6. Detailed design written — N/A (already aligned in issue 100)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

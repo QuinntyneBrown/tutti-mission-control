@@ -38,7 +38,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 
 ### Track B — Backend contract and pure geometry engine (0.9 day)
 
-- [ ] [105 Persist 12-column (x, y, w, h) geometry, card metadata and run filter in the layout API](105-layout-api-twelve-column-schema.md)
+- [x] [105 Persist 12-column (x, y, w, h) geometry, card metadata and run filter in the layout API](105-layout-api-twelve-column-schema.md)
 - [ ] [106 Implement the 12-column grid geometry, collision reflow and undo/redo engine](106-twelve-column-grid-geometry-engine.md)
 
 ### Track C — 12-column Live/Review grid and in-place Edit mode (4.0 days)
