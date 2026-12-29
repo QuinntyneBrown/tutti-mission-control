@@ -3,7 +3,7 @@
 // Description: Render Live and Review cards on the 12-column guttered grid from 768 px and collapse to 1 column below 768 px without overwriting saved coordinates.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {owner} from './server.mjs'
+import {owner,pair} from './server.mjs'
 
 test('Live renders default 12-column guttered card grid from 768 px and stacks to 1 column below without losing coordinates',async t=>{
   const {page}=await owner(t)
@@ -72,4 +72,46 @@ test('Live renders default 12-column guttered card grid from 768 px and stacks t
   const restored=await gridInfo()
   assert.equal(restored.templateColumns,12)
   assert.ok(Math.abs(restored.cells[0].y-restored.cells[1].y)<=2)
+})
+
+test('Maximize expands one card across the 12-column grid in Live and Review and restores trigger focus without writes',async t=>{
+  const host=await owner(t), m=await pair(host)
+  await m.send('advertise',{name:'Worker',jobs:true,reachable:true})
+  const {itemId}=await (await host.post('boards/home/jobs',{submissionId:'max-1',prompt:'Deploy'})).json()
+  await m.send('claim',{requestId:'max-c'})
+  const now=Date.now()
+  await m.send('observe',{source:m.id,id:'max-o',run:itemId,job:'j1',at:new Date(now-10000).toISOString(),key:'state',value:{status:'Running'}})
+  const {page,click}=host
+  await page.reload()
+  await page.locator('.tile-grid__cell').first().waitFor()
+  const writes=[]
+  page.on('request',req=>{if(req.method()==='POST'&&req.url().includes('/layout'))writes.push(req.url())})
+
+  // Live maximize and Escape restore
+  await click('Maximize Job counts')
+  const focusedCell=page.locator('.tile-grid__cell[data-focused="true"]')
+  await focusedCell.waitFor()
+  assert.ok(await page.locator('.tile-grid').getAttribute('data-maximized'))
+  assert.equal(await page.locator('.tile-grid__cell:visible').count(),1)
+  await page.keyboard.press('Escape')
+  await page.locator('.tile-grid__cell[data-focused="true"]').waitFor({state:'detached'})
+  assert.equal(await page.locator('.tile-grid').getAttribute('data-maximized'),null)
+  assert.equal(await page.locator('.tile-grid__cell:visible').count(),4)
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Maximize Job counts')
+
+  // Review maximize preserves playhead and restores on button click
+  await click('Review interval')
+  await page.getByRole('dialog').getByRole('combobox',{name:'Machine'}).selectOption(m.id)
+  await page.getByLabel('Start (UTC)').fill(new Date(now-200000).toISOString())
+  await page.getByLabel('End (UTC)').fill(new Date(now).toISOString())
+  await click('Load interval')
+  const playhead=await page.getByLabel('Playhead UTC').inputValue()
+  await click('Maximize Events')
+  await page.locator('.tile-grid__cell[data-focused="true"]').waitFor()
+  await click('Restore Events')
+  await page.locator('.tile-grid__cell[data-focused="true"]').waitFor({state:'detached'})
+  assert.equal(await page.locator('.tile-grid').getAttribute('data-maximized'),null)
+  assert.equal(await page.getByLabel('Playhead UTC').inputValue(),playhead)
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Maximize Events')
+  assert.deepEqual(writes,[],'maximize/restore must never write layout')
 })

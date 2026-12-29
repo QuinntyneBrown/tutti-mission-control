@@ -51,9 +51,10 @@
 </div>
 <div class="tile-grid-stage">
   <div class="tile-grid-canvas">
-    <div class="console__tiles tile-grid">
+    <div class="console__tiles tile-grid" [attr.data-maximized]="maximized()||null">
       @for(tile of tiles();track tile.id;let i=$index){
         <article class="tile-grid__cell" [hidden]="maximized()&&maximized()!==tile.id"
+          [attr.data-focused]="maximized()===tile.id?'true':null"
           [style.--col-start]="maximized()===tile.id?1:tile.x+1"
           [style.--col-span]="maximized()===tile.id?12:tile.w"
           [style.--row-start]="maximized()===tile.id?1:tile.y+1"
@@ -61,6 +62,12 @@
           [attr.data-tile-id]="tile.id"
           [attr.data-col-span]="tile.w"
           [draggable]="editing()" (dragstart)="drag=i" (dragend)="drag=-1" (dragover)="$event.preventDefault()" (drop)="move(drag,i)">
+        @if(!editing()){
+          <div class="tile-grid__focus">
+            <button class="btn btn--sm btn--icon btn--ghost" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+label(tile)"
+              (click)="maximized()?restore():maximized.set(tile.id)">{{maximized()?'↙':'↗'}}</button>
+          </div>
+        }
         <section class="console__tile">
         @if(editing()){
           <div class="console__filters">
@@ -85,9 +92,6 @@
             }
             <button class="btn" [attr.aria-label]="'Remove '+label(tile)" (click)="remove(tile.id)">Remove</button>
           </div>
-        }@else{
-          <button class="btn btn--sm dashboard__zoom" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+label(tile)"
-            (click)="maximized()?restore():maximized.set(tile.id)">{{maximized()?'↙':'↗'}}</button>
         }
         @switch(tile.type){
         @case('counts'){

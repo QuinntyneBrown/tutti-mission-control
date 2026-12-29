@@ -88,6 +88,11 @@ export class Dashboard {
   apply(layout:Layout){
     this.revision=layout.revision;this.machine.set(layout.machine);this.range.set(layout.range);
     this.table.set(layout.table);this.faults.set(layout.faults);this.tiles.set(layout.tiles);
+    if(this.maximized()&&!layout.tiles.some(t=>t.id===this.maximized())){
+      this.maximized.set('');
+      const next=layout.tiles[0]?.id;
+      if(next)requestAnimationFrame(()=>document.getElementById('zoom-'+next)?.focus());
+    }
   }
   edit(){this.backup=this.snapshot();this.editing.set(true);this.maximized.set('');this.notice.set('Editing layout')}
   cancel(){this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
@@ -124,7 +129,17 @@ export class Dashboard {
     this.tiles.set(sortReadingOrder(resolveCollisions(next,tile.id)));
     this.notice.set(this.label(tile)+' size '+size);
   }
-  remove(id:string){this.tiles.update(all=>all.filter(t=>t.id!==id))}
+  remove(id:string){
+    const current=this.tiles();
+    const index=current.findIndex(t=>t.id===id);
+    const next=current.filter(t=>t.id!==id);
+    this.tiles.set(next);
+    if(this.maximized()===id){
+      this.maximized.set('');
+      const focusId=next[Math.min(Math.max(index,0),next.length-1)]?.id;
+      if(focusId)requestAnimationFrame(()=>document.getElementById('zoom-'+focusId)?.focus());
+    }
+  }
   restore(){
     const id=this.maximized();this.maximized.set('');
     if(id)requestAnimationFrame(()=>document.getElementById('zoom-'+id)?.focus());
