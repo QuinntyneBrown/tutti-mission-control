@@ -39,7 +39,7 @@ test('Edit toolbar adds duplicate registered tiles, supports Undo/Redo, guards e
   // Empty draft disables Save and shows .layout-editor__empty; Restore all recovers
   await click('Edit layout')
   for(let i=0;i<6;i++){
-    await page.getByRole('button',{name:/^Remove /}).first().click()
+    await page.getByRole('button',{name:/^Delete /}).first().click()
     await expectTiles(5-i)
   }
   assert.ok(await button('Save layout').isDisabled())
@@ -78,4 +78,45 @@ test('Editing layout during Review keeps work submission, machine admin and boar
   assert.equal(await button('Boards').count(),0)
   assert.equal(await page.getByLabel('Playhead UTC').inputValue(),playhead)
   await click('Cancel')
+})
+
+test('Edit mode renders inert card bodies, 1-12 ruler, dashed backdrop, unavailable placeholder and transfers focus on delete',async t=>{
+  const {page,click}=await owner(t)
+  await page.setViewportSize({width:1280,height:800})
+  await click('Edit layout')
+  await page.locator('.tile-grid-ruler').waitFor()
+  assert.equal(await page.locator('.tile-grid-ruler span').count(),12)
+  assert.ok(await page.locator('.tile-grid-backdrop').isVisible())
+  assert.equal(await page.locator('.tile-card__chrome').count(),4)
+  assert.equal(await page.locator('.tile-card__readonly').count(),4)
+  assert.equal(await page.locator('.tile-grid__cell .console__tile[inert]').count(),4)
+  assert.equal(await page.locator('.tile-grid__focus').count(),0)
+
+  // Ruler and backdrop hide below 768 px
+  await page.setViewportSize({width:360,height:800})
+  assert.ok(await page.locator('.tile-grid-ruler').isHidden())
+  assert.ok(await page.locator('.tile-grid-backdrop').isHidden())
+  await page.setViewportSize({width:1280,height:800})
+
+  // Delete transfers focus to the next card's move handle
+  await click('Delete Job counts')
+  await page.waitForFunction(()=>document.querySelectorAll('.tile-grid__cell').length===3)
+  assert.match(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')||''),/^Machines — move or resize/)
+
+  // Unavailable plugin placeholder renders dashed chrome in Edit mode
+  await page.route('**/layout',async route=>{
+    if(route.request().method()!=='GET')return route.continue()
+    const res=await route.fetch()
+    const layout=await res.json()
+    route.fulfill({json:{revision:1,machine:'',run:'',range:15,table:false,faults:false,tiles:[
+      {id:crypto.randomUUID(),type:'counts',x:0,y:0,w:7,h:4},
+      {id:crypto.randomUUID(),type:'missing-plugin',x:7,y:0,w:5,h:4}
+    ]}})
+  })
+  await page.reload()
+  await page.locator('[data-missing="true"]').waitFor()
+  await click('Edit layout')
+  assert.equal(await page.locator('.tile-grid__cell[data-missing="true"]').count(),1)
+  await click('Delete missing-plugin')
+  await page.waitForFunction(()=>document.querySelectorAll('.tile-grid__cell').length===1)
 })

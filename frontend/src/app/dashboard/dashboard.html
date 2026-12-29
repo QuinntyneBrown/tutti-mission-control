@@ -65,56 +65,75 @@
     (cancel)="cancel()"
     (save)="save()"/>
 }
-<div class="tile-grid-stage">
+<div class="tile-grid-stage" [attr.data-editing]="editing()?'true':null">
   @if(editing()&&!tiles().length){
     <div class="layout-editor__empty">
       <strong>Add a tile to keep this dashboard usable.</strong>
       <p>Choose a type above or restore the four standard tiles.</p>
     </div>
   }
-  <div class="tile-grid-canvas">
-    <div class="console__tiles tile-grid" [attr.data-maximized]="maximized()||null">
+  @if(editing()){
+    <div class="tile-grid-ruler" aria-hidden="true">
+      @for(col of columns;track col){<span>{{col}}</span>}
+    </div>
+  }
+  <div class="tile-grid-canvas" [hidden]="editing()&&!tiles().length">
+    @if(editing()){
+      <div class="tile-grid-backdrop" aria-hidden="true">
+        @for(cell of backdropCells();track cell){<span class="tile-grid-backdrop__cell"></span>}
+      </div>
+    }
+    <div class="console__tiles tile-grid" [attr.data-editing]="editing()?'true':null" [attr.data-maximized]="maximized()||null">
       @for(tile of tiles();track tile.id;let i=$index){
         <article class="tile-grid__cell" [hidden]="maximized()&&maximized()!==tile.id"
+          [attr.data-editing]="editing()?'true':null"
+          [attr.data-missing]="isMissing(tile)?'true':null"
           [attr.data-focused]="maximized()===tile.id?'true':null"
           [style.--col-start]="maximized()===tile.id?1:tile.x+1"
           [style.--col-span]="maximized()===tile.id?12:tile.w"
           [style.--row-start]="maximized()===tile.id?1:tile.y+1"
           [style.--row-span]="tile.h"
           [attr.data-tile-id]="tile.id"
-          [attr.data-col-span]="tile.w"
-          [draggable]="editing()" (dragstart)="drag=i" (dragend)="drag=-1" (dragover)="$event.preventDefault()" (drop)="move(drag,i)">
-        @if(!editing()){
+          [attr.data-col-span]="tile.w">
+        @if(editing()){
+          <div class="tile-card__chrome">
+            <button type="button" class="tile-card__handle" [id]="'handle-'+tile.id"
+              [attr.aria-label]="label(tile)+' — move or resize (column '+(tile.x+1)+', row '+(tile.y+1)+', '+tile.w+'×'+tile.h+'). Arrow keys move, Shift+Arrow resizes.'">
+              <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/>
+                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                <circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/>
+              </svg>
+              <span class="tile-card__title">{{label(tile)}}</span>
+            </button>
+            <span class="tile-card__size">{{tile.w}}×{{tile.h}}</span>
+            <span class="tile-card__readonly">Read-only</span>
+            <div class="tile-card__actions">
+              @if(registry.entries.has(tile.type)){
+                <button type="button" class="btn btn--sm btn--ghost" [id]="'settings-'+tile.id"
+                  [attr.aria-label]="'Settings for '+label(tile)" (click)="configure(tile)">Settings</button>
+              }
+              <button type="button" class="btn btn--sm btn--ghost"
+                [attr.aria-label]="'Delete '+label(tile)" (click)="remove(tile.id)">Delete</button>
+            </div>
+          </div>
+          @if(configuring()===tile.id && registry.entries.has(tile.type)){
+            <fieldset class="dashboard__settings"><legend>Metrics in selection order</legend>
+              @for(metric of options();track metric){
+                <label class="choice"><input type="checkbox" [checked]="draft().includes(metric)" #check
+                  (change)="toggleMetric(metric,check.checked)">{{metric==='active'?'Active jobs':metric==='waiting'?'Waiting jobs':metric}}</label>
+              }
+              <p>{{draft().join(' · ')}}</p>
+              <button type="button" class="btn" (click)="applyMetrics(tile)">Apply metrics</button>
+            </fieldset>
+          }
+        }@else{
           <div class="tile-grid__focus">
             <button class="btn btn--sm btn--icon btn--ghost" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+label(tile)"
               (click)="maximized()?restore():maximized.set(tile.id)">{{maximized()?'↙':'↗'}}</button>
           </div>
         }
-        <section class="console__tile">
-        @if(editing()){
-          <div class="console__filters">
-            <button class="btn" [attr.aria-label]="'Move up '+label(tile)" (click)="move(i,i-1)">↑</button>
-            <button class="btn" [attr.aria-label]="'Move down '+label(tile)" (click)="move(i,i+1)">↓</button>
-            <select class="select" [attr.aria-label]="'Size '+label(tile)" [value]="tileSize(tile)" #size (change)="resize(tile,size.value)">
-              <option value="standard">Standard</option><option value="wide">Full width</option>
-              <option value="tall">Tall</option><option value="large">Full width + tall</option>
-            </select>
-            @if(registry.entries.has(tile.type)){
-              <button class="btn" [attr.aria-label]="'Configure '+label(tile)" (click)="configure(tile)">Configure</button>
-              @if(configuring()===tile.id){
-                <fieldset class="dashboard__settings"><legend>Metrics in selection order</legend>
-                  @for(metric of options();track metric){
-                    <label class="choice"><input type="checkbox" [checked]="draft().includes(metric)" #check
-                      (change)="toggleMetric(metric,check.checked)">{{metric==='active'?'Active jobs':metric==='waiting'?'Waiting jobs':metric}}</label>
-                  }
-                  <p>{{draft().join(' · ')}}</p>
-                  <button class="btn" (click)="applyMetrics(tile)">Apply metrics</button>
-                </fieldset>
-              }
-            }
-            <button class="btn" [attr.aria-label]="'Remove '+label(tile)" (click)="remove(tile.id)">Remove</button>
-          </div>
-        }
+        <section class="console__tile" [inert]="editing()">
         @switch(tile.type){
         @case('counts'){
           <app-job-counts [history]="history()" [event]="chosen()" [jump]="jump()" [scope]="countScope()" [machines]="machines()"
@@ -149,7 +168,12 @@
           @let definition=registry.entries.get(tile.type);
           @if(definition&&definition.validate(tile.metrics||[])){
             <ng-container *ngComponentOutlet="definition.component;inputs:{context:context(tile)}"/>
-          }@else{<h2 class="panel__title">Unavailable tile · {{tile.type}}</h2>}
+          }@else{
+            <div class="tile-grid__missing">
+              <h2 class="panel__title">Unavailable tile · {{tile.type}}</h2>
+              <p>Saved plugin type is not installed. Remove it or keep its settings.</p>
+            </div>
+          }
         }
         }
         </section>

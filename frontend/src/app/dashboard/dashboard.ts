@@ -51,6 +51,15 @@ export class Dashboard {
   readonly canUndo = computed(() => { this.historyTick(); return this.historyStack.canUndo(); });
   readonly canRedo = computed(() => { this.historyTick(); return this.historyStack.canRedo(); });
   readonly tileDefinitions = computed(() => [...this.registry.entries.values()]);
+  readonly columns = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  readonly backdropCells = computed(() => {
+    const bottom = this.tiles().reduce((max, tile) => Math.max(max, tile.y + tile.h), 8);
+    const rows = Math.max(8, bottom);
+    return Array.from({ length: rows * 12 }, (_, idx) => idx);
+  });
+  isMissing(tile: Tile): boolean {
+    return !this.names[tile.type] && !this.registry.entries.has(tile.type);
+  }
   readonly saving = signal(false);
   readonly savedNotice = signal('');
   readonly editDirty = computed(() => {
@@ -180,14 +189,20 @@ export class Dashboard {
     this.notice.set(this.label(tile)+' size '+size);
   }
   remove(id:string){
-    const current=this.tiles();
-    const index=current.findIndex(t=>t.id===id);
-    const next=current.filter(t=>t.id!==id);
+    const ordered=sortReadingOrder(this.tiles());
+    const index=ordered.findIndex(t=>t.id===id);
+    const next=ordered.filter(t=>t.id!==id);
     this.commitTiles(next);
     if(this.maximized()===id){
       this.maximized.set('');
       const focusId=next[Math.min(Math.max(index,0),next.length-1)]?.id;
       if(focusId)requestAnimationFrame(()=>document.getElementById('zoom-'+focusId)?.focus());
+    }else if(this.editing()){
+      const focusId=next[Math.min(Math.max(index,0),next.length-1)]?.id;
+      requestAnimationFrame(()=>{
+        if(focusId)document.getElementById('handle-'+focusId)?.focus();
+        else document.querySelector<HTMLElement>('[data-edit-toolbar] button')?.focus();
+      });
     }
   }
   restore(){
