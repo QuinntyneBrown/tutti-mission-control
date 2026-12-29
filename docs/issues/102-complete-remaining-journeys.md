@@ -51,7 +51,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 - [x] [112 Implement east, south and corner resize handles with clamping and collision reflow](112-pointer-resize-handles-with-reflow.md)
 - [x] [113 Add keyboard Arrow move, Shift+Arrow resize, live announcements and theme-preserving edits](113-keyboard-grid-controls-and-theme-preservation.md)
 - [x] [114 Add Live settings 5-filter comparison disclosure and Review filter preservation](114-live-settings-filter-comparison-disclosure.md)
-- [ ] [115 Handle layout revision conflicts and failed saves in the Edit toolbar](115-layout-revision-conflict-and-retry-recovery.md)
+- [x] [115 Handle layout revision conflicts and failed saves in the Edit toolbar](115-layout-revision-conflict-and-retry-recovery.md)
 
 ### Track D — Card settings modal and telemetry tile upgrades (2.45 days)
 

@@ -164,6 +164,7 @@ export class Dashboard {
     return !this.names[tile.type] && !this.registry.entries.has(tile.type);
   }
   readonly saving = signal(false);
+  readonly saveProblem = signal<'' | 'conflict' | 'error'>('');
   readonly savedNotice = signal('');
   readonly hasSavedLayout = signal(false);
   readonly savedBaseline = signal({ machine: '', run: '', range: 15, table: false, faults: false });
@@ -293,18 +294,25 @@ export class Dashboard {
   edit(){
     this.backup=this.snapshot();
     this.savedNotice.set('');
+    this.saveProblem.set('');
     this.historyStack.reset(this.tiles());
     this.historyTick.update(n=>n+1);
     this.editing.set(true);
     this.maximized.set('');
     this.notice.set('Editing layout');
   }
-  cancel(){this.interaction.set(null);this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
+  cancel(){this.interaction.set(null);this.saveProblem.set('');this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
   async save(){
     if(this.saving()||!this.tiles().length)return;
     this.saving.set(true);
+    this.saveProblem.set('');
     try{
       const response=await this.auth.request('boards/'+this.board()+'/layout',this.snapshot());
+      if(response.status===409){
+        this.saveProblem.set('conflict');
+        this.notice.set('A newer layout was saved elsewhere.');
+        return;
+      }
       if(!response.ok)throw Error();
       const saved:Layout=await response.json();
       this.hasSavedLayout.set(true);
@@ -312,8 +320,47 @@ export class Dashboard {
       this.editing.set(false);
       this.notice.set('');
       this.savedNotice.set('Layout saved. Live reopened with '+saved.tiles.length+(saved.tiles.length===1?' card.':' cards.'));
-    }catch{this.notice.set('Save failed. Check the layout or reload to see newer edits.')}
+    }catch{
+      this.saveProblem.set('error');
+      this.notice.set('Save failed. Check the layout or retry.');
+    }
     finally{this.saving.set(false)}
+  }
+  async loadSavedVersion(){
+    try{
+      const response=await this.auth.request('boards/'+this.board()+'/layout');
+      if(!response.ok)throw Error();
+      const latest:Layout|null=await response.json();
+      if(latest){
+        this.hasSavedLayout.set(true);
+        this.apply(latest);
+        this.backup=this.snapshot();
+        this.historyStack.reset(this.tiles());
+        this.historyTick.update(n=>n+1);
+      }
+      this.saveProblem.set('');
+      this.notice.set('Loaded latest saved layout.');
+    }catch{
+      this.saveProblem.set('error');
+      this.notice.set('Unable to load latest layout.');
+    }
+  }
+  async keepDraftRevision(){
+    try{
+      const response=await this.auth.request('boards/'+this.board()+'/layout');
+      if(!response.ok)throw Error();
+      const latest:Layout|null=await response.json();
+      if(latest){
+        this.revision=latest.revision;
+        this.hasSavedLayout.set(true);
+        this.savedBaseline.set({machine:latest.machine,run:latest.run??'',range:latest.range,table:latest.table,faults:latest.faults});
+      }
+      this.saveProblem.set('');
+      this.notice.set('Draft kept on latest revision. Save layout when ready.');
+    }catch{
+      this.saveProblem.set('error');
+      this.notice.set('Unable to refresh layout revision.');
+    }
   }
   tileSize(tile:Tile){
     if(tile.w===12&&tile.h>=8)return 'large';

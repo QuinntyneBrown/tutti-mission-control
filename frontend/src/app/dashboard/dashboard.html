@@ -61,12 +61,16 @@
     [liveDiffs]="liveSettingsDiffs()"
     [liveDescription]="liveSettingsDescription()"
     [hasSavedBaseline]="hasSavedLayout()"
+    [problem]="saveProblem()"
     (addTile)="add($event)"
     (undo)="undoEdit()"
     (redo)="redoEdit()"
     (restoreAll)="restoreAllTiles()"
     (cancel)="cancel()"
-    (save)="save()"/>
+    (save)="save()"
+    (loadSaved)="loadSavedVersion()"
+    (keepDraft)="keepDraftRevision()"
+    (retrySave)="save()"/>
 }
 <div class="tile-grid-stage" [attr.data-editing]="editing()?'true':null">
   @if(editing()&&!tiles().length){

@@ -20,6 +20,7 @@ export class InPlaceEditToolbar {
   readonly liveDiffs = input<LiveSettingsDiff[]>([]);
   readonly liveDescription = input('');
   readonly hasSavedBaseline = input(false);
+  readonly problem = input<'' | 'conflict' | 'error'>('');
   readonly liveOpen = signal(false);
 
   readonly addTile = output<string>();
@@ -28,6 +29,9 @@ export class InPlaceEditToolbar {
   readonly restoreAll = output<void>();
   readonly cancel = output<void>();
   readonly save = output<void>();
+  readonly loadSaved = output<void>();
+  readonly keepDraft = output<void>();
+  readonly retrySave = output<void>();
 
   anyLiveChanged() {
     return this.liveDiffs().some(d => d.changed);

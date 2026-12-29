@@ -352,3 +352,64 @@ test('Live settings disclosure shows 5-filter diffs, marks filter-only edits dir
   assert.match(await page.locator('.layout-editor__live dl').textContent(),/Table/)
   await click('Cancel')
 })
+
+test('Revision conflict (409) offers Load saved version and Keep my draft; transient error offers Retry save',async t=>{
+  const {page,click,post}=await owner(t)
+  await click('Edit layout')
+  await click('Delete Events')
+
+  // Simulate another session saving a newer revision while we edit
+  const concurrent=await post('boards/home/layout',{
+    revision:0,machine:'',run:'',range:15,table:false,faults:false,
+    tiles:[
+      {id:crypto.randomUUID(),type:'counts',x:0,y:0,w:12,h:4},
+      {id:crypto.randomUUID(),type:'runs',x:0,y:4,w:12,h:4}
+    ]
+  })
+  assert.equal(concurrent.status(),200)
+
+  await click('Save layout')
+  await page.locator('.layout-editor__problem').waitFor()
+  assert.match(await page.locator('.layout-editor__problem').textContent(),/newer layout was saved elsewhere/i)
+  assert.equal(await page.locator('.tile-grid__cell').count(),3,'draft must stay intact on conflict')
+
+  // Keep my draft syncs revision while preserving our 3-card draft so Save succeeds
+  await click('Keep my draft')
+  await page.locator('.layout-editor__problem').waitFor({state:'detached'})
+  assert.equal(await page.locator('.tile-grid__cell').count(),3)
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  assert.equal(await page.locator('.tile-grid__cell').count(),3)
+
+  // Trigger a second conflict and choose Load saved version
+  await click('Edit layout')
+  await click('Delete Runs')
+  const concurrent2=await post('boards/home/layout',{
+    revision:2,machine:'',run:'',range:15,table:false,faults:false,
+    tiles:[{id:crypto.randomUUID(),type:'counts',x:0,y:0,w:12,h:4}]
+  })
+  assert.equal(concurrent2.status(),200)
+  await click('Save layout')
+  await page.locator('.layout-editor__problem').waitFor()
+  await click('Load saved version')
+  await page.waitForFunction(()=>document.querySelectorAll('.tile-grid__cell').length===1)
+  await click('Cancel')
+
+  // Transient 500 error offers Retry save
+  await click('Edit layout')
+  await page.getByLabel('Tile type').selectOption('chart')
+  await click('Add tile')
+  let failOnce=true
+  await page.route('**/layout',async route=>{
+    if(route.request().method()==='POST'&&failOnce){failOnce=false;return route.fulfill({status:500})}
+    return route.continue()
+  })
+  await click('Save layout')
+  await page.locator('.layout-editor__problem').waitFor()
+  await click('Retry save')
+  await page.locator('.layout-notice').waitFor()
+  await page.reload()
+  await page.waitForFunction(()=>document.querySelectorAll('.tile-grid__cell').length===2)
+  assert.equal(await page.locator('.tile-grid__cell').count(),2)
+})

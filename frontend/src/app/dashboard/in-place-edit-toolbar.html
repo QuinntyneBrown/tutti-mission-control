@@ -28,6 +28,20 @@
     </div>
   </div>
   <div class="edit-toolbar__status" role="status">{{status() || 'Cards are read-only while editing. Drag a card handle or use arrow keys to move, Shift+Arrow to resize.'}}</div>
+  @if(problem()){
+    <div class="layout-editor__problem" role="alert">
+      @if(problem() === 'conflict'){
+        <strong>A newer layout was saved elsewhere.</strong>
+        <p>Load the latest saved layout or keep your draft on the latest revision before saving again.</p>
+        <button type="button" class="btn btn--sm" (click)="loadSaved.emit()">Load saved version</button>
+        <button type="button" class="btn btn--sm" (click)="keepDraft.emit()">Keep my draft</button>
+      }@else{
+        <strong>Could not save layout.</strong>
+        <p>Your draft is unchanged. Check your connection and try again.</p>
+        <button type="button" class="btn btn--sm" (click)="retrySave.emit()">Retry save</button>
+      }
+    </div>
+  }
   <section class="layout-editor__live" id="layout-live-settings" aria-label="When Live reopens" [hidden]="!liveOpen()">
     <div class="layout-editor__line">
       <h3 class="panel__title">When Live reopens</h3>
