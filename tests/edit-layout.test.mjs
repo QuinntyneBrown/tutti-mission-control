@@ -10,7 +10,10 @@ test('Edit toolbar adds duplicate registered tiles, supports Undo/Redo, guards e
   await click('Edit layout')
   await page.locator('[data-edit-toolbar="true"]').waitFor()
   assert.equal(await page.locator('.edit-toolbar__badge').textContent(),'Edit mode')
-  assert.equal(await page.locator('.edit-toolbar__grid-tag').textContent(),'12×∞')
+  const toolbar = page.locator('[data-edit-toolbar]')
+  assert.equal(await toolbar.locator('.edit-toolbar__grid-tag').count(), 0)
+  assert.doesNotMatch(await toolbar.innerText(), /12\s*×\s*∞/)
+  assert.match(await toolbar.locator('[data-layout-context]').innerText(), /Home · Live/)
   for (const action of await page.locator('.tile-card__actions').all()) {
     const remove = action.getByRole('button', { name: /^Delete / });
     assert.equal((await remove.textContent()).trim(), '');

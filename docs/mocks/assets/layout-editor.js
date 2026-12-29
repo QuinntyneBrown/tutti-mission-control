@@ -1597,7 +1597,6 @@
 <div class="edit-toolbar__row">
   <div class="edit-toolbar__group">
     <span class="edit-toolbar__badge">Edit mode</span>
-    <span class="edit-toolbar__grid-tag">12×∞</span>
     <strong data-layout-context="true">Home lab · Live</strong>
     <button class="btn btn--sm layout-editor__live-toggle" data-live-toggle="true" aria-expanded="false" aria-controls="layout-live-settings">Live settings${ICONS.chevronDown}</button>
   </div>

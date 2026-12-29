@@ -147,17 +147,6 @@
   font: var(--text-caption);
   font-weight: var(--font-weight-semibold);
 }
-.edit-toolbar__grid-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-canvas);
-  border: var(--mission-1) solid var(--color-border-default);
-  color: var(--color-fg-default);
-  font: var(--text-caption);
-  font-family: var(--font-family-mono);
-}
 .edit-toolbar__add {
   display: flex;
   flex-wrap: wrap;

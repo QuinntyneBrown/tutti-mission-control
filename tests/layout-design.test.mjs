@@ -33,11 +33,12 @@ test('Edit layout transitions Live in place into inert read-only cards with tool
   assert.deepEqual(await grid(), ['0', '1', '2', '3'])
   await button('Edit layout').click()
 
-  // Sticky Edit toolbar, 12x∞ badge, 1-12 column ruler, dashed backdrop, no blocking modal dialog
+  // Sticky Edit toolbar, 1-12 column ruler, dashed backdrop, no blocking modal dialog
   assert.equal(await page.locator('[data-edit-toolbar]').count(), 1)
   assert.equal(await page.locator('[role="dialog"]').count(), 0)
   assert.match(await page.locator('[data-edit-toolbar]').innerText(), /Edit mode/)
-  assert.match(await page.locator('[data-edit-toolbar]').innerText(), /12×∞/)
+  assert.equal(await page.locator('[data-edit-toolbar] .edit-toolbar__grid-tag').count(), 0)
+  assert.doesNotMatch(await page.locator('[data-edit-toolbar]').innerText(), /12\s*×\s*∞/)
   assert.equal(await page.locator('.tile-grid-ruler > span').count(), 12)
   assert.equal(await page.locator('.tile-grid-backdrop').count(), 1)
 

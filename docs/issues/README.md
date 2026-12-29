@@ -129,3 +129,4 @@
 - [122 Align the Angular console with the existing mocks](122-visual-alignment.md)
 - [123 Show a trash can icon on dashboard cards](123-card-delete-icon.md)
 - [124 Rename any board, including the default board](124-rename-boards.md)
+- [125 Remove the 12×∞ badge from the Edit layout toolbar](125-remove-grid-badge.md)

@@ -52,7 +52,6 @@
             <div class="edit-toolbar__row">
               <div class="edit-toolbar__group">
                 <span class="edit-toolbar__badge">Edit mode</span>
-                <span class="edit-toolbar__grid-tag">12×∞</span>
                 <strong>Home lab · Live</strong>
                 <button type="button" class="btn btn--sm layout-editor__live-toggle" aria-expanded="false">Live settings</button>
               </div>
@@ -75,7 +74,7 @@
           <span class="ds-callout" style="left: 22%; top: 76%;" aria-hidden="true">4</span>
         </figure>
         <ol class="ds-anatomy__list">
-          <li><div><b>Mode context (<code>.edit-toolbar__group</code>)</b><small><code>.edit-toolbar__badge</code>, <code>.edit-toolbar__grid-tag</code> (<code>12×∞</code>), board/mode label, and Live settings disclosure.</small></div></li>
+          <li><div><b>Mode context (<code>.edit-toolbar__group</code>)</b><small><code>.edit-toolbar__badge</code>, board/mode label, and Live settings disclosure.</small></div></li>
           <li><div><b>Add control (<code>.edit-toolbar__add</code>)</b><small>Select of registered tile types plus Add tile inserting into the next free slot.</small></div></li>
           <li><div><b>Commit actions (<code>.edit-toolbar__actions</code>)</b><small>Undo/Redo icon buttons, Restore all tiles, save state text, Cancel, and primary Save layout.</small></div></li>
           <li><div><b>Status line (<code>.edit-toolbar__status</code>)</b><small>Polite <code>role="status"</code> instruction and feedback area directly below the toolbar row.</small></div></li>
@@ -91,7 +90,6 @@
             <div class="edit-toolbar__row">
               <div class="edit-toolbar__group">
                 <span class="edit-toolbar__badge">Edit mode</span>
-                <span class="edit-toolbar__grid-tag">12×∞</span>
                 <strong>Home lab · Live</strong>
                 <button type="button" class="btn btn--sm layout-editor__live-toggle" aria-expanded="true">Live settings</button>
               </div>
@@ -143,8 +141,8 @@
       </div>
       <h3>Both themes</h3>
       <div class="ds-themes">
-        <div data-theme="light"><section class="edit-toolbar" aria-label="Edit toolbar light"><div class="edit-toolbar__row"><div class="edit-toolbar__group"><span class="edit-toolbar__badge">Edit mode</span><span class="edit-toolbar__grid-tag">12×∞</span></div><div class="edit-toolbar__actions"><button type="button" class="btn btn--sm btn--ghost">Cancel</button><button type="button" class="btn btn--sm btn--primary">Save layout</button></div></div></section></div>
-        <div data-theme="dark"><section class="edit-toolbar" aria-label="Edit toolbar dark"><div class="edit-toolbar__row"><div class="edit-toolbar__group"><span class="edit-toolbar__badge">Edit mode</span><span class="edit-toolbar__grid-tag">12×∞</span></div><div class="edit-toolbar__actions"><button type="button" class="btn btn--sm btn--ghost">Cancel</button><button type="button" class="btn btn--sm btn--primary">Save layout</button></div></div></section></div>
+        <div data-theme="light"><section class="edit-toolbar" aria-label="Edit toolbar light"><div class="edit-toolbar__row"><div class="edit-toolbar__group"><span class="edit-toolbar__badge">Edit mode</span></div><div class="edit-toolbar__actions"><button type="button" class="btn btn--sm btn--ghost">Cancel</button><button type="button" class="btn btn--sm btn--primary">Save layout</button></div></div></section></div>
+        <div data-theme="dark"><section class="edit-toolbar" aria-label="Edit toolbar dark"><div class="edit-toolbar__row"><div class="edit-toolbar__group"><span class="edit-toolbar__badge">Edit mode</span></div><div class="edit-toolbar__actions"><button type="button" class="btn btn--sm btn--ghost">Cancel</button><button type="button" class="btn btn--sm btn--primary">Save layout</button></div></div></section></div>
       </div>
     </section>
 
@@ -186,7 +184,7 @@
 
     <section class="ds-section" id="do-dont"><h2><a href="#do-dont">Do and don't</a></h2>
       <div class="ds-dodont">
-        <figure class="ds-do"><div class="ds-example__canvas"><span class="edit-toolbar__badge">Edit mode</span><span class="edit-toolbar__grid-tag">12×∞</span></div><figcaption>Keep the Edit mode indicator and <code>12×∞</code> badge pinned above the grid so owners always know cards are read-only.</figcaption></figure>
+        <figure class="ds-do"><div class="ds-example__canvas"><span class="edit-toolbar__badge">Edit mode</span></div><figcaption>Keep the Edit mode indicator pinned above the grid so owners always know cards are read-only.</figcaption></figure>
         <figure class="ds-dont"><div class="ds-example__canvas"><button type="button" class="btn btn--sm btn--primary" disabled>Save layout</button></div><figcaption>Never disable Save silently on an empty grid—always show <code>.layout-editor__empty</code> explaining how to add or restore tiles.</figcaption></figure>
       </div>
     </section>
@@ -208,7 +206,6 @@
   &lt;div class="edit-toolbar__row"&gt;
     &lt;div class="edit-toolbar__group"&gt;
       &lt;span class="edit-toolbar__badge"&gt;Edit mode&lt;/span&gt;
-      &lt;span class="edit-toolbar__grid-tag"&gt;12×∞&lt;/span&gt;
       &lt;strong&gt;Home lab · Live&lt;/strong&gt;
     &lt;/div&gt;
     &lt;div class="edit-toolbar__add"&gt;…&lt;/div&gt;
