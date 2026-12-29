@@ -37,19 +37,41 @@
       </select>
     </label>
   }
-  @if(editing()){
-    <select class="select" aria-label="Tile type" #kind>
-      @for(entry of registry.entries.values();track entry.key){<option [value]="entry.key">{{entry.label}}</option>}
-    </select>
-    <button class="btn" (click)="add(kind.value)">Add tile</button>
-    <button class="btn" (click)="tiles.set(defaults())">Restore all tiles</button>
-    <button class="btn" (click)="cancel()">Cancel</button>
-    <button class="btn btn--primary" (click)="save()" [disabled]="!tiles().length">Save layout</button>
-  }@else{<button class="btn" [disabled]="!ready()" (click)="edit()">Edit layout</button>}
+  @if(!editing()){<button class="btn" [disabled]="!ready()" (click)="edit()">Edit layout</button>}
   <ng-content select="[workflow]"/>
-  @if(notice()){<span role="status">{{notice()}}</span>}
+  @if(notice()&&!editing()){<span role="status">{{notice()}}</span>}
 </div>
+@if(savedNotice()&&!editing()){
+  <div class="layout-notice" role="status">
+    <span>{{savedNotice()}}</span>
+    <button type="button" class="btn btn--sm btn--ghost" (click)="savedNotice.set('')">Dismiss</button>
+  </div>
+}
+@if(editing()){
+  <app-in-place-edit-toolbar
+    [boardName]="boardName()"
+    [review]="!!review.interval()"
+    [entries]="tileDefinitions()"
+    [canUndo]="canUndo()"
+    [canRedo]="canRedo()"
+    [dirty]="editDirty()"
+    [saving]="saving()"
+    [tileCount]="tiles().length"
+    [status]="notice()"
+    (addTile)="add($event)"
+    (undo)="undoEdit()"
+    (redo)="redoEdit()"
+    (restoreAll)="restoreAllTiles()"
+    (cancel)="cancel()"
+    (save)="save()"/>
+}
 <div class="tile-grid-stage">
+  @if(editing()&&!tiles().length){
+    <div class="layout-editor__empty">
+      <strong>Add a tile to keep this dashboard usable.</strong>
+      <p>Choose a type above or restore the four standard tiles.</p>
+    </div>
+  }
   <div class="tile-grid-canvas">
     <div class="console__tiles tile-grid" [attr.data-maximized]="maximized()||null">
       @for(tile of tiles();track tile.id;let i=$index){

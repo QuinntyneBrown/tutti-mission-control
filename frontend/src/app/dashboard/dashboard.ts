@@ -3,6 +3,8 @@ import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
 import {TileContext} from './tile-context';
+import { InPlaceEditToolbar } from './in-place-edit-toolbar';
+import { LayoutHistory } from './layout-history';
 import { clampRect, defaultTileRect, findNextSpot, resolveCollisions, sortReadingOrder } from './grid-geometry';
 import {Tile} from './tile';
 import {Layout} from './layout';
@@ -18,7 +20,7 @@ import {Machine} from '../workspace/machine';
 import {Sample} from './sample';
 
 @Component({
-  imports:[EventLog,JobCounts,FactoryPeers,NgComponentOutlet],
+  imports:[EventLog,JobCounts,FactoryPeers,NgComponentOutlet,InPlaceEditToolbar],
   selector:'app-dashboard',
   host:{'(document:keydown.escape)':'restore()'},
   templateUrl:'./dashboard.html',
@@ -44,13 +46,46 @@ export class Dashboard {
     (['counts','events'].includes(t.type)||this.registry.entries.has(t.type))));
 
   registry=inject(TileRegistry);
+  readonly historyStack = new LayoutHistory<Tile[]>();
+  readonly historyTick = signal(0);
+  readonly canUndo = computed(() => { this.historyTick(); return this.historyStack.canUndo(); });
+  readonly canRedo = computed(() => { this.historyTick(); return this.historyStack.canRedo(); });
+  readonly tileDefinitions = computed(() => [...this.registry.entries.values()]);
+  readonly saving = signal(false);
+  readonly savedNotice = signal('');
+  readonly editDirty = computed(() => {
+    if (!this.editing() || !this.backup) return false;
+    return JSON.stringify(this.tiles()) !== JSON.stringify(this.backup.tiles);
+  });
+  private commitTiles(next: Tile[]) {
+    this.tiles.set(next);
+    if (this.editing()) {
+      this.historyStack.push(next);
+      this.historyTick.update(n => n + 1);
+    }
+  }
+  undoEdit() {
+    const prev = this.historyStack.undo();
+    if (!prev) return;
+    this.tiles.set(prev);
+    this.historyTick.update(n => n + 1);
+  }
+  redoEdit() {
+    const next = this.historyStack.redo();
+    if (!next) return;
+    this.tiles.set(next);
+    this.historyTick.update(n => n + 1);
+  }
+  restoreAllTiles() {
+    this.commitTiles(this.defaults());
+    this.notice.set('Restored four default tiles');
+  }
   add(type:string){
     const entry=this.registry.entries.get(type);
     if(!this.editing()||!entry)return;
-    this.tiles.update(list=>{
-      const spot=findNextSpot(list,6,4);
-      return [...list,{id:crypto.randomUUID(),type,...spot,metrics:[...entry.defaults]}];
-    });
+    const list=this.tiles();
+    const spot=findNextSpot(list,6,4);
+    this.commitTiles([...list,{id:crypto.randomUUID(),type,...spot,metrics:[...entry.defaults]}]);
   }
   context(tile:Tile):TileContext{
     return {tile,label:this.registry.entries.get(tile.type)!.label,editing:this.editing(),maximized:this.maximized()===tile.id,
@@ -94,14 +129,29 @@ export class Dashboard {
       if(next)requestAnimationFrame(()=>document.getElementById('zoom-'+next)?.focus());
     }
   }
-  edit(){this.backup=this.snapshot();this.editing.set(true);this.maximized.set('');this.notice.set('Editing layout')}
+  edit(){
+    this.backup=this.snapshot();
+    this.savedNotice.set('');
+    this.historyStack.reset(this.tiles());
+    this.historyTick.update(n=>n+1);
+    this.editing.set(true);
+    this.maximized.set('');
+    this.notice.set('Editing layout');
+  }
   cancel(){this.configuring.set('');this.apply(this.backup!);this.editing.set(false);this.notice.set('')}
   async save(){
+    if(this.saving()||!this.tiles().length)return;
+    this.saving.set(true);
     try{
       const response=await this.auth.request('boards/'+this.board()+'/layout',this.snapshot());
       if(!response.ok)throw Error();
-      this.apply(await response.json());this.editing.set(false);this.notice.set('Layout saved');
+      const saved:Layout=await response.json();
+      this.apply(saved);
+      this.editing.set(false);
+      this.notice.set('');
+      this.savedNotice.set('Layout saved. Live reopened with '+saved.tiles.length+(saved.tiles.length===1?' card.':' cards.'));
     }catch{this.notice.set('Save failed. Check the layout or reload to see newer edits.')}
+    finally{this.saving.set(false)}
   }
   tileSize(tile:Tile){
     if(tile.w===12&&tile.h>=8)return 'large';
@@ -119,21 +169,21 @@ export class Dashboard {
       if(t.id===target.id)return clampRect({...t,x:moved.x,y:from<to?moved.y:moved.y+moved.h});
       return t;
     });
-    this.tiles.set(sortReadingOrder(resolveCollisions(next,target.id)));
+    this.commitTiles(sortReadingOrder(resolveCollisions(next,target.id)));
     this.notice.set(this.label(moved)+' position '+(to+1));
     requestAnimationFrame(()=>trigger?.focus());
   }
   resize(tile:Tile,size:string){
     const dims=size==='large'?{w:12,h:8}:size==='wide'?{w:12,h:4}:size==='tall'?{w:6,h:8}:{w:6,h:4};
     const next=this.tiles().map(t=>t.id===tile.id?clampRect({...t,...dims}):t);
-    this.tiles.set(sortReadingOrder(resolveCollisions(next,tile.id)));
+    this.commitTiles(sortReadingOrder(resolveCollisions(next,tile.id)));
     this.notice.set(this.label(tile)+' size '+size);
   }
   remove(id:string){
     const current=this.tiles();
     const index=current.findIndex(t=>t.id===id);
     const next=current.filter(t=>t.id!==id);
-    this.tiles.set(next);
+    this.commitTiles(next);
     if(this.maximized()===id){
       this.maximized.set('');
       const focusId=next[Math.min(Math.max(index,0),next.length-1)]?.id;

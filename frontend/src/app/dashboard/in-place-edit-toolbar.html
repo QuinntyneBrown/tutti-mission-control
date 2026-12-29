@@ -1,0 +1,26 @@
+<section class="edit-toolbar" data-edit-toolbar="true" aria-label="Edit layout">
+  <div class="edit-toolbar__row">
+    <div class="edit-toolbar__group">
+      <span class="edit-toolbar__badge">Edit mode</span>
+      <span class="edit-toolbar__grid-tag">12×∞</span>
+      <strong data-layout-context="true">{{boardName() || 'Board'}} · {{review() ? 'Review' : 'Live'}}</strong>
+    </div>
+    <div class="edit-toolbar__add">
+      <select class="select select--sm" aria-label="Tile type" #kind>
+        @for(entry of entries(); track entry.key){
+          <option [value]="entry.key">{{entry.label}}</option>
+        }
+      </select>
+      <button type="button" class="btn btn--sm" (click)="addTile.emit(kind.value)">Add tile</button>
+    </div>
+    <div class="edit-toolbar__actions">
+      <button type="button" class="btn btn--sm btn--ghost" [disabled]="!canUndo()" (click)="undo.emit()">Undo</button>
+      <button type="button" class="btn btn--sm btn--ghost" [disabled]="!canRedo()" (click)="redo.emit()">Redo</button>
+      <button type="button" class="btn btn--sm btn--ghost" (click)="restoreAll.emit()">Restore all tiles</button>
+      <span class="layout-editor__state">{{saving() ? 'Saving…' : dirty() ? 'Unsaved changes' : 'No changes'}}</span>
+      <button type="button" class="btn btn--sm btn--ghost" (click)="cancel.emit()">Cancel</button>
+      <button type="button" class="btn btn--sm btn--primary" [disabled]="saving() || !tileCount()" (click)="save.emit()">Save layout</button>
+    </div>
+  </div>
+  <div class="edit-toolbar__status" role="status">{{status() || 'Cards are read-only while editing. Drag a card handle or use arrow keys to move, Shift+Arrow to resize.'}}</div>
+</section>
