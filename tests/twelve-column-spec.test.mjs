@@ -66,7 +66,7 @@ test('Journeys ranks 6, 7, 27 and 30 reflect updated designs, mocks and implemen
   assert.match(row(30), /inert read-only/i)
   assert.match(row(30), /collision/i)
   assert.match(row(30), /undo\/redo/i)
-  assert.match(row(30), /Live settings/i)
+  assert.match(row(30), /preserve Live filters/i)
   assert.match(row(30), /revision conflicts/i)
   assert.match(row(30), /\| 100% \|/)
 })

@@ -1598,7 +1598,6 @@
   <div class="edit-toolbar__group">
     <span class="edit-toolbar__badge">Edit mode</span>
     <strong data-layout-context="true">Home lab · Live</strong>
-    <button class="btn btn--sm layout-editor__live-toggle" data-live-toggle="true" aria-expanded="false" aria-controls="layout-live-settings">Live settings${ICONS.chevronDown}</button>
   </div>
   <div class="edit-toolbar__add">
     <select class="select select--sm" data-tile-type="true" aria-label="Tile type"><option>Job counts</option><option>Machines</option><option>Runs</option><option>Events</option><option selected="">Telemetry chart</option><option>Telemetry table</option><option>Telemetry list</option></select>
@@ -1610,13 +1609,12 @@
     <button class="btn btn--sm btn--ghost" data-layout-reset="true" title="Restore defaults">${ICONS.reset}Restore all tiles</button>
     <span class="layout-editor__state" data-save-state="true">No changes</span>
     <button class="btn btn--sm btn--ghost" data-layout-cancel="true">Cancel</button>
-    <button class="btn btn--sm btn--primary" data-layout-save="true" aria-describedby="layout-live-description">Save layout</button>
+    <button class="btn btn--sm btn--primary" data-layout-save="true" aria-describedby="layout-live-description">Save layout</button><span id="layout-live-description" class="sr-only">Live will reopen with All machines, All runs, 15 min, Chart, All events.</span>
   </div>
 </div>
 <div class="edit-toolbar__status" data-layout-status="true" tabindex="-1" role="status" aria-atomic="true"></div>
 <p role="status" data-register-issue="true" class="series-editor__notice" hidden=""></p>
 <div class="layout-editor__problem" role="alert" tabindex="-1" data-layout-error="true" hidden=""><strong data-layout-reason="true"></strong><p data-layout-help="true"></p><button class="btn btn--sm" data-layout-reload="true" hidden="">Load saved version</button><button class="btn btn--sm" data-layout-keep="true" hidden="">Keep my draft</button><button class="btn btn--sm" data-layout-retry="true" hidden="">Retry save</button></div>
-<section class="layout-editor__live" id="layout-live-settings" aria-labelledby="layout-live-heading" hidden=""><div class="layout-editor__line"><h3 class="panel__title" id="layout-live-heading">When Live reopens</h3><span class="text-caption" data-live-comparison="true">Default settings</span></div><dl><div><dt>Machine</dt><dd><strong>All machines</strong><span hidden=""></span></dd></div><div><dt>Run</dt><dd><strong>All runs</strong><span hidden=""></span></dd></div><div><dt>Range</dt><dd><strong>15 min</strong><span hidden=""></span></dd></div><div><dt>Job counts</dt><dd><strong>Chart</strong><span hidden=""></span></dd></div><div><dt>Events</dt><dd><strong>All events</strong><span hidden=""></span></dd></div></dl><p data-live-explanation="true">Live loads fresh readings. The layout stores settings only.</p><span id="layout-live-description" class="sr-only">Live will reopen with All machines, All runs, 15 min, Chart, All events.</span></section>
 </section>`;
   }
 
@@ -2093,7 +2091,6 @@
       const cancelBtn = tb("layout-cancel"), saveBtn = tb("layout-save");
       const saveState = tb("save-state"), announce = tb("layout-status");
       const issueBox = tb("layout-error"), keepBtn = tb("layout-keep"), reloadBtn = tb("layout-reload"), retryBtn = tb("layout-retry");
-      const liveToggle = tb("live-toggle"), livePanel = tq("#layout-live-settings");
       const regNotice = tb("register-issue");
 
       const diagnostic = install(types, mode).diagnostic;
@@ -2112,27 +2109,11 @@
       function compareLive() {
         const prior = readLayout(board);
         const before = choices(prior || { scope: "", selected: 0, range: 900, table: false, faults: false });
-        let changes = 0;
-        livePanel.querySelectorAll("dd").forEach((row, i) => {
-          const previous = row.querySelector("span");
-          row.querySelector("strong").textContent = nextLive[i];
-          previous.hidden = before[i] === nextLive[i];
-          previous.textContent = previous.hidden ? "" : "Was " + before[i];
-          if (!previous.hidden) changes++;
-        });
-        tq("[data-live-comparison]").textContent = changes ? changes + (changes === 1 ? " change" : " changes") + " from " + (prior ? "saved settings" : "defaults") : prior ? "Matches saved settings" : "Default settings";
-        return changes > 0;
+        return before.some((value, i) => value !== nextLive[i]);
       }
       let pendingLive = compareLive();
-      tq("[data-live-explanation]").textContent = (setup.review ? "Review time stays in this session. " : "") + "Live loads fresh readings. The layout stores settings only.";
       tq("#layout-live-description").textContent = "Live will reopen with " + nextLive.join(", ") + ".";
       tq("[data-layout-context]").textContent = board + " · " + (setup.review ? "Review · " + setup.time + " UTC · Read-only" : "Live");
-
-      liveToggle.addEventListener("click", (e) => {
-        e.stopPropagation();
-        livePanel.hidden = !livePanel.hidden;
-        liveToggle.setAttribute("aria-expanded", String(!livePanel.hidden));
-      }, opts);
 
       const capture = () => ({ grid: draft.map((t) => ({ ...t })), id: selectedId });
       function remember() {

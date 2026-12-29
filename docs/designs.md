@@ -75,7 +75,7 @@ In the [machine directory](mocks/dialogs/machines/default.html), search by stabl
 3. Drag a card’s move handle to snap it to another column or row (colliding cards shift downward automatically), drag its corner or edge resize handles (`2–12` columns wide, `2+` unlimited rows high), or use arrow keys to move and `Shift+Arrow` to resize by keyboard. Try **Undo change**, **Redo change** and **Delete**. [Save layout](design-iterations/076-layout.md) keeps the arrangement for this board in the browser. **Cancel** discards the draft and restores live interactive cards.
 4. Maximize a card and press Escape to restore the 12-column grid. To reset the draft, select **Restore all tiles**.
 
-To check a filter-only save, open [Air](mocks/pages/live/filter-air.html), choose **5 min**, **Table** and **Faults**, then open **Edit layout → Live settings**. Compare changed values with the previous choices. Save and reopen Live. The [same panel during Review](mocks/dialogs/layout/review.html) shows which settings will return when you leave the archive.
+To check a filter-only save, open [Air](mocks/pages/live/filter-air.html), choose **5 min**, **Table** and **Faults**, then open **Edit layout**. The toolbar shows **Unsaved changes**. Save and reopen Live to verify the filters. Repeat the save during [Review](mocks/dialogs/layout/review.html) to check that the previous Live filters return.
 
 ## Replay earlier and later observations
 

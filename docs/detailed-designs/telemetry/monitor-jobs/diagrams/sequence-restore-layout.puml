@@ -27,7 +27,7 @@ end box
 box "Backend — Storage" #FFF4E5
 database "TelemetryStore" as db
 end box
-ui -> ui : Enter in-place Edit mode; adjust (x, y, w, h), CardSettingsModal and Live settings [L2-016]
+ui -> ui : Enter in-place Edit mode; adjust (x, y, w, h) and CardSettingsModal [L2-016]
 break Cancel or no tiles selected
  ui -> ui : Discard on Cancel or disable Save layout
 end

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edit toolbar — Tutti design system</title>
-<meta name="description" content="Sticky in-place toolbar for editing the 12-column Mission Control dashboard grid, comparing Live settings, undoing changes, and saving or cancelling.">
+<meta name="description" content="Sticky in-place toolbar for editing the 12-column Mission Control dashboard grid, undoing changes, and saving or cancelling.">
 <link rel="stylesheet" href="../tokens/tokens.css">
 <link rel="stylesheet" href="../assets/components.css">
 <link rel="stylesheet" href="../assets/ds.css">
@@ -42,7 +42,7 @@
     </header>
 
     <section class="ds-section" id="overview"><h2><a href="#overview">Overview</a></h2>
-      <p>Selecting <b>Edit layout</b> mounts <code>.edit-toolbar</code> between the dashboard header and the <a href="tile-grid.html">Tile grid</a> stage instead of opening a separate modal. It groups mode context, the <b>Live settings</b> filter comparison disclosure, registered card insertion (<b>Add tile</b>), history controls (Undo/Redo), <b>Restore all tiles</b>, draft status, <b>Cancel</b>, and <b>Save layout</b>.</p>
+      <p>Selecting <b>Edit layout</b> mounts <code>.edit-toolbar</code> between the dashboard header and the <a href="tile-grid.html">Tile grid</a> stage instead of opening a separate modal. It groups mode context, registered card insertion (<b>Add tile</b>), history controls (Undo/Redo), <b>Restore all tiles</b>, draft status, <b>Cancel</b>, and <b>Save layout</b>.</p>
     </section>
 
     <section class="ds-section" id="anatomy"><h2><a href="#anatomy">Anatomy</a></h2>
@@ -52,8 +52,7 @@
             <div class="edit-toolbar__row">
               <div class="edit-toolbar__group">
                 <span class="edit-toolbar__badge">Edit mode</span>
-                <strong>Home lab · Live</strong>
-                <button type="button" class="btn btn--sm layout-editor__live-toggle" aria-expanded="false">Live settings</button>
+                <strong>Home lab · Review</strong>
               </div>
               <div class="edit-toolbar__add">
                 <select class="select select--sm" aria-label="Tile type"><option>Telemetry chart</option><option>Telemetry table</option></select>
@@ -74,7 +73,7 @@
           <span class="ds-callout" style="left: 22%; top: 76%;" aria-hidden="true">4</span>
         </figure>
         <ol class="ds-anatomy__list">
-          <li><div><b>Mode context (<code>.edit-toolbar__group</code>)</b><small><code>.edit-toolbar__badge</code>, board/mode label, and Live settings disclosure.</small></div></li>
+          <li><div><b>Mode context (<code>.edit-toolbar__group</code>)</b><small><code>.edit-toolbar__badge</code>, and board/view label.</small></div></li>
           <li><div><b>Add control (<code>.edit-toolbar__add</code>)</b><small>Select of registered tile types plus Add tile inserting into the next free slot.</small></div></li>
           <li><div><b>Commit actions (<code>.edit-toolbar__actions</code>)</b><small>Undo/Redo icon buttons, Restore all tiles, save state text, Cancel, and primary Save layout.</small></div></li>
           <li><div><b>Status line (<code>.edit-toolbar__status</code>)</b><small>Polite <code>role="status"</code> feedback area that takes space only when it has a message.</small></div></li>
@@ -83,15 +82,14 @@
     </section>
 
     <section class="ds-section" id="variants"><h2><a href="#variants">Variants</a></h2>
-      <p>The same toolbar appears in Live and Review. In Review, the board context reads <code>Home lab · Review</code> and <b>Live settings</b> compares the filters saved when entering Review; saving never enables work commands.</p>
+      <p>The same toolbar appears in Live and Review. In Review, the board context reads <code>Home lab · Review</code>. Saving preserves the Live filters in effect on entry.</p>
       <div class="ds-example">
         <div class="ds-example__canvas" style="padding: 0; display: block;">
-          <section class="edit-toolbar" aria-label="Edit layout with Live settings open">
+          <section class="edit-toolbar" aria-label="Edit layout in Review">
             <div class="edit-toolbar__row">
               <div class="edit-toolbar__group">
                 <span class="edit-toolbar__badge">Edit mode</span>
                 <strong>Home lab · Live</strong>
-                <button type="button" class="btn btn--sm layout-editor__live-toggle" aria-expanded="true">Live settings</button>
               </div>
               <div class="edit-toolbar__actions">
                 <span class="layout-editor__state">Unsaved changes</span>
@@ -99,19 +97,9 @@
                 <button type="button" class="btn btn--sm btn--primary">Save layout</button>
               </div>
             </div>
-            <section class="layout-editor__live" aria-label="When Live reopens">
-              <div class="layout-editor__line"><h3 class="panel__title">When Live reopens</h3><span class="text-caption">Changed from saved</span></div>
-              <dl>
-                <div><dt>Machine</dt><dd><strong>Air · MC-12</strong><span>was All machines</span></dd></div>
-                <div><dt>Run</dt><dd><strong>All runs</strong></dd></div>
-                <div><dt>Range</dt><dd><strong>5 min</strong><span>was 15 min</span></dd></div>
-                <div><dt>Job counts</dt><dd><strong>Table</strong><span>was Chart</span></dd></div>
-                <div><dt>Events</dt><dd><strong>Faults only</strong><span>was All events</span></dd></div>
-              </dl>
-            </section>
           </section>
         </div>
-        <div class="ds-example__caption"><span>Expanded <code>.layout-editor__live</code> comparison disclosure before saving filter changes.</span></div>
+        <div class="ds-example__caption"><span>Saving a dashboard layout while reviewing recorded readings.</span></div>
       </div>
     </section>
 
@@ -148,9 +136,8 @@
 
     <section class="ds-section" id="responsive"><h2><a href="#responsive">Responsive</a></h2>
       <ul>
-        <li><b>360–575 px:</b> Controls wrap cleanly inside <code>.edit-toolbar__row</code>; <code>.edit-toolbar__actions</code> moves to full width below the add controls. <code>.layout-editor__live dl</code> stacks term/value pairs in two columns.</li>
+        <li><b>360–575 px:</b> Controls wrap cleanly inside <code>.edit-toolbar__row</code>; <code>.edit-toolbar__actions</code> moves to full width below the add controls.</li>
         <li><b>576–767 px:</b> Groups stay flex-wrapped with no horizontal overflow.</li>
-        <li><b>768 px and wider:</b> <code>.layout-editor__live dl</code> displays all five filter comparisons in a single 5-column row.</li>
       </ul>
     </section>
 
@@ -160,11 +147,11 @@
 
     <section class="ds-section" id="accessibility"><h2><a href="#accessibility">Accessibility</a></h2>
       <h3>Role and pattern</h3>
-      <p>The toolbar is a labelled <code>&lt;section aria-label="Edit layout"&gt;</code>. The <b>Live settings</b> toggle uses <code>aria-expanded</code> and <code>aria-controls</code> targeting the disclosure region. Errors use <code>role="alert"</code>; routine status updates use <code>role="status"</code>.</p>
+      <p>The toolbar is a labelled <code>&lt;section aria-label="Edit layout"&gt;</code>. Errors use <code>role="alert"</code>; routine status updates use <code>role="status"</code>.</p>
       <h3>Keyboard</h3>
       <table class="ds-table ds-keys"><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody>
-        <tr><td><kbd>Tab</kbd></td><td>Steps through Live settings, Tile type select, Add tile, Undo, Redo, Restore all tiles, Cancel, and Save layout.</td></tr>
-        <tr><td><kbd>Enter</kbd>, <kbd>Space</kbd></td><td>Activates buttons or toggles the Live settings comparison panel.</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Steps through Tile type select, Add tile, Undo, Redo, Restore all tiles, Cancel, and Save layout.</td></tr>
+        <tr><td><kbd>Enter</kbd>, <kbd>Space</kbd></td><td>Activates the focused button.</td></tr>
       </tbody></table>
       <h3>Contrast</h3>
       <div class="ds-example__canvas ds-example__canvas--stack" style="padding: 0; gap: var(--space-2);">
@@ -178,7 +165,7 @@
       <ul>
         <li>State draft status plainly: <code>No changes</code>, <code>Unsaved changes</code>, <code>Saving…</code>.</li>
         <li>Keep conflict alerts actionable with explicit choices: <code>Load saved version</code>, <code>Keep my draft</code>, or <code>Retry save</code>.</li>
-        <li>Describe what <code>Save layout</code> restores through <code>aria-describedby</code> referencing the five Live settings values.</li>
+        <li>Describe what <code>Save layout</code> restores through <code>aria-describedby</code> referencing the five saved filter values.</li>
       </ul>
     </section>
 

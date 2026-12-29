@@ -3,9 +3,6 @@
     <div class="edit-toolbar__group">
       <span class="edit-toolbar__badge">Edit mode</span>
       <strong data-layout-context="true">{{boardName() || 'Board'}} · {{review() ? 'Review' : 'Live'}}</strong>
-      <button type="button" class="btn btn--sm layout-editor__live-toggle"
-        [attr.aria-expanded]="liveOpen()" aria-controls="layout-live-settings"
-        (click)="liveOpen.update(open => !open)">Live settings</button>
     </div>
     <div class="edit-toolbar__add">
       <select class="select select--sm" aria-label="Tile type" #kind>
@@ -41,23 +38,5 @@
       }
     </div>
   }
-  <section class="layout-editor__live" id="layout-live-settings" aria-label="When Live reopens" [hidden]="!liveOpen()">
-    <div class="layout-editor__line">
-      <h3 class="panel__title">When Live reopens</h3>
-      <span class="text-caption">{{anyLiveChanged() ? 'Changed from saved' : hasSavedBaseline() ? 'Saved settings' : 'Default settings'}}</span>
-    </div>
-    <dl>
-      @for(diff of liveDiffs(); track diff.label){
-        <div>
-          <dt>{{diff.label}}</dt>
-          <dd>
-            <strong>{{diff.current}}</strong>
-            @if(diff.changed){<span>was {{diff.saved}}</span>}
-          </dd>
-        </div>
-      }
-    </dl>
-    <p>Live loads fresh readings. The layout stores settings only.</p>
-  </section>
   <span id="layout-live-description" class="sr-only">{{liveDescription()}}</span>
 </section>

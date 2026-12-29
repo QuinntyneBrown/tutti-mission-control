@@ -302,7 +302,7 @@ test('Keyboard Arrow moves, Shift+Arrow resizes, live announcements, theme persi
   }
 })
 
-test('Live settings disclosure shows 5-filter diffs, marks filter-only edits dirty, preserves Review entry settings and hidden tile views',async t=>{
+test('Filter-only edits stay dirty and Live settings persist without a comparison panel',async t=>{
   const host=await owner(t), m=await pair(host)
   await m.send('advertise',{name:'Air',jobs:true,reachable:true})
   const {itemId}=await (await host.post('boards/home/jobs',{submissionId:'ls-1',prompt:'Check'})).json()
@@ -317,9 +317,10 @@ test('Live settings disclosure shows 5-filter diffs, marks filter-only edits dir
   await click('Faults')
 
   await click('Edit layout')
-  const toggle=page.locator('.layout-editor__live-toggle')
-  await toggle.waitFor()
-  assert.equal(await toggle.getAttribute('aria-expanded'),'false')
+  const toolbar=page.locator('[data-edit-toolbar]')
+  await toolbar.waitFor()
+  assert.equal(await toolbar.locator('.layout-editor__live-toggle, #layout-live-settings').count(),0)
+  assert.equal(await toolbar.getByRole('button',{name:'Live settings'}).count(),0)
   assert.equal(await page.locator('.layout-editor__state').textContent(),'Unsaved changes')
   const saveBtn=page.getByRole('button',{name:'Save layout'})
   const descId=await saveBtn.getAttribute('aria-describedby')
@@ -329,18 +330,6 @@ test('Live settings disclosure shows 5-filter diffs, marks filter-only edits dir
   assert.match(descText,/5 min/)
   assert.match(descText,/Table/)
   assert.match(descText,/Faults only/)
-
-  // Enter/Space toggles disclosure keeping focus on button
-  await toggle.focus()
-  await page.keyboard.press('Enter')
-  await page.locator('.layout-editor__live-toggle[aria-expanded="true"]').waitFor()
-  const dl=await page.locator('.layout-editor__live dl').textContent()
-  assert.match(dl,/Air/)
-  assert.match(dl,/was All machines/)
-  assert.match(dl,/was 15 min/)
-  await page.keyboard.press(' ')
-  await page.locator('.layout-editor__live-toggle[aria-expanded="false"]').waitFor()
-  assert.ok(await toggle.evaluate(el=>el===document.activeElement))
 
   // Hide Job counts and Events, save, reload, restore defaults -> Table & Faults preserved
   await click('Delete Job counts')
@@ -367,9 +356,18 @@ test('Live settings disclosure shows 5-filter diffs, marks filter-only edits dir
   await click('Load interval')
   await click('Chart')
   await click('Edit layout')
-  await page.locator('.layout-editor__live-toggle').click()
-  assert.match(await page.locator('.layout-editor__live dl').textContent(),/Table/)
-  await click('Cancel')
+  await toolbar.waitFor()
+  assert.equal(await toolbar.locator('.layout-editor__live-toggle, #layout-live-settings').count(),0)
+  assert.match(await page.locator('#layout-live-description').textContent(),/Table/)
+  await click('Save layout')
+  await page.locator('.layout-notice').waitFor()
+  const saved=await (await page.request.get(host.url+'/api/boards/home/layout')).json()
+  assert.equal(saved.machine,m.id)
+  assert.equal(saved.range,5)
+  assert.equal(saved.table,true)
+  assert.equal(saved.faults,true)
+  await page.reload()
+  await page.getByRole('button',{name:'Table',exact:true,pressed:true}).waitFor()
 })
 
 test('Revision conflict (409) offers Load saved version and Keep my draft; transient error offers Retry save',async t=>{

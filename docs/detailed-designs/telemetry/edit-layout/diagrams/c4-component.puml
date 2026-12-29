@@ -4,7 +4,7 @@ LAYOUT_WITH_LEGEND()
 title Edit a dashboard layout
 Container_Boundary(app,"Angular dashboard") {
 Component(grid,"DashboardGrid","Angular","12-column grid, inert edit chrome, move/resize")
-Component(toolbar,"InPlaceEditToolbar","Angular","Sticky edit bar, Live settings, undo/redo")
+Component(toolbar,"InPlaceEditToolbar","Angular","Sticky edit bar, undo/redo")
 Component(modal,"CardSettingsModal","Angular","Title, (x, y, w, h) geometry, series settings")
 Component(client,"LayoutClient","HttpClient")
 }

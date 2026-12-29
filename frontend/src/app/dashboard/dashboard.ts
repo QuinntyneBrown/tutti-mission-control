@@ -199,7 +199,6 @@ export class Dashboard {
   readonly saving = signal(false);
   readonly saveProblem = signal<'' | 'conflict' | 'error'>('');
   readonly savedNotice = signal('');
-  readonly hasSavedLayout = signal(false);
   readonly savedBaseline = signal({ machine: '', run: '', range: 15, table: false, faults: false });
   readonly liveEntry = signal({ machine: '', run: '', range: 15, table: false, faults: false });
   readonly activeLiveSettings = computed(() =>
@@ -301,7 +300,7 @@ export class Dashboard {
       const response=await this.auth.request('boards/'+this.board()+'/layout');
       if(!response.ok)throw Error();
       const layout=await response.json();
-      if(layout){this.hasSavedLayout.set(true);this.apply(layout);}
+      if(layout){this.apply(layout);}
       this.ready.set(true);
     }catch{this.notice.set('Unable to load layout')}
   }
@@ -349,7 +348,6 @@ export class Dashboard {
       }
       if(!response.ok)throw Error();
       const saved:Layout=await response.json();
-      this.hasSavedLayout.set(true);
       this.apply(saved);
       this.editing.set(false);
       this.notice.set('');
@@ -366,7 +364,6 @@ export class Dashboard {
       if(!response.ok)throw Error();
       const latest:Layout|null=await response.json();
       if(latest){
-        this.hasSavedLayout.set(true);
         this.apply(latest);
         this.backup=this.snapshot();
         this.historyStack.reset(this.tiles());
@@ -386,7 +383,6 @@ export class Dashboard {
       const latest:Layout|null=await response.json();
       if(latest){
         this.revision=latest.revision;
-        this.hasSavedLayout.set(true);
         this.savedBaseline.set({machine:latest.machine,run:latest.run??'',range:latest.range,table:latest.table,faults:latest.faults});
       }
       this.saveProblem.set('');

@@ -64,7 +64,7 @@ In [Color](foundations/color.html), compare the two colors in a swatch and read 
 | [SplitWorkspace and StatusStrip](components/workspace.html) | Size panes and read ordered entries | [Workspace](patterns/navigation.html#workspace) | wide, stacked, resized, empty |
 | [Dashboard canvas](components/dashboard-canvas.html) | Arrange embedded views | [Dashboard editing](patterns/navigation.html#dashboard-canvas) | saved, selected, draft, unavailable, empty |
 | [Tile grid](components/tile-grid.html) | 12-column, unlimited-row guttered dashboard grid and inert edit chrome | Live, Edit, Maximized, Unavailable plugin | default, hover, focus, active, dragging, missing |
-| [Edit toolbar](components/edit-toolbar.html) | Sticky in-place draft, Live settings, Undo/Redo, and save bar | Live, Review | clean, dirty, live settings open, conflict, empty |
+| [Edit toolbar](components/edit-toolbar.html) | Sticky in-place draft, Undo/Redo and save bar | Live, Review | clean, dirty, conflict, empty |
 | [Card settings](components/card-settings.html) | Focused per-card geometry, Events filter, and telemetry configuration modal | Telemetry chart/table/list, Events, Unavailable repair | default, invalid, limit error, dark, light |
 | [Object browser](components/object-browser.html) | Browse folders and preview a selection | [Folder layouts](patterns/navigation.html#object-browser) | cards, list, loading, empty, retry, preview, fallback |
 | [Object tree, Selectable and Splitter](components/object-tree.html) | Navigate paths and resize the pane | [Tree pane](patterns/navigation.html#object-tree) | selected, loading, empty, retry, actions, resizing |
