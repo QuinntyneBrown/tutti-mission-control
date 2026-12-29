@@ -75,7 +75,7 @@ test('Editing layout during Review keeps work submission, machine admin and boar
   assert.equal(await button('New job').count(),0)
   assert.equal(await button('Run workflow').count(),0)
   assert.equal(await button('Machines').count(),0)
-  assert.equal(await button('Boards').count(),0)
+  assert.equal(await button(/^Boards · /).count(),0)
   assert.equal(await page.getByLabel('Playhead UTC').inputValue(),playhead)
   await click('Cancel')
 })
@@ -338,7 +338,7 @@ test('Live settings disclosure shows 5-filter diffs, marks filter-only edits dir
   await page.locator('.job-count__grid').waitFor()
   assert.equal(await page.getByLabel('Machine filter').inputValue(),m.id)
   assert.equal(await page.getByLabel('Time range').inputValue(),'5')
-  assert.equal(await page.getByRole('button',{name:'All',exact:true}).count(),1)
+  assert.equal(await page.getByRole('button',{name:'Faults',exact:true,pressed:true}).count(),1)
 
   // Review preserves Live entry settings even when entering Review for a different scope
   await click('Review interval')

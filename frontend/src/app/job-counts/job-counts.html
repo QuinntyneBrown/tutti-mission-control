@@ -1,8 +1,8 @@
 <div class="console__head">
   <h2 class="panel__title">{{heading()}}</h2>
   <div class="segmented" role="group" aria-label="Display job counts">
-    <button class="segmented__option" [attr.aria-pressed]="!table()" (click)="table.set(false)">Chart</button>
-    <button class="segmented__option" [attr.aria-pressed]="table()" (click)="table.set(true)">Table</button>
+    <button class="segmented__option" [attr.aria-pressed]="!table()" (click)="table.set(false)"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-chart-line"/></svg>Chart</button>
+    <button class="segmented__option" [attr.aria-pressed]="table()" (click)="table.set(true)"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-table-2"/></svg>Table</button>
   </div>
 </div>
 <div class="job-count__body">

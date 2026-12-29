@@ -23,7 +23,6 @@ export class CardSettingsModal {
   readonly apply = output<Tile>();
   readonly remove = output<string>();
   readonly closed = output<string>();
-  readonly themeChange = output<void>();
 
   readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   readonly dialogFocus = viewChild(DialogFocus);

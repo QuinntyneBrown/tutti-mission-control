@@ -1,4 +1,6 @@
-.dashboard__details {background:var(--color-bg-surface);color:var(--color-fg-default);border:1px solid var(--color-border-default);padding:var(--space-5);overflow-wrap:anywhere}
+.dashboard__details {border:0;max-width:none;max-height:none;width:100%;height:100%}
+.dashboard__details:not([open]) {display:none}
+.dashboard__details .dialog__header {align-items:center}
 .console__tile {position:relative}
 .console__tile[hidden], .tile-grid__cell[hidden]{display:none}
 .dashboard__zoom{z-index:2;position:absolute;right:var(--space-2);top:var(--space-3)}
@@ -6,7 +8,7 @@
 
 .dashboard__machine {cursor:default}
 .dashboard__machine .btn {color:var(--color-fg-default);padding-inline:0}
-@media(max-width:39.99rem){.dashboard__details{max-width:none;max-height:none;width:100%;height:100%;border:0}}
+@media(max-width:39.99rem){.dashboard__details{padding:0}}
 
 .console__play {
   order:1;
@@ -26,3 +28,16 @@
   .console__tile:has(> app-job-counts) {container-type:size}
   .console__tiles:has(app-event-log [data-event-selected]:not([hidden])) {grid-auto-rows:minmax(17rem,1fr)}
 }
+.dashboard__feed {display:inline-flex;align-items:center;gap:var(--space-2)}
+.dashboard__feed--online .icon {color:var(--color-success-icon)}
+.dashboard__machine > .icon,.dashboard__run > .icon {flex:none}
+.dashboard__contact,.dashboard__machine .mono {font:var(--text-caption)}
+.dashboard__contact {text-align:end}
+.dashboard__contact::before {
+  content:"";display:inline-block;width:var(--space-2);height:var(--space-2);
+  border-radius:50%;border:var(--mission-1) solid var(--color-fg-muted);margin-right:var(--space-2);
+}
+.dashboard__contact--online::before {background:var(--color-success-icon);border-color:transparent}
+.dashboard__contact time {color:var(--color-fg-muted)}
+.dashboard__run [data-status=Failed] {color:var(--color-danger-fg)}
+.dashboard__run [data-status=Succeeded] {color:var(--color-success-fg)}

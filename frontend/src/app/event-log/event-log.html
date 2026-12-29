@@ -1,6 +1,9 @@
 <div class="console__head">
   <h2 class="panel__title">{{heading()}}</h2>
-  <button class="btn btn--sm" (click)="toggle.emit()">{{faults()?'All':'Faults'}}</button>
+  <div class="segmented" role="group" aria-label="Event filter">
+    <button [attr.aria-pressed]="!faults()" (click)="faults() && toggle.emit()">All</button>
+    <button [attr.aria-pressed]="faults()" (click)="!faults() && toggle.emit()">Faults</button>
+  </div>
 </div>
 <div class="event-log__strip">
   <span>{{events().length}} {{faults() ? (events().length===1?'fault':'faults') : (events().length===1?'event':'events')}}</span>
@@ -15,7 +18,7 @@
       <time class="mono">{{row.data.at}}</time>
     }
   </p>
-    <button class="btn btn--sm" aria-label="Clear event selection" (click)="clear.emit()">×</button>
+    <button class="btn btn--sm" aria-label="Clear event selection" (click)="clear.emit()"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-x"/></svg></button>
   </div>
   @if (selected(); as row) {
     <div class="event-log__actions">

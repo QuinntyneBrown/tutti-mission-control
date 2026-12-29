@@ -41,7 +41,7 @@ test('Workspace dialogs focus initial control inside .dialog__body and keep it v
     await assertActiveVisible(page,`New job ${width}x${height} ${theme}`)
     await click('Close')
 
-    await click('Boards')
+    await click(/^Boards · /)
     await page.getByRole('dialog').waitFor()
     await assertActiveVisible(page,`Boards ${width}x${height} ${theme}`)
     await click('Close')

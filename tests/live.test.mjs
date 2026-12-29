@@ -35,7 +35,7 @@ test('inspect delays and faults without changing counts',async t=>{
  await click('Table')
  await page.getByText('180 s').waitFor()
  await click('Faults')
- await page.getByRole("button",{name:"All",exact:true}).waitFor()
+ await page.getByRole('button',{name:'Faults',exact:true,pressed:true}).waitFor()
  assert.equal(await page.locator('.dashboard__event').count(),1)
  await page.getByText('Waiting 2',{exact:true}).waitFor()
  await page.locator('.dashboard__event').click()

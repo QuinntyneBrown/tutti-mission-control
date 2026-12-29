@@ -13,6 +13,8 @@ test('Card settings modal validates title, applies geometry/presets, supports De
   const modal=page.locator('[data-card-settings-modal="true"]')
   await modal.waitFor()
 
+  assert.equal(await modal.locator('[aria-label="Switch theme"]').count(),0)
+
   // Blank title validation shows aria-invalid and error inside visible body
   const title=modal.getByLabel('Card title')
   await title.fill('')
@@ -25,9 +27,9 @@ test('Card settings modal validates title, applies geometry/presets, supports De
   })
   assert.ok(errBox.top>=errBox.bodyTop-1 && errBox.bottom<=errBox.bodyBottom+1,`error clipped: ${JSON.stringify(errBox)}`)
 
-  // Type valid title, toggle theme inside modal -> edits preserved
+  // Type valid title, change global theme -> edits preserved
   await title.fill('Live queue')
-  await modal.getByRole('button',{name:'Switch theme'}).click()
+  await page.locator('header [aria-label="Switch theme"]').dispatchEvent('click')
   await page.locator('.console[data-theme="light"]').waitFor()
   assert.equal(await title.inputValue(),'Live queue')
 
@@ -69,7 +71,7 @@ test('Card settings modal validates title, applies geometry/presets, supports De
   for(const [width,height,theme] of [[320,568,'light'],[768,1024,'dark'],[1280,800,'light'],[1280,800,'dark']]){
     await page.setViewportSize({width,height})
     if((await page.locator('.console').getAttribute('data-theme'))!==theme){
-      await modal.getByRole('button',{name:'Switch theme'}).click()
+      await page.locator('header [aria-label="Switch theme"]').dispatchEvent('click')
       await page.locator(`.console[data-theme="${theme}"]`).waitFor()
       await page.waitForTimeout(250)
     }
@@ -93,7 +95,7 @@ test('Events filter setting and unavailable saved plugin replacement preserve 12
   await click('Save layout')
   await page.locator('.layout-notice').waitFor()
   await page.reload()
-  await page.getByRole('button',{name:'All',exact:true}).waitFor()
+  await page.getByRole('button',{name:'Faults',exact:true,pressed:true}).waitFor()
 
   // Seed unavailable plugin tile via route mock and replace with chart preserving (x,y,w,h)
   const missingId=crypto.randomUUID()
@@ -255,7 +257,7 @@ test('Card settings enforces 1–500 identifier budget with field errors, Use pr
   await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'})
   for(const theme of ['dark','light']){
     if((await page.locator('.console').getAttribute('data-theme'))!==theme){
-      await modal.getByRole('button',{name:'Switch theme'}).click()
+      await page.locator('header [aria-label="Switch theme"]').dispatchEvent('click')
       await page.locator(`.console[data-theme="${theme}"]`).waitFor()
       await page.waitForTimeout(250)
     }

@@ -211,7 +211,7 @@ test('an absent report removes its held sample and switching boards clears the r
  assert.equal(await page.locator('[data-job],[data-slots]').count(),0)
  await click('Switch to Air')
  await click('Inspect sample')
- await click('Boards')
+ await click(/^Boards · /)
  await page.getByLabel('New private board').fill('Second')
  await click('Create board')
  await page.getByRole('heading',{name:'Second',exact:true}).waitFor()

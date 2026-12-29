@@ -1,7 +1,31 @@
 .dialog:not([open]) {display:none}
-.dialog {padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none}
-.console__header {display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.dialog {border:0;width:100%;max-width:none;height:100%;max-height:none}
+@media(max-width:39.99rem){.dialog {padding:0}}
 .console__board {display:grid}
 .mission__run {overflow-wrap:anywhere; gap:var(--space-3)}
 .mission__run:focus-visible {outline:var(--mission-2) solid var(--color-fg-accent); outline-offset:calc(-1 * var(--space-1))}
 .mission__run .console__timeline li {flex-wrap:wrap}
+.mission__action {margin-inline-start:auto}
+.work-board__grid {
+  --work-rule:var(--mission-1) solid var(--color-border-default);
+  min-height: auto;
+}
+.dialog__header {align-items:center}
+.dialog__body > p {margin:0}
+.dialog__body > .btn {align-self:flex-end;justify-self:end}
+.dialog__body > [role=alert] {color:var(--color-danger-fg)}
+.dialog__body > h3 {margin:0;font:var(--text-h3)}
+.mission__machine {
+  display:grid;
+  gap:var(--space-2);
+  padding:var(--space-3);
+}
+.mission__machine .btn {justify-self:end}
+.mission__code {
+  text-align:center;
+  padding:var(--space-4);
+  background:var(--color-bg-subtle);
+  border-radius:var(--radius-lg);
+  font:var(--text-code);
+  overflow-wrap:anywhere;
+}

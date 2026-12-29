@@ -126,3 +126,4 @@
 - [119 Enforce the 500-identifier budget with field errors and previous-selection recovery in Card settings](119-card-settings-identifier-budget-and-recovery.md)
 - [120 Compute playhead-clipped 1-minute and 5-minute summaries and source intersection for MetricTile](120-metric-tile-downsampling-and-source-scoping.md)
 - [121 Render custom titles, telemetry Table/List views and collapsible Sources breakdown in MetricTile](121-metric-tile-table-list-and-sources-view.md)
+- [122 Align the Angular console with the existing mocks](122-visual-alignment.md)

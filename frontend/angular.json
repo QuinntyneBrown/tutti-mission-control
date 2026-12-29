@@ -62,6 +62,15 @@
               "../docs/design-system/assets/wait-evidence.css",
               "../docs/design-system/assets/activity.css",
               "../docs/design-system/assets/factory-review.css",
+              "../docs/design-system/assets/choose-board.css",
+              "../docs/design-system/assets/work-board.css",
+              "../docs/design-system/assets/command.css",
+              "../docs/design-system/assets/owner-access.css",
+              "../docs/design-system/assets/replay-bar.css",
+              "../docs/design-system/assets/machine-directory.css",
+              "../docs/design-system/assets/archive-interval.css",
+              "../docs/design-system/assets/draft.css",
+              "../docs/design-system/assets/workflow-editor.css",
               "src/styles.scss"
             ]
           },

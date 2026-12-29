@@ -96,7 +96,7 @@ test('a fault jump reveals the delivery at phone, tablet, desktop and maximized 
  await page.locator('.event-log [role=status]').filter({hasText:'3 of 3'}).waitFor()
  await click('Same time')
  await click('Faults')
- await button('All').waitFor()
+ await page.getByRole('button',{name:'Faults',exact:true,pressed:true}).waitFor()
  assert.equal(await page.locator('.dashboard__event').count(),2)
  assert.equal(await selected.getAttribute('data-event-sequence'),String(failure))
  assert.equal(await time(),at(40))

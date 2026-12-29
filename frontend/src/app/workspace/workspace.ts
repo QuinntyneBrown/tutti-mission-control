@@ -13,7 +13,7 @@ import {Session} from "../session";
 import {serializeSubmitWorkflow,serializeSubmitJob,deserializeJobReceipt,JobReceiptMessage} from 'tutti-missioncontrol-messages';
 import {Item} from './item';
 import {Board} from './board';
-import { Component, computed, inject,output,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
+import { Component, computed, inject,signal,viewChild,ElementRef,DestroyRef } from "@angular/core";
 
 @Component({
   selector: "app-workspace",
@@ -23,7 +23,6 @@ import { Component, computed, inject,output,signal,viewChild,ElementRef,DestroyR
   styleUrl: "./workspace.scss",
 })
 export class Workspace {
-  themeChange=output<void>();
   dashboard=viewChild(Dashboard);
   review=inject(Review);
   intervalMachine=signal('');
@@ -195,7 +194,10 @@ export class Workspace {
       return true;
     }catch{if(version===this.generation)this.disconnected.set(true);return false}
   }
+  boardNameDraft=signal('');
+  jobPrompt=signal('');
   open(title:string){
+    this.boardNameDraft.set('');this.jobPrompt.set('');
     this.share.set(false);
     this.choose('');this.stale.set(false);
     this.pin.set(title==='Issue details'?this.detail()?.machine??'':'');

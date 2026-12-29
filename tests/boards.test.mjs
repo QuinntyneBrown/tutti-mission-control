@@ -7,7 +7,7 @@ import {owner} from './server.mjs'
 
 test('select a durable empty board',async t=>{
   const {page,click,post,url}=await owner(t)
-  await click('Boards')
+  await click(/^Boards · /)
   await page.getByLabel('New private board').fill('Second')
   await click('Create board')
   await page.getByRole('heading',{name:'Second'}).waitFor()
@@ -18,7 +18,7 @@ test('select a durable empty board',async t=>{
     await page.getByRole('heading',{name}).waitFor()
   assert.equal((await post('boards',{name:' second '})).status(),409)
   assert.equal((await page.request.get(url+'/api/boards/unknown')).status(),403)
-  await click('Boards')
+  await click(/^Boards · /)
   await click('Home')
   await page.getByRole('heading',{name:'Home'}).waitFor()
 })

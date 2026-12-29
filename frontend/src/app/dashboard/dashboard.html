@@ -2,32 +2,34 @@
   <ng-content/>
   @if(review.interval();as scope){
     <strong>Review</strong><span>{{review.playing()?'Playing':'Paused'}}</span><time>{{review.iso(review.time())}}</time>
-    <div class="console__play">
-      <button class="btn" (click)="review.playing()?review.pause():review.play()">{{review.playing()?'Pause':'Play'}}</button>
-      <button class="btn" [attr.aria-pressed]="review.direction()===-1" (click)="review.change(-1)">Backward</button>
-      <button class="btn" [attr.aria-pressed]="review.direction()===1" (click)="review.change(1)">Forward</button>
-      <button class="btn" [attr.aria-pressed]="review.continuous()" (click)="review.change(review.direction(),!review.continuous())">Continuous</button>
-      @if(review.failed()){<button class="btn" (click)="review.play()">Retry window</button>}
-      <select class="select" aria-label="Playback speed" #speed [value]="review.rate()" (change)="review.rate.set(+speed.value)">
-        @for(n of [1,2,3,4,5,8,16];track n){<option [value]="n">{{n}}×</option>}
-      </select>
-      <input type="range" aria-label="Playhead" [min]="scope.start" [max]="scope.end" [value]="review.time()" #slider (input)="review.seek(+slider.value)">
-      <input class="input" aria-label="Playhead UTC" [value]="review.iso(review.time())" #instant (change)="review.fromText(instant.value)">
-      <button class="btn" [disabled]="!review.previous()" (click)="review.seek(review.previous())">Previous event</button>
-      <button class="btn" [disabled]="!review.next()" (click)="review.seek(review.next())">Next event</button>
-      <button class="btn" [disabled]="!review.fault()" (click)="choose(review.fault())">Jump to fault</button>
+    <div class="console__play replay-bar">
+      <div class="replay-bar__controls">
+        <button class="btn btn--sm btn--primary" (click)="review.playing()?review.pause():review.play()">{{review.playing()?'Pause':'Play'}}</button>
+        <button class="btn btn--sm" [attr.aria-pressed]="review.direction()===-1" (click)="review.change(-1)">Backward</button>
+        <button class="btn btn--sm" [attr.aria-pressed]="review.direction()===1" (click)="review.change(1)">Forward</button>
+        <button class="btn btn--sm" [attr.aria-pressed]="review.continuous()" (click)="review.change(review.direction(),!review.continuous())">Continuous</button>
+        @if(review.failed()){<button class="btn btn--sm" (click)="review.play()">Retry window</button>}
+        <select class="select select--sm" aria-label="Playback speed" #speed [value]="review.rate()" (change)="review.rate.set(+speed.value)">
+          @for(n of [1,2,3,4,5,8,16];track n){<option [value]="n">{{n}}×</option>}
+        </select>
+        <div class="replay-bar__track"><input type="range" aria-label="Playhead" [min]="scope.start" [max]="scope.end" [value]="review.time()" #slider (input)="review.seek(+slider.value)"></div>
+        <input class="input input--sm" aria-label="Playhead UTC" [value]="review.iso(review.time())" #instant (change)="review.fromText(instant.value)">
+        <button class="btn btn--sm" [disabled]="!review.previous()" (click)="review.seek(review.previous())">Previous event</button>
+        <button class="btn btn--sm" [disabled]="!review.next()" (click)="review.seek(review.next())">Next event</button>
+        <button class="btn btn--sm" [disabled]="!review.fault()" (click)="choose(review.fault())">Jump to fault</button>
+      </div>
     </div>
     <span class="dashboard__interval">{{review.iso(scope.start)}} – {{review.iso(scope.end)}}</span>
   }@else{
-  <select class="select" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
+  <select class="select select--sm" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
     <option value="">All machines</option>
     @for(m of machines();track m.id){<option [selected]="machine()===m.id" [value]="m.id">{{m.name}}</option>}
   </select>
-  <select class="select" aria-label="Time range" #window [value]="range()" (change)="range.set(+window.value)">
+  <select class="select select--sm" aria-label="Time range" #window [value]="range()" (change)="range.set(+window.value)">
     @for(n of [5,15,30];track n){<option [selected]="range()===n" [value]="n">{{n}} min</option>}
   </select>
   @if(selected()){<button class="btn" (click)="selected.set('')">Clear run</button>}
-  <span class="console__meta mono">{{updated()?'Connected':'Loading'}} · {{updated().slice(11,19)}} UTC</span>
+  <span class="console__meta"><span class="dashboard__feed" [class.dashboard__feed--online]="updated()&&!disconnected()"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-activity"/></svg>{{disconnected()?'Offline':updated()?'Connected':'Loading'}}</span><time class="mono">{{updated().slice(11,19)}} UTC</time></span>
   }
   @if(hasJobs()&&hasReports()){
     <label>Count basis
@@ -37,7 +39,7 @@
       </select>
     </label>
   }
-  @if(!editing()){<button class="btn" [disabled]="!ready()" (click)="edit()">Edit layout</button>}
+  @if(!editing()){<button class="btn btn--sm" [disabled]="!ready()" (click)="edit()"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-settings-2"/></svg>Edit layout</button>}
   <ng-content select="[workflow]"/>
   @if(notice()&&!editing()){<span role="status">{{notice()}}</span>}
 </div>
@@ -136,7 +138,7 @@
         }@else{
           <div class="tile-grid__focus">
             <button class="btn btn--sm btn--icon btn--ghost" [id]="'zoom-'+tile.id" [attr.aria-label]="(maximized()?'Restore ':'Maximize ')+label(tile)"
-              (click)="maximized()?restore():maximized.set(tile.id)">{{maximized()?'↙':'↗'}}</button>
+              (click)="maximized()?restore():maximized.set(tile.id)">@if(maximized()){<svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-minimize-2"/></svg>}@else{<svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-maximize-2"/></svg>}</button>
           </div>
         }
         <section class="console__tile" [inert]="editing()">
@@ -148,12 +150,12 @@
         @case('machines'){
         <div class="console__head"><h2 class="panel__title">{{tile.title||(review.interval()?'Machines now':'Machines')}}</h2></div>
         @for(m of machines();track m.id){
-          <div class="console__row dashboard__machine">
+          <div class="console__row dashboard__machine"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-monitor"/></svg>
             <div class="console__grow">
               <button class="btn btn--ghost mono" (click)="targetId.set(m.id);details.showModal()">{{m.name}}</button>
               <span class="console__block text-caption">{{m.jobs?'Prompts':'No prompts'}} · {{m.workflows.length}} workflows · {{claims(m.id)}} outstanding</span>
             </div>
-            <div>{{disconnected()?'Contact unknown':m.online?(m.reachable===false?'API down':'Online'):'Offline'}}
+            <div class="dashboard__contact" [class.dashboard__contact--online]="m.online&&!disconnected()">{{disconnected()?'Contact unknown':m.online?(m.reachable===false?'API down':'Online'):'Offline'}}
               <time class="console__block mono">{{m.contact?.slice(11,19)||'Unknown'}}</time>
             </div>
           </div>
@@ -163,7 +165,10 @@
         @case('runs'){
         <div class="console__head"><h2 class="panel__title">{{tile.title||'Runs'}}</h2></div>
         @for(item of runs();track item.id){
-          <button class="console__row" (click)="selectRun(item)">{{item.title}} · {{review.interval()?'Command · ':''}}{{item.status}}</button>
+          <button class="console__row dashboard__run" (click)="selectRun(item)">
+            <span class="console__grow">{{item.title}}</span><span class="sr-only"> · </span>
+            <span class="text-caption" [attr.data-status]="item.status">{{review.interval()?'Command · ':''}}{{item.status}}</span><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-chevron-right"/></svg>
+          </button>
         }@empty{<p class="empty">No runs</p>}
         }
         @case('events'){
@@ -195,18 +200,29 @@
     </div>
   </div>
 </div>
-<dialog #details class="dashboard__details" aria-label="Machine details">
-  @if(target();as m){
-    <h2 class="panel__title">{{m.name}}</h2><p class="mono">{{m.id}}</p>
-    <p>{{disconnected()?'Contact unknown':m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}}</p>
-    <p>Prompts {{m.jobs?'allowed':'disabled'}} · {{claims(m.id)}} outstanding claims</p>
-    @for(w of m.workflows;track w.key){<p>{{w.title}} · {{w.key}}</p>}
-    @if (m.factory; as local) {
-      <p>{{local.slots}} configured · {{localAcceptance(m)}} · Free unknown</p>
+<dialog #details class="dashboard__details dialog" aria-label="Machine details">
+  <div class="dialog__panel">
+    <div class="dialog__header">
+      <h2 class="dialog__title">{{target()?.name||'Machine details'}}</h2>
+      <button class="dialog__close" aria-label="Close" (click)="details.close()"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#mc-x"/></svg></button>
+    </div>
+    <div class="dialog__body machine-directory">
+      @if(target();as m){
+        <p class="mono">{{m.id}}</p>
+        <p>{{disconnected()?'Contact unknown':m.online?'Online':'Offline'}} · {{m.contact||'Unknown'}} · Tutti {{m.reachable===null?'unknown':m.reachable?'reachable':'unreachable'}}</p>
+        <p>Prompts {{m.jobs?'allowed':'disabled'}} · {{claims(m.id)}} outstanding claims</p>
+        @for(w of m.workflows;track w.key){<p>{{w.title}} · {{w.key}}</p>}
+        @if (m.factory; as local) {
+          <p>{{local.slots}} configured · {{localAcceptance(m)}} · Free unknown</p>
+        }
+      } @else { <p>Machine no longer available</p> }
+    </div>
+    @if(target();as m){
+      <div class="dialog__footer">
+        <button class="btn btn--primary" (click)="filter(m.id);details.close()">Filter dashboard</button>
+      </div>
     }
-    <button class="btn" (click)="filter(m.id);details.close()">Filter dashboard</button>
-  } @else { <p>Machine no longer available</p> }
-  <button class="btn" (click)="details.close()">Close</button>
+  </div>
 </dialog>
 <app-card-settings-modal
   [tile]="settingsTile()"
@@ -219,4 +235,4 @@
   (apply)="applyCardSettings($event)"
   (remove)="deleteFromSettings($event)"
   (closed)="closeSettings($event)"
-  (themeChange)="themeChange.emit()"/>
+ />

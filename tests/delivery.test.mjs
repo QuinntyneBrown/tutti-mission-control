@@ -36,7 +36,10 @@ test('responsive keyboard dispatch and theme matrix',async t=>{
   await page.setViewportSize({width:767,height:800})
   const size=await page.locator('dialog section').boundingBox()
   if(size.width!==767||size.height!==800)issues.push(['job dialog',size])
-  await page.getByRole('dialog').getByRole('button',{name:'Switch theme'}).click({timeout:700}).catch(()=>issues.push('No theme control inside dialog'))
+  assert.equal(await page.locator('dialog [aria-label="Switch theme"]').count(),0)
+  // Exercise a global palette change without moving focus out of the modal.
+  await page.locator('header [aria-label="Switch theme"]').dispatchEvent('click')
+  assert.equal(await page.locator('.app').getAttribute('data-theme'),theme==='dark'?'light':'dark')
   assert.equal(await prompt.inputValue(),'Keep this text')
   await page.keyboard.press('Escape')
   await page.locator('dialog[open]').waitFor({state:'hidden'})

@@ -12,6 +12,8 @@ dialog.dialog {
   margin: 0;
   border: 0;
 }
+@media(max-width:39.99rem){dialog.dialog {padding:0}}
+.dialog__header {align-items:center}
 .dialog__panel {
   animation: none;
 }

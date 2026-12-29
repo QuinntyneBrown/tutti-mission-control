@@ -68,7 +68,7 @@ test('285 seconds blocked then 120 seconds queued gives 405 seconds with evidenc
  assert.equal(await body.getAttribute('tabindex'),'0')
  await body.focus()
  await body.press('End')
- await page.waitForFunction(()=>document.querySelector('.dialog__body').scrollTop>0)
+ await page.waitForFunction(()=>document.querySelector('dialog[open] .dialog__body').scrollTop>0)
  assert.equal(await wait.count(),1)
  assert.equal(await duration(wait,'Blocked'),'4m 45s')
  assert.equal(await duration(wait,'Queued'),'2m')

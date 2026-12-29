@@ -36,7 +36,6 @@ import {Sample} from './sample';
 })
 export class Dashboard {
   configuring=signal('');
-  readonly themeChange = output<void>();
   readonly settingsTile = computed(() => this.tiles().find(t => t.id === this.configuring()) ?? null);
   readonly settingsEntry = computed(() => {
     const t = this.settingsTile();
