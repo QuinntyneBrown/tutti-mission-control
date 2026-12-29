@@ -277,7 +277,8 @@ export class Dashboard {
   }
   context(tile:Tile):TileContext{
     return {tile,label:this.registry.entries.get(tile.type)!.label,editing:this.editing(),maximized:this.maximized()===tile.id,
-      time:this.reference(),review:!!this.review.interval(),history:this.histories(),
+      time:this.reference(),start:this.start(),scope:this.scope(),measured:this.basis()==='reports',
+      samples:this.scoped(),machines:this.machines(),review:!!this.review.interval(),history:this.histories(),
       focus:()=>document.getElementById('zoom-'+tile.id)?.focus(),maximize:()=>this.maximized.set(tile.id),
       restore:()=>this.restore(),remove:()=>{if(this.editing())this.remove(tile.id)}};
   }

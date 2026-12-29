@@ -123,7 +123,7 @@ test('Events filter setting and unavailable saved plugin replacement preserve 12
   await page.locator('.layout-notice').waitFor()
   await page.reload()
   await page.locator(`[data-tile-id="${missingId}"]`).waitFor()
-  await page.getByRole('heading',{name:'Telemetry chart'}).waitFor()
+  await page.getByRole('heading',{name:'legacy-plugin'}).waitFor()
 })
 
 test('telemetry series editor configures presentation, source, summary interval, ordered metrics and live preview',async t=>{

@@ -1,6 +1,6 @@
 # 102 — Complete 12-column dashboard, Card settings and remaining journeys
 
-**Status:** Open · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 8.25 days
+**Status:** Completed · **Type:** Epic · **Journey:** J01, J02 · **Effort:** 8.25 days
 
 ## Goal
 
@@ -60,7 +60,7 @@ Implement the remaining aligned Angular and .NET behaviors from issues 082, 091,
 - [x] [118 Add telemetry series editor (presentation, source, interval, ordered metrics and live preview) to Card settings](118-card-settings-telemetry-series-and-preview.md)
 - [x] [119 Enforce the 500-identifier budget with field errors and previous-selection recovery in Card settings](119-card-settings-identifier-budget-and-recovery.md)
 - [x] [120 Compute playhead-clipped 1-minute and 5-minute summaries and source intersection for MetricTile](120-metric-tile-downsampling-and-source-scoping.md)
-- [ ] [121 Render custom titles, telemetry Table/List views and collapsible Sources breakdown in MetricTile](121-metric-tile-table-list-and-sources-view.md)
+- [x] [121 Render custom titles, telemetry Table/List views and collapsible Sources breakdown in MetricTile](121-metric-tile-table-list-and-sources-view.md)
 
 ## Notes
 

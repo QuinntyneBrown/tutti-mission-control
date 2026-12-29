@@ -1,20 +1,78 @@
-<div class="console__head"><h2 class="panel__title">{{context().label}}</h2></div>
+<div class="console__head"><h2 class="panel__title">{{heading()}}</h2></div>
 <div class="console__inset">
   @if (context().tile.type === 'table') {
-    <div class="console__table" tabindex="0" role="region" aria-label="Latest job counts">
-      <table class="table">
-        <thead><tr><th>Metric</th><th>Source</th><th>UTC</th><th>Jobs</th><th>Coverage</th></tr></thead>
+    <div class="console__table" tabindex="0" role="region" [attr.aria-label]="heading() + ' summary table'">
+      <table class="telemetry-table">
+        <caption>{{summaryMinutes()}} minute summary · {{context().measured ? 'Machine reports' : 'Tracked jobs'}}</caption>
+        <thead>
+          <tr><th>Metric</th><th>Latest &amp; range</th><th>Status &amp; sources</th></tr>
+        </thead>
         <tbody>
-          @for (line of series(); track line.key) {
-            <tr [attr.data-metric]="line.key">
-              <th>{{line.key}}</th><td>{{line.basis}} · {{line.source}}</td>
-              <td>{{line.at}}</td><td>{{line.latest.value ?? '—'}}</td>
-              <td>{{line.latest.status}} {{line.latest.coverage}}</td>
+          @for (row of summaries(); track row.key) {
+            <tr [attr.data-metric]="row.key">
+              <th>{{row.key}}</th>
+              <td>
+                <div class="telemetry-reading">
+                  <strong>{{row.latest === null ? '—' : row.latest + ' ' + row.unit}}</strong>
+                  <span class="telemetry-reading__range">{{formatRange(row.min, row.max)}}</span>
+                  <span class="telemetry-reading__age mono">{{iso(row.observedAt)}}</span>
+                </div>
+              </td>
+              <td>
+                <div class="telemetry-reading">
+                  <span class="telemetry-reading__state" [attr.data-status]="row.status">{{row.status}}</span>
+                  @if (row.coverage) {
+                    <span class="telemetry-reading__age">{{row.coverage}}</span>
+                  }
+                  @if (row.contributions.length) {
+                    <details class="telemetry-sources">
+                      <summary>Sources</summary>
+                      @for (c of row.contributions; track c.source) {
+                        <p>
+                          <strong>{{c.label}} · {{c.value ?? '—'}}</strong>
+                          <span>{{c.status}} · <span class="mono">{{iso(c.observedAt)}}</span></span>
+                        </p>
+                      }
+                    </details>
+                  }
+                </div>
+              </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+  } @else if (context().tile.type === 'list') {
+    <p class="telemetry-list__basis">{{summaryMinutes()}} minute summary · {{context().measured ? 'Machine reports' : 'Tracked jobs'}}</p>
+    <ul class="telemetry-list">
+      @for (row of summaries(); track row.key) {
+        <li [attr.data-metric]="row.key">
+          <div class="telemetry-list__title"><strong>{{row.key}}</strong></div>
+          <div class="telemetry-reading">
+            <strong>{{row.latest === null ? '—' : row.latest + ' ' + row.unit}}</strong>
+            <span class="telemetry-reading__range">{{formatRange(row.min, row.max)}}</span>
+            <span class="telemetry-reading__age mono">{{iso(row.observedAt)}}</span>
+          </div>
+          <div class="telemetry-reading">
+            <span class="telemetry-reading__state" [attr.data-status]="row.status">{{row.status}}</span>
+            @if (row.coverage) {
+              <span class="telemetry-reading__age">{{row.coverage}}</span>
+            }
+            @if (row.contributions.length) {
+              <details class="telemetry-sources">
+                <summary>Sources</summary>
+                @for (c of row.contributions; track c.source) {
+                  <p>
+                    <strong>{{c.label}} · {{c.value ?? '—'}}</strong>
+                    <span>{{c.status}} · <span class="mono">{{iso(c.observedAt)}}</span></span>
+                  </p>
+                }
+              </details>
+            }
+          </div>
+        </li>
+      }
+    </ul>
   } @else {
     @for (line of series(); track line.key) {
       <div [attr.data-metric]="line.key">
@@ -25,7 +83,7 @@
           <span class="console__block">{{line.basis}} · {{line.source}}</span>
           <span class="console__block mono">{{line.at}}</span>
         </p>
-        @if (context().tile.type === 'chart' && line.samples.length) {
+        @if (line.allowed && line.samples.length) {
           <div class="metric__bars" aria-hidden="true">
             @for (p of line.samples; track p.at) {
               <span [style.height.%]="100*(p.value??0)/line.peak" [title]="p.at+' · '+p.value"></span>
