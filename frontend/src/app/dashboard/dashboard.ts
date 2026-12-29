@@ -3,6 +3,7 @@ import {FactoryPeers} from '../factory-peers/factory-peers';
 import {NgComponentOutlet} from '@angular/common';
 import {TileRegistry} from './tile-registry';
 import {TileContext} from './tile-context';
+import { LiveSettingsDiff } from './live-settings-diff';
 import { GridInteraction } from './grid-interaction';
 import { InPlaceEditToolbar } from './in-place-edit-toolbar';
 import { LayoutHistory } from './layout-history';
@@ -14,7 +15,7 @@ import {Review} from './review';
 import {EventLog} from '../event-log/event-log';
 import {JobCounts} from '../job-counts/job-counts';
 import {countHistory} from '../job-counts/count-history';
-import { ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import { effect, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
 import {Component,computed,input,model,output,signal} from '@angular/core';
 import {Item} from '../workspace/item';
 import {Machine} from '../workspace/machine';
@@ -164,10 +165,51 @@ export class Dashboard {
   }
   readonly saving = signal(false);
   readonly savedNotice = signal('');
+  readonly hasSavedLayout = signal(false);
+  readonly savedBaseline = signal({ machine: '', run: '', range: 15, table: false, faults: false });
+  readonly liveEntry = signal({ machine: '', run: '', range: 15, table: false, faults: false });
+  readonly activeLiveSettings = computed(() =>
+    this.review.interval()
+      ? this.liveEntry()
+      : { machine: this.machine(), run: this.selected(), range: this.range(), table: this.table(), faults: this.faults() }
+  );
+  readonly liveSettingsDiffs = computed<LiveSettingsDiff[]>(() => {
+    const cur = this.activeLiveSettings();
+    const base = this.savedBaseline();
+    const machineLabel = (id: string) => id ? (this.machines().find(m => m.id === id)?.name ?? id) : 'All machines';
+    const runLabel = (id: string) => id ? (this.items().find(i => i.id === id)?.title ?? id) : 'All runs';
+    const rangeLabel = (r: number) => r + ' min';
+    const countLabel = (t: boolean) => t ? 'Table' : 'Chart';
+    const eventLabel = (f: boolean) => f ? 'Faults only' : 'All events';
+    return [
+      { label: 'Machine', current: machineLabel(cur.machine), saved: machineLabel(base.machine), changed: cur.machine !== base.machine },
+      { label: 'Run', current: runLabel(cur.run), saved: runLabel(base.run), changed: cur.run !== base.run },
+      { label: 'Range', current: rangeLabel(cur.range), saved: rangeLabel(base.range), changed: cur.range !== base.range },
+      { label: 'Job counts', current: countLabel(cur.table), saved: countLabel(base.table), changed: cur.table !== base.table },
+      { label: 'Events', current: eventLabel(cur.faults), saved: eventLabel(base.faults), changed: cur.faults !== base.faults },
+    ];
+  });
+  readonly liveSettingsDescription = computed(() =>
+    'Live will reopen with ' + this.liveSettingsDiffs().map(d => d.current).join(', ') + '.'
+  );
   readonly editDirty = computed(() => {
     if (!this.editing() || !this.backup) return false;
-    return JSON.stringify(this.tiles()) !== JSON.stringify(this.backup.tiles);
+    const tilesChanged = JSON.stringify(this.tiles()) !== JSON.stringify(this.backup.tiles);
+    return tilesChanged || this.liveSettingsDiffs().some(d => d.changed);
   });
+  constructor() {
+    effect(() => {
+      const inReview = !!this.review.interval();
+      const machine = this.machine();
+      const run = this.selected();
+      const range = this.range();
+      const table = this.table();
+      const faults = this.faults();
+      if (!inReview) {
+        this.liveEntry.set({ machine, run, range, table, faults });
+      }
+    });
+  }
   private commitTiles(next: Tile[]) {
     this.tiles.set(next);
     if (this.editing()) {
@@ -224,16 +266,24 @@ export class Dashboard {
       const response=await this.auth.request('boards/'+this.board()+'/layout');
       if(!response.ok)throw Error();
       const layout=await response.json();
-      if(layout)this.apply(layout);
+      if(layout){this.hasSavedLayout.set(true);this.apply(layout);}
       this.ready.set(true);
     }catch{this.notice.set('Unable to load layout')}
   }
   snapshot():Layout{
-    return {revision:this.revision,machine:this.machine(),run:this.selected(),range:this.range(),table:this.table(),faults:this.faults(),tiles:this.tiles()};
+    const live=this.activeLiveSettings();
+    return {revision:this.revision,machine:live.machine,run:live.run,range:live.range,table:live.table,faults:live.faults,tiles:this.tiles()};
   }
   apply(layout:Layout){
-    this.revision=layout.revision;this.machine.set(layout.machine);this.range.set(layout.range);
-    this.table.set(layout.table);this.faults.set(layout.faults);this.tiles.set(layout.tiles);
+    const run=layout.run??'';
+    this.revision=layout.revision;
+    this.savedBaseline.set({machine:layout.machine,run,range:layout.range,table:layout.table,faults:layout.faults});
+    this.tiles.set(layout.tiles);
+    if(!this.review.interval()){
+      this.machine.set(layout.machine);this.selected.set(run);this.range.set(layout.range);
+      this.table.set(layout.table);this.faults.set(layout.faults);
+      this.liveEntry.set({machine:layout.machine,run,range:layout.range,table:layout.table,faults:layout.faults});
+    }
     if(this.maximized()&&!layout.tiles.some(t=>t.id===this.maximized())){
       this.maximized.set('');
       const next=layout.tiles[0]?.id;
@@ -257,6 +307,7 @@ export class Dashboard {
       const response=await this.auth.request('boards/'+this.board()+'/layout',this.snapshot());
       if(!response.ok)throw Error();
       const saved:Layout=await response.json();
+      this.hasSavedLayout.set(true);
       this.apply(saved);
       this.editing.set(false);
       this.notice.set('');

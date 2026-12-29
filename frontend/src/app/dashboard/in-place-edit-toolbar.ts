@@ -1,4 +1,5 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
+import { LiveSettingsDiff } from './live-settings-diff';
 import { TileDefinition } from './tile-definition';
 
 @Component({
@@ -16,6 +17,10 @@ export class InPlaceEditToolbar {
   readonly saving = input(false);
   readonly tileCount = input(0);
   readonly status = input('');
+  readonly liveDiffs = input<LiveSettingsDiff[]>([]);
+  readonly liveDescription = input('');
+  readonly hasSavedBaseline = input(false);
+  readonly liveOpen = signal(false);
 
   readonly addTile = output<string>();
   readonly undo = output<void>();
@@ -23,4 +28,8 @@ export class InPlaceEditToolbar {
   readonly restoreAll = output<void>();
   readonly cancel = output<void>();
   readonly save = output<void>();
+
+  anyLiveChanged() {
+    return this.liveDiffs().some(d => d.changed);
+  }
 }

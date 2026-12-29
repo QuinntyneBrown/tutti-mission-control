@@ -4,6 +4,9 @@
       <span class="edit-toolbar__badge">Edit mode</span>
       <span class="edit-toolbar__grid-tag">12×∞</span>
       <strong data-layout-context="true">{{boardName() || 'Board'}} · {{review() ? 'Review' : 'Live'}}</strong>
+      <button type="button" class="btn btn--sm layout-editor__live-toggle"
+        [attr.aria-expanded]="liveOpen()" aria-controls="layout-live-settings"
+        (click)="liveOpen.update(open => !open)">Live settings</button>
     </div>
     <div class="edit-toolbar__add">
       <select class="select select--sm" aria-label="Tile type" #kind>
@@ -19,8 +22,29 @@
       <button type="button" class="btn btn--sm btn--ghost" (click)="restoreAll.emit()">Restore all tiles</button>
       <span class="layout-editor__state">{{saving() ? 'Saving…' : dirty() ? 'Unsaved changes' : 'No changes'}}</span>
       <button type="button" class="btn btn--sm btn--ghost" (click)="cancel.emit()">Cancel</button>
-      <button type="button" class="btn btn--sm btn--primary" [disabled]="saving() || !tileCount()" (click)="save.emit()">Save layout</button>
+      <button type="button" class="btn btn--sm btn--primary"
+        [attr.aria-describedby]="liveDescription() ? 'layout-live-description' : null"
+        [disabled]="saving() || !tileCount()" (click)="save.emit()">Save layout</button>
     </div>
   </div>
   <div class="edit-toolbar__status" role="status">{{status() || 'Cards are read-only while editing. Drag a card handle or use arrow keys to move, Shift+Arrow to resize.'}}</div>
+  <section class="layout-editor__live" id="layout-live-settings" aria-label="When Live reopens" [hidden]="!liveOpen()">
+    <div class="layout-editor__line">
+      <h3 class="panel__title">When Live reopens</h3>
+      <span class="text-caption">{{anyLiveChanged() ? 'Changed from saved' : hasSavedBaseline() ? 'Saved settings' : 'Default settings'}}</span>
+    </div>
+    <dl>
+      @for(diff of liveDiffs(); track diff.label){
+        <div>
+          <dt>{{diff.label}}</dt>
+          <dd>
+            <strong>{{diff.current}}</strong>
+            @if(diff.changed){<span>was {{diff.saved}}</span>}
+          </dd>
+        </div>
+      }
+    </dl>
+    <p>Live loads fresh readings. The layout stores settings only.</p>
+  </section>
+  <span id="layout-live-description" class="sr-only">{{liveDescription()}}</span>
 </section>

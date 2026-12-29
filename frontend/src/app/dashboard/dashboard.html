@@ -21,7 +21,7 @@
   }@else{
   <select class="select" aria-label="Machine filter" #scope [value]="machine()" (change)="filter(scope.value)">
     <option value="">All machines</option>
-    @for(m of machines();track m.id){<option [value]="m.id">{{m.name}}</option>}
+    @for(m of machines();track m.id){<option [selected]="machine()===m.id" [value]="m.id">{{m.name}}</option>}
   </select>
   <select class="select" aria-label="Time range" #window [value]="range()" (change)="range.set(+window.value)">
     @for(n of [5,15,30];track n){<option [selected]="range()===n" [value]="n">{{n}} min</option>}
@@ -58,6 +58,9 @@
     [saving]="saving()"
     [tileCount]="tiles().length"
     [status]="notice()"
+    [liveDiffs]="liveSettingsDiffs()"
+    [liveDescription]="liveSettingsDescription()"
+    [hasSavedBaseline]="hasSavedLayout()"
     (addTile)="add($event)"
     (undo)="undoEdit()"
     (redo)="redoEdit()"
